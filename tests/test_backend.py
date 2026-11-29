@@ -773,6 +773,14 @@ def test_request_culling_report_delegates_to_llm_service(monkeypatch):
 # ---------- evaluate_uploaded_photos ----------
 
 
+@pytest.fixture
+def real_mode(monkeypatch):
+    """실제 API 모드(USE_MOCK=false)로 고정한다."""
+    monkeypatch.setattr(backend.llm_service, "is_mock_mode", lambda: False)
+    monkeypatch.setattr(backend.llm_service, "get_active_model", lambda: "claude-haiku-4-5")
+    monkeypatch.setattr(backend.llm_service, "reset_last_vision_usage", lambda: None)
+
+
 def test_evaluate_uploaded_photos_empty_input_returns_empty():
     df, errors, usage = backend.evaluate_uploaded_photos([])
     assert df.empty
@@ -786,11 +794,14 @@ def test_evaluate_uploaded_photos_raises_when_exceeds_max():
         backend.evaluate_uploaded_photos(items, max_photos=5)
 
 
-def test_evaluate_uploaded_photos_success_flattens_tags_and_date(monkeypatch):
+def test_evaluate_uploaded_photos_success_flattens_tags_and_date(monkeypatch, real_mode):
+    seen = {}
+
     def fake_prepare_photo(path):
         return path  # 단순 패스스루
 
-    def fake_analyze_with_gemini(prepared, hint=""):
+    def fake_analyze_with_gemini(prepared, model, hint=""):
+        seen["model"] = model
         return {
             "final_score": 8.5,
             "aesthetic_tags": {"mood": ["골든아워"], "subject": ["인물"]},
@@ -805,15 +816,17 @@ def test_evaluate_uploaded_photos_success_flattens_tags_and_date(monkeypatch):
         raising=False,
     )
 
-    items = [("photo1.jpg", b"fakebytes")]
-    df, errors, usage = backend.evaluate_uploaded_photos(items)
+    df, errors, usage = backend.evaluate_uploaded_photos([("photo1.jpg", b"fakebytes")])
 
+    assert seen["model"] == "claude-haiku-4-5"          # model 인자 전달
     assert len(df) == 1
     assert errors == []
     assert sorted(df.iloc[0]["aesthetic_tags"]) == ["골든아워", "인물"]
+    assert df.iloc[0]["tags"] == df.iloc[0]["aesthetic_tags"]   # 계약 컬럼 tags
+    assert df.iloc[0]["id"] == "photo1.jpg"                     # 계약 컬럼 id
     assert df.iloc[0]["captured_at"] == "2026-01-10"
     assert df.iloc[0]["filename"] == "photo1.jpg"
-    assert usage["input_tokens"] == 100
+    assert usage == {"input_tokens": 100, "output_tokens": 20, "model": "claude-haiku-4-5"}
 
 
 def test_evaluate_uploaded_photos_corrupted_image_recorded_as_error(monkeypatch):
@@ -822,8 +835,7 @@ def test_evaluate_uploaded_photos_corrupted_image_recorded_as_error(monkeypatch)
 
     monkeypatch.setattr(backend, "prepare_photo", fake_prepare_photo)
 
-    items = [("broken.jpg", b"garbage")]
-    df, errors, usage = backend.evaluate_uploaded_photos(items)
+    df, errors, usage = backend.evaluate_uploaded_photos([("broken.jpg", b"garbage")])
 
     assert df.empty
     assert len(errors) == 1
@@ -831,46 +843,94 @@ def test_evaluate_uploaded_photos_corrupted_image_recorded_as_error(monkeypatch)
     assert "손상된" in errors[0]["error"]
 
 
-def test_evaluate_uploaded_photos_continues_after_one_failure(monkeypatch):
+def test_evaluate_uploaded_photos_continues_after_one_failure(monkeypatch, real_mode):
     def fake_prepare_photo(path):
         if "bad" in path:
             raise ValueError("파싱 실패")
         return path
 
-    def fake_analyze_with_gemini(prepared, hint=""):
+    def fake_analyze_with_gemini(prepared, model, hint=""):
         return {"final_score": 7.0, "aesthetic_tags": [], "captured_at": "2026:02:01"}
 
     monkeypatch.setattr(backend, "prepare_photo", fake_prepare_photo)
     monkeypatch.setattr(backend, "analyze_with_gemini", fake_analyze_with_gemini)
     monkeypatch.setattr(
         backend.llm_service, "get_last_vision_usage",
-        lambda: {"input_tokens": 1, "output_tokens": 1, "model": "mock"},
+        lambda: {"input_tokens": 1, "output_tokens": 1, "model": "claude-haiku-4-5"},
         raising=False,
     )
 
-    items = [("bad.jpg", b"x"), ("good.jpg", b"y")]
-    df, errors, usage = backend.evaluate_uploaded_photos(items)
+    df, errors, usage = backend.evaluate_uploaded_photos([("bad.jpg", b"x"), ("good.jpg", b"y")])
 
     assert len(df) == 1
     assert df.iloc[0]["filename"] == "good.jpg"
     assert len(errors) == 1
     assert errors[0]["filename"] == "bad.jpg"
+    assert usage["input_tokens"] == 1   # 성공한 1장만 반영
 
 
-def test_evaluate_uploaded_photos_propagates_api_errors(monkeypatch):
+def test_evaluate_uploaded_photos_propagates_api_errors(monkeypatch, real_mode):
     class FakeRateLimitError(RuntimeError):
         pass
 
-    def fake_prepare_photo(path):
-        return path
-
-    def fake_analyze_with_gemini(prepared, hint=""):
+    def fake_analyze_with_gemini(prepared, model, hint=""):
         raise FakeRateLimitError("rate limited")
 
-    monkeypatch.setattr(backend, "prepare_photo", fake_prepare_photo)
+    monkeypatch.setattr(backend, "prepare_photo", lambda path: path)
     monkeypatch.setattr(backend, "analyze_with_gemini", fake_analyze_with_gemini)
 
-    items = [("p.jpg", b"x")]
     with pytest.raises(RuntimeError, match="rate limited"):
-        backend.evaluate_uploaded_photos(items)
-        
+        backend.evaluate_uploaded_photos([("p.jpg", b"x")])
+
+
+def test_evaluate_uploaded_photos_sums_tokens_and_handles_missing_date(monkeypatch, real_mode):
+    usages = iter([
+        {"input_tokens": 100, "output_tokens": 10, "model": "claude-haiku-4-5"},
+        {"input_tokens": 200, "output_tokens": 20, "model": "claude-haiku-4-5"},
+        {"input_tokens": 300, "output_tokens": 30, "model": "claude-haiku-4-5"},
+    ])
+
+    monkeypatch.setattr(backend, "prepare_photo", lambda path: path)
+    monkeypatch.setattr(
+        backend, "analyze_with_gemini",
+        lambda prepared, model, hint="": {"final_score": 6.0, "aesthetic_tags": ["자연풍경"]},
+    )
+    monkeypatch.setattr(backend.llm_service, "get_last_vision_usage", lambda: next(usages), raising=False)
+
+    items = [("a.jpg", b"1"), ("b.jpg", b"2"), ("c.jpg", b"3")]
+    df, errors, usage = backend.evaluate_uploaded_photos(items)
+
+    assert len(df) == 3 and errors == []
+    assert df["captured_at"].isna().all()                      # EXIF 날짜 없음도 정상
+    assert usage == {"input_tokens": 600, "output_tokens": 60, "model": "claude-haiku-4-5"}
+
+
+def test_evaluate_uploaded_photos_mock_mode_reports_zero_usage(monkeypatch):
+    monkeypatch.setattr(backend.llm_service, "is_mock_mode", lambda: True)
+    monkeypatch.setattr(backend, "prepare_photo", lambda path: path)
+    monkeypatch.setattr(
+        backend, "analyze_with_gemini",
+        lambda prepared, model, hint="": {"final_score": 6.0, "aesthetic_tags": []},
+    )
+    monkeypatch.setattr(
+        backend.llm_service, "get_last_vision_usage",
+        lambda: {"input_tokens": 999, "output_tokens": 999, "model": "stale"},
+        raising=False,
+    )
+
+    df, errors, usage = backend.evaluate_uploaded_photos([("a.jpg", b"1")])
+
+    assert usage == {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+
+
+def test_build_culling_summary_supports_id_tags_csv_schema():
+    df = pd.DataFrame({
+        "id": ["a", "b", "c"],
+        "final_score": [9.0, 8.0, 7.0],
+        "tags": ["자연풍경, 골든아워", None, ["건축도시"]],
+    })
+    ctx = backend.build_culling_summary(df, {"avg_score": 8.0}, {"A컷": 1})
+
+    assert [s["id"] for s in ctx["best_shots"]] == ["a", "b", "c"]
+    assert ctx["best_shots"][0]["tags"] == ["자연풍경", "골든아워"]
+    assert ctx["best_shots"][1]["tags"] == []

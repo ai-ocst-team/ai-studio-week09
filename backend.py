@@ -383,6 +383,30 @@ def get_c_cut_candidates(df_graded: pd.DataFrame) -> pd.DataFrame:
     return df_graded[df_graded["cut_grade"] == "보류"].copy()
 
 
+def _row_photo_id(row: pd.Series, fallback: Any) -> Any:
+    """기준 컬럼 id를 우선 사용하고, 없거나 결측이면 filename, 그다음 인덱스를 쓴다."""
+    for key in ("id", "filename"):
+        value = row.get(key)
+        if value is not None and not (not isinstance(value, str) and pd.isna(value)):
+            return value
+    return fallback
+
+
+def _row_tags(row: pd.Series) -> list[str]:
+    """tags 우선, 없으면 aesthetic_tags(list/dict/str/결측)를 list[str]로 반환한다."""
+    for key in ("tags", "aesthetic_tags"):
+        value = row.get(key)
+        if isinstance(value, dict):
+            value = [t for v in value.values() if isinstance(v, (list, tuple)) for t in v]
+        try:
+            tags = _normalize_tags(value)
+        except ValueError:
+            tags = []
+        if tags:
+            return tags
+    return []
+
+
 def build_culling_summary(
     df_graded: pd.DataFrame,
     summary: dict[str, Any],
@@ -409,20 +433,18 @@ def build_culling_summary(
 
     top3 = get_best_shots(df_graded, top_n=3)
     best_shots = []
-    for _, row in top3.iterrows():
+    for index, row in top3.iterrows():
         best_shots.append({
-            "id": row.get("filename", row.name),
+            "id": _row_photo_id(row, index),
             "final_score": row.get("final_score"),
-            "tags": row.get("aesthetic_tags", []),
+            "tags": _row_tags(row),
         })
 
-    # 태그 빈도 집계 (PII 없는 감성 태그만 사용)
+    # 태그 빈도 집계 (PII 없는 감성 태그만 사용; tags 우선, 없으면 aesthetic_tags)
     tag_counter: dict[str, int] = {}
-    if "aesthetic_tags" in df_graded.columns:
-        for tags in df_graded["aesthetic_tags"]:
-            if isinstance(tags, list):
-                for tag in tags:
-                    tag_counter[tag] = tag_counter.get(tag, 0) + 1
+    for _, row in df_graded.iterrows():
+        for tag in _row_tags(row):
+            tag_counter[tag] = tag_counter.get(tag, 0) + 1
 
     sorted_tags = sorted(tag_counter.items(), key=lambda x: x[1], reverse=True)
     top_tags = [t for t, _ in sorted_tags[:5]]
@@ -532,6 +554,11 @@ def evaluate_uploaded_photos(
 
     results: list[dict[str, Any]] = []
     errors: list[dict[str, str]] = []
+    mock_mode = llm_service.is_mock_mode()
+    active_model = "mock" if mock_mode else llm_service.get_active_model()
+    total_input = 0
+    total_output = 0
+    used_models: list[str] = []
 
     with tempfile.TemporaryDirectory() as tmp_dir:
         for filename, raw_bytes in uploaded_items:
@@ -541,7 +568,14 @@ def evaluate_uploaded_photos(
                     f.write(raw_bytes)
 
                 prepared = prepare_photo(tmp_path)
-                analysis = analyze_with_gemini(prepared, hint=hint)
+                if not mock_mode:
+                    # 이전 사진의 사용량이 남아 이중 집계되지 않도록 초기화
+                    llm_service.reset_last_vision_usage()
+                analysis = analyze_with_gemini(
+                    prepared,
+                    model=llm_service.get_active_model(),
+                    hint=hint,
+                )
 
                 tags = analysis.get("aesthetic_tags", [])
                 if isinstance(tags, dict):
@@ -550,13 +584,33 @@ def evaluate_uploaded_photos(
                         if isinstance(v, list):
                             flattened.extend(v)
                     tags = flattened
+                tags = _clean_tag_items(tags) if isinstance(tags, (list, tuple)) else []
                 analysis["aesthetic_tags"] = tags
+                # CSV 계약 컬럼(tags)은 aesthetic_tags와 동일 내용의 별도 리스트
+                analysis["tags"] = list(tags)
 
                 captured_at = analysis.get("captured_at")
                 if isinstance(captured_at, str) and ":" in captured_at[:10]:
                     analysis["captured_at"] = captured_at[:10].replace(":", "-")
+                elif not isinstance(captured_at, str) or not captured_at.strip():
+                    analysis["captured_at"] = None  # EXIF 촬영일 없음 → 컬럼은 유지
 
                 analysis["filename"] = filename
+                # CSV 기준 컬럼 id: 업로드 파일명(중복 시 순번을 붙여 유일하게 유지)
+                photo_id = filename
+                existing = {r["id"] for r in results}
+                suffix = 2
+                while photo_id in existing:
+                    photo_id = f"{filename}#{suffix}"
+                    suffix += 1
+                analysis["id"] = photo_id
+
+                if not mock_mode:
+                    photo_usage = llm_service.get_last_vision_usage()
+                    total_input += int(photo_usage.get("input_tokens", 0) or 0)
+                    total_output += int(photo_usage.get("output_tokens", 0) or 0)
+                    if photo_usage.get("model"):
+                        used_models.append(str(photo_usage["model"]))
                 results.append(analysis)
 
             except (ValueError, OSError) as exc:
@@ -564,7 +618,13 @@ def evaluate_uploaded_photos(
             # AuthenticationError/RateLimitError/APIConnectionError/
             # APITimeoutError/RuntimeError는 전파됨 (except하지 않음)
 
-    usage = llm_service.get_last_vision_usage() if results else {
-        "input_tokens": 0, "output_tokens": 0, "model": "mock",
-    }
+    if mock_mode:
+        usage: dict[str, int | str] = {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+    else:
+        unique_models = list(dict.fromkeys(used_models))
+        usage = {
+            "input_tokens": total_input,
+            "output_tokens": total_output,
+            "model": ", ".join(unique_models) if unique_models else active_model,
+        }
     return pd.DataFrame(results), errors, usage
