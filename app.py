@@ -1,62 +1,41 @@
 # -*- coding: utf-8 -*-
-"""12주차 사진 평가 AI 대시보드 (Streamlit UI · 상태 관리 · Mock 챗봇 전담 모듈).
+"""13주차 사진 Culling 대시보드: UI, 상태 관리 및 API 오류 방어.
 
-실행:
-    streamlit run app.py
+실행: python -m streamlit run app.py
+데이터 정제, 등급 계산, 세션 분할 및 LLM 호출은 backend에 위임한다.
 """
-
 from __future__ import annotations
 
+import hashlib
+import json
+from typing import Any
+
+import anthropic
 import pandas as pd
 import streamlit as st
 
 from backend import (
-    ALL_TAGS,
-    REQUIRED_COLUMNS,
-    TAG_GLOSSARY,
-    assign_cut_grades,
-    count_dropped_rows,
-    filter_analyses,
-    get_ai_reply,
-    get_available_tags,
-    prepare_uploaded_dataframe,
-    summarize_cut_counts,
-    summarize_photo_dashboard,
-    validate_columns,
+    ALL_SESSIONS, ALL_TAGS, REQUIRED_COLUMNS, TAG_GLOSSARY,
+    assign_cut_grades, build_culling_summary, count_dropped_rows,
+    evaluate_uploaded_photos, filter_analyses, filter_by_session,
+    get_available_sessions, get_available_tags, get_best_shots,
+    get_c_cut_candidates, group_photo_sessions, prepare_uploaded_dataframe,
+    request_ai_reply, request_culling_report, summarize_cut_counts,
+    summarize_photo_dashboard, validate_columns,
 )
+from llm_service import get_active_model, is_mock_mode
 
 DEFAULT_A_CUTOFF = 8.0
 DEFAULT_B_CUTOFF = 6.0
+MAX_PHOTOS = 5
 INITIAL_ASSISTANT_MESSAGE = (
-    "안녕하세요! 업로드된 사진 분석 요약(A컷/B컷 현황, 평균 점수, 감성 태그)을 바탕으로 "
-    "선별 기준이나 아쉬운 컷 정리 방법을 질문해 주세요."
+    "안녕하세요! 사진 선별 기준이나 감성 태그, C컷 정리 방법을 질문해 주세요. "
+    "CSV를 업로드하면 선택된 출사/여행 묶음의 집계를 바탕으로 답변합니다."
 )
 
 
-def _read_csv_with_cp949_fallback(uploaded_file) -> tuple[pd.DataFrame, str]:
-    """UTF-8로 CSV를 읽고 실패 시 파일 포인터를 되돌려 CP949로 재시도한다."""
-    uploaded_file.seek(0)
-    try:
-        return pd.read_csv(uploaded_file), "utf-8"
-    except UnicodeDecodeError:
-        uploaded_file.seek(0)
-        return pd.read_csv(uploaded_file, encoding="cp949"), "cp949"
-
-
-def _reset_session_data() -> None:
-    """오류 발생 또는 업로드 해제 시 보관된 분석·필터 상태를 초기화한다."""
-    st.session_state.prepared_df = None
-    st.session_state.uploaded_file_sig = None
-    st.session_state.dropped_row_count = 0
-    st.session_state.encoding_used = "utf-8"
-    st.session_state.pop("min_score_filter", None)
-    st.session_state.pop("tag_filter", None)
-    st.session_state.pop("a_cutoff_filter", None)
-    st.session_state.pop("b_cutoff_filter", None)
-
-
 def _init_session_state() -> None:
-    """Rerun 간 유지할 모든 session_state 키를 최초 1회만 초기화한다."""
+    """기존 9개 및 13주차 필수 키, 오류 복구용 상태를 최초 1회 초기화한다."""
     if "prepared_df" not in st.session_state:
         st.session_state.prepared_df = None
     if "uploaded_file_sig" not in st.session_state:
@@ -66,238 +45,448 @@ def _init_session_state() -> None:
     if "encoding_used" not in st.session_state:
         st.session_state.encoding_used = "utf-8"
     if "messages" not in st.session_state:
-        st.session_state.messages = [
-            {"role": "assistant", "content": INITIAL_ASSISTANT_MESSAGE}
-        ]
+        st.session_state.messages = [{"role": "assistant", "content": INITIAL_ASSISTANT_MESSAGE}]
+    if "min_score_filter" not in st.session_state:
+        st.session_state.min_score_filter = 0.0
+    if "tag_filter" not in st.session_state:
+        st.session_state.tag_filter = ALL_TAGS
+    if "a_cutoff_filter" not in st.session_state:
+        st.session_state.a_cutoff_filter = DEFAULT_A_CUTOFF
+    if "b_cutoff_filter" not in st.session_state:
+        st.session_state.b_cutoff_filter = DEFAULT_B_CUTOFF
+    if "session_filter" not in st.session_state:
+        st.session_state.session_filter = ALL_SESSIONS
+    if "culling_report" not in st.session_state:
+        st.session_state.culling_report = None
+    if "vision_eval_df" not in st.session_state:
+        st.session_state.vision_eval_df = None
+    if "token_usage_log" not in st.session_state:
+        st.session_state.token_usage_log = []
+    # 추가 상태: 입력 변경 시 이전 결과와 재시도 대상이 섞이지 않도록 한다.
+    if "gap_days_filter" not in st.session_state:
+        st.session_state.gap_days_filter = 7
+    if "vision_signature" not in st.session_state:
+        st.session_state.vision_signature = None
+    if "vision_errors" not in st.session_state:
+        st.session_state.vision_errors = []
+    if "vision_error" not in st.session_state:
+        st.session_state.vision_error = None
+    if "report_signature" not in st.session_state:
+        st.session_state.report_signature = None
+    if "report_error" not in st.session_state:
+        st.session_state.report_error = None
+    if "chat_error" not in st.session_state:
+        st.session_state.chat_error = None
+    if "chat_context_signature" not in st.session_state:
+        st.session_state.chat_context_signature = None
 
 
 def _reset_chat_messages() -> None:
-    """대화 내역만 초기 인사말 상태로 되돌린다."""
-    st.session_state.messages = [
-        {"role": "assistant", "content": INITIAL_ASSISTANT_MESSAGE}
-    ]
+    st.session_state.messages = [{"role": "assistant", "content": INITIAL_ASSISTANT_MESSAGE}]
+    st.session_state.chat_error = None
+
+
+def _reset_session_data() -> None:
+    """CSV 관련 상태만 초기화한다. Vision 결과와 토큰 로그는 보존한다."""
+    s = st.session_state
+    s.prepared_df = None
+    s.uploaded_file_sig = None
+    s.dropped_row_count = 0
+    s.encoding_used = "utf-8"
+    s.min_score_filter = 0.0
+    s.tag_filter = ALL_TAGS
+    s.a_cutoff_filter = DEFAULT_A_CUTOFF
+    s.b_cutoff_filter = DEFAULT_B_CUTOFF
+    s.session_filter = ALL_SESSIONS
+    s.gap_days_filter = 7
+    s.culling_report = None
+    s.report_signature = None
+    s.report_error = None
+
+
+def _read_csv_with_cp949_fallback(uploaded_file) -> tuple[pd.DataFrame, str]:
+    """UTF-8 실패 시 파일 포인터를 복원하여 CP949로 다시 읽는다."""
+    uploaded_file.seek(0)
+    try:
+        return pd.read_csv(uploaded_file), "utf-8"
+    except UnicodeDecodeError:
+        uploaded_file.seek(0)
+        return pd.read_csv(uploaded_file, encoding="cp949"), "cp949"
+
+
+def _api_error_message(exc: Exception) -> str:
+    """예외 원문(키, 요청 정보, 경로 등)은 UI에 노출하지 않는다."""
+    if isinstance(exc, anthropic.AuthenticationError):
+        return "API 인증에 실패했습니다. API 키와 Secrets 설정을 확인해 주세요."
+    if isinstance(exc, anthropic.RateLimitError):
+        return "API 호출 한도에 도달했습니다. 잠시 후 다시 시도해 주세요."
+    if isinstance(exc, anthropic.APITimeoutError):
+        return "API 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요."
+    if isinstance(exc, anthropic.APIConnectionError):
+        return "API에 연결할 수 없습니다. 네트워크 연결을 확인해 주세요."
+    if isinstance(exc, json.JSONDecodeError):
+        return "AI 응답을 JSON으로 해석할 수 없습니다. 다시 시도해 주세요."
+    if isinstance(exc, ValueError):
+        return "입력 또는 AI 응답 형식이 올바르지 않습니다. 설정과 입력을 확인해 주세요."
+    if isinstance(exc, anthropic.APIStatusError):
+        return "API 요청이 거부되었습니다. 모델 설정과 서비스 상태를 확인해 주세요."
+    if isinstance(exc, RuntimeError):
+        return "API 실행에 실패했습니다. API 키, 모드 및 실행 환경을 확인해 주세요."
+    return "처리 중 예상하지 못한 오류가 발생했습니다. 담당자에게 문의해 주세요."
+
+
+def _record_usage(feature: str, usage: dict[str, Any]) -> None:
+    st.session_state.token_usage_log.append({
+        "feature": feature,
+        "model": str(usage["model"]),
+        "input_tokens": int(usage["input_tokens"]),
+        "output_tokens": int(usage["output_tokens"]),
+    })
+
+
+def _render_token_monitor(mode_label: str) -> None:
+    st.sidebar.divider()
+    st.sidebar.subheader("세션 토큰 모니터")
+    st.sidebar.caption(mode_label)
+    logs = st.session_state.token_usage_log
+    st.sidebar.metric("사용량이 반환된 기능 호출 수", len(logs))
+    st.sidebar.metric("누적 입력 토큰", sum(row["input_tokens"] for row in logs))
+    st.sidebar.metric("누적 출력 토큰", sum(row["output_tokens"] for row in logs))
+    st.sidebar.caption("Vision은 여러 장의 합산 usage를 1건으로 기록합니다. "
+                       "실패·내부 재시도 등 usage가 반환되지 않은 API 호출은 집계할 수 없습니다.")
+    if logs:
+        with st.sidebar.expander("기능별 토큰 사용 기록"):
+            st.dataframe(logs, hide_index=True)
+
+
+def _render_vision_tab() -> None:
+    s = st.session_state
+    st.subheader("사진에서 바로 대표샷 찾기")
+    st.caption("최대 5장까지 평가합니다. LIVE 모드에서는 사진과 촬영 의도가 외부 AI 서비스로 전송됩니다.")
+    uploaded = st.file_uploader(
+        "사진 파일 업로드 (최대 5장, JPG/PNG/WEBP)",
+        type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
+    )
+    hint = st.text_input("촬영 의도 (선택)", placeholder="예: 자연스러운 인물 표정, 여행 기록", max_chars=500)
+    if len(uploaded) > MAX_PHOTOS:
+        s.vision_signature = None
+        s.vision_eval_df = None
+        s.vision_errors = []
+        s.vision_error = None
+        st.warning(f"한 번에 최대 {MAX_PHOTOS}장까지 평가할 수 있습니다.")
+        return
+
+    items = [(file.name, file.getvalue()) for file in uploaded]
+    signature = (tuple((name, hashlib.sha256(raw).hexdigest()) for name, raw in items), hint)
+    if signature != s.vision_signature:
+        s.vision_signature = signature
+        s.vision_eval_df = None
+        s.vision_errors = []
+        s.vision_error = None
+    if not items:
+        st.info("사진을 업로드하면 AI 대표샷 평가를 실행할 수 있습니다.")
+        return
+
+    run = st.button("AI 대표샷 평가 실행")
+    retry = False
+    if s.vision_error:
+        retry = st.button("다시 시도 (사진 평가)")
+    if run or retry:
+        s.vision_error = None
+        s.vision_eval_df = None
+        s.vision_errors = []
+        try:
+            with st.spinner("사진을 평가하고 있습니다..."):
+                df, errors, usage = evaluate_uploaded_photos(items, hint=hint, max_photos=MAX_PHOTOS)
+                _record_usage("Vision", usage)
+                s.vision_eval_df = df
+                s.vision_errors = errors
+        except Exception as exc:
+            # 외부 호출 경계: 예상 외 오류도 앱 전체를 중단시키지 않는다.
+            s.vision_error = _api_error_message(exc)
+            st.rerun()
+    if s.vision_error:
+        st.error(s.vision_error)
+    for error in s.vision_errors:
+        st.warning(f"{error.get('filename', '사진')}: 이미지 처리 또는 응답 검증에 실패하여 제외했습니다.")
+    df = s.vision_eval_df
+    if df is None:
+        return
+    if df.empty:
+        st.warning("평가에 성공한 사진이 없습니다.")
+        return
+
+    graded = assign_cut_grades(df, a_cutoff=DEFAULT_A_CUTOFF, b_cutoff=DEFAULT_B_CUTOFF)
+    best = get_best_shots(graded, top_n=1).iloc[0]
+    best_id = str(best["id"])
+    st.subheader("⭐ 1등 대표샷 하이라이트")
+    left, right = st.columns([1, 2])
+    with left:
+        # 기존 pipeline의 id는 원본 사진 SHA-256. 반환 규약이 파일명인 경우에도
+        # 정확히 일치하는 유일한 파일만 표시한다(추측으로 다른 사진을 표시하지 않음).
+        matches = [(name, raw) for name, raw in items
+                   if hashlib.sha256(raw).hexdigest() == best_id]
+        if not matches:
+            matches = [(name, raw) for name, raw in items if name == best_id]
+        if len(matches) == 1 or (matches and all(raw == matches[0][1] for _, raw in matches)):
+            try:
+                st.image(matches[0][1], caption=matches[0][0], width=300)
+            except (ValueError, OSError, RuntimeError):
+                st.warning("대표샷 미리보기를 표시할 수 없습니다.")
+        else:
+            st.info("대표샷 ID와 원본 파일을 일치시킬 수 없어 썸네일을 생략했습니다.")
+    with right:
+        for cols, fields in [
+            (st.columns(3), [("종합", "final_score"), ("구도", "composition_score"), ("빛", "lighting_score")]),
+            (st.columns(2), [("색", "color_score"), ("기술", "technique_score")]),
+        ]:
+            for col, (label, key) in zip(cols, fields):
+                value = best.get(key)
+                col.metric(label, "-" if value is None or pd.isna(value) else f"{value:.2f}점")
+        st.write("초점 상태:", best.get("focus_status", "-"))
+        st.write("감성 태그:", ", ".join(best.get("tags", [])) or "-")
+    st.caption("A컷: 8점 이상 / B컷: 6점 이상 8점 미만 / C컷(보류): 6점 미만")
+    counts = summarize_cut_counts(graded)
+    for col, grade in zip(st.columns(3), ("A컷", "B컷", "보류")):
+        col.metric("C컷(보류)" if grade == "보류" else grade, f"{counts[grade]}장")
+    st.dataframe(graded, hide_index=True)
+
+
+def _load_csv(uploaded) -> pd.DataFrame | None:
+    """잘못된 CSV는 탭 2에서만 중단하고 다른 탭을 계속 실행한다."""
+    s = st.session_state
+    if uploaded is None:
+        if s.uploaded_file_sig is not None or s.prepared_df is not None:
+            _reset_session_data()
+        st.info("CSV를 업로드하면 출사/여행 묶음 분석이 시작됩니다.")
+        return None
+    signature = (uploaded.name, hashlib.sha256(uploaded.getvalue()).hexdigest())
+    if s.uploaded_file_sig == signature and s.prepared_df is not None:
+        return s.prepared_df
+    _reset_session_data()
+    try:
+        df_raw, encoding = _read_csv_with_cp949_fallback(uploaded)
+    except (UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError, ValueError, OSError):
+        st.error("CSV 파일을 읽을 수 없습니다. 비어 있지 않은 UTF-8 또는 CP949 CSV인지 확인해 주세요.")
+        return None
+    missing = validate_columns(df_raw)
+    if missing:
+        st.error(f"필수 컬럼이 없습니다: {', '.join(missing)}. 필요한 컬럼: {', '.join(REQUIRED_COLUMNS)}")
+        return None
+    try:
+        clean = prepare_uploaded_dataframe(df_raw)
+        dropped = count_dropped_rows(df_raw, clean)
+    except (TypeError, ValueError, OverflowError):
+        st.error("데이터 정제 중 오류가 발생했습니다. 점수, 날짜, 태그 형식을 확인해 주세요.")
+        return None
+    s.prepared_df = clean
+    s.uploaded_file_sig = signature
+    s.dropped_row_count = dropped
+    s.encoding_used = encoding
+    return clean
+
+
+def _render_report(report: dict[str, Any]) -> None:
+    st.subheader("✨ AI 대표샷·C컷 정리 리포트")
+    st.write(report["headline"])
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("**대표샷 선정 근거 및 활용 추천**")
+        st.write(report["best_shot_summary"])
+    with c2:
+        st.markdown("**B컷/C컷 정리 가이드**")
+        st.write(report["cleanup_advice"])
+    st.markdown("**핵심 발견**")
+    for item in report["findings"]:
+        st.write("•", item)
+    level = report["risk_level"]
+    label = {"low": "낮음", "medium": "보통", "high": "높음"}.get(level, "미확인")
+    if level == "high":
+        st.warning(f"정리 위험 수준: {label} — 삭제 전 직접 확인해 주세요.")
+    else:
+        st.info(f"정리 위험 수준: {label} — AI 조언은 참고용입니다.")
+
+
+def _render_dashboard_tab() -> dict[str, Any] | None:
+    s = st.session_state
+    uploaded = st.file_uploader("사진 분석 CSV 파일을 드래그 앤 드롭하세요", type=["csv"])
+    clean = _load_csv(uploaded)
+    if clean is None:
+        return None
+    if s.encoding_used == "cp949":
+        st.warning("CP949 인코딩으로 읽었습니다. UTF-8 저장을 권장합니다.")
+    if s.dropped_row_count:
+        st.warning(f"점수 누락·형식 오류 행 {s.dropped_row_count}건을 제외했습니다.")
+    if clean.empty:
+        st.warning("유효한 점수 데이터가 없습니다. final_score 값을 확인해 주세요.")
+        return None
+
+    st.sidebar.header("출사/여행 묶음")
+    gap = st.sidebar.slider("묶음 기준 간격(일)", 1, 14, key="gap_days_filter")
+    sessions_df = group_photo_sessions(clean, gap_days=gap)
+    options = get_available_sessions(sessions_df)
+    if s.session_filter not in options:
+        s.session_filter = ALL_SESSIONS
+    session = st.sidebar.selectbox("출사/여행 묶음 선택", options=options, key="session_filter")
+    session_df = filter_by_session(sessions_df, selected_session=session)
+
+    st.sidebar.header("A컷/B컷 선별 기준")
+    a = st.sidebar.slider("A컷 기준 점수 (이상)", 0.0, 10.0, step=0.5, key="a_cutoff_filter")
+    b = st.sidebar.slider("B컷 기준 점수 (이상)", 0.0, 10.0, step=0.5, key="b_cutoff_filter")
+    if a <= b:
+        st.sidebar.warning("A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)을 적용합니다.")
+        a, b = DEFAULT_A_CUTOFF, DEFAULT_B_CUTOFF
+    st.sidebar.header("분석 필터")
+    min_score = st.sidebar.slider("최소 종합 점수", 0.0, 10.0, step=0.5, key="min_score_filter")
+    tags = get_available_tags(session_df)
+    if s.tag_filter not in tags:
+        s.tag_filter = ALL_TAGS
+    selected_tag = st.sidebar.pills("감성 태그 선택", options=tags, selection_mode="single", key="tag_filter") or ALL_TAGS
+    if selected_tag in TAG_GLOSSARY:
+        st.sidebar.caption(f"선택 태그 의미: {TAG_GLOSSARY[selected_tag]}")
+
+    filtered = filter_analyses(session_df, min_score=min_score, selected_tag=selected_tag)
+    graded = assign_cut_grades(filtered, a_cutoff=a, b_cutoff=b)
+    counts = summarize_cut_counts(graded)
+    summary = summarize_photo_dashboard(filtered)
+    signature = (s.uploaded_file_sig, gap, session, a, b, min_score, selected_tag)
+    if s.report_signature != signature:
+        s.report_signature = signature
+        s.culling_report = None
+        s.report_error = None
+    st.caption(f"{session} | A컷: {a:.1f}점 이상 · B컷: {b:.1f}~{a:.1f}점 미만 · C컷: {b:.1f}점 미만")
+    avg = "-" if not summary["total_photos"] else f"{summary['avg_score']:.2f}점"
+    for col, (label, value) in zip(st.columns(6), [
+        ("필터링된 사진 수", f"{summary['total_photos']:,}장"), ("평균 종합 점수", avg),
+        ("A컷 수", f"{counts['A컷']:,}장"), ("B컷 수", f"{counts['B컷']:,}장"),
+        ("C컷(보류) 수", f"{counts['보류']:,}장"), ("촬영일 유효 건수", f"{summary['valid_date_count']:,}건"),
+    ]):
+        col.metric(label, value)
+    if graded.empty:
+        st.warning("현재 필터 조건에 해당하는 사진이 없습니다. 필터 범위를 넓혀 주세요.")
+        return None
+
+    best = get_best_shots(graded, top_n=3)
+    candidates = get_c_cut_candidates(graded)
+    left, right = st.columns(2)
+    with left:
+        st.subheader("⭐ 추천 대표샷 TOP 3")
+        st.dataframe(best, hide_index=True)
+        st.download_button("대표샷 CSV 다운로드", best.to_csv(index=False).encode("utf-8-sig"),
+                           "best_shots.csv", "text/csv")
+    with right:
+        st.subheader("C컷 정리 후보")
+        st.write(f"정리 후보 {len(candidates)}장 (자동 삭제하지 않습니다.)")
+        st.dataframe(candidates, hide_index=True)
+        st.download_button("C컷 정리 후보 CSV 다운로드", candidates.to_csv(index=False).encode("utf-8-sig"),
+                           "c_cut_candidates.csv", "text/csv", disabled=candidates.empty)
+
+    context = build_culling_summary(graded, summary, counts, session_label=session)
+    with st.expander("LLM 전송 내용 확인 (PII 제외 집계 요약)"):
+        st.json(context)
+    run = st.button("✨ AI 대표샷·C컷 정리 리포트 생성")
+    retry = False
+    if s.report_error:
+        retry = st.button("다시 시도 (AI 리포트)")
+    if run or retry:
+        s.report_error = None
+        s.culling_report = None
+        try:
+            with st.spinner("AI 정리 리포트를 생성하고 있습니다..."):
+                report, usage = request_culling_report(context)
+                _record_usage("JSON 리포트", usage)
+                s.culling_report = report
+        except Exception as exc:
+            s.report_error = _api_error_message(exc)
+            st.rerun()
+    if s.report_error:
+        st.error(s.report_error)
+    if s.culling_report is not None:
+        _render_report(s.culling_report)
+
+    c1, c2 = st.columns(2)
+    with c1:
+        st.subheader("월별 평균 점수 추이")
+        monthly = summary["monthly_df"]
+        if monthly.empty:
+            st.info("표시할 월별 추이 데이터가 없습니다.")
+        else:
+            st.line_chart(monthly, x="year_month", y="avg_score")
+    with c2:
+        st.subheader("상위 감성 태그 평균 점수 (최대 5개, 2회 이상)")
+        tag_data = summary["tags_df"]
+        if tag_data.empty:
+            st.info("2회 이상 등장한 태그가 없습니다.")
+        else:
+            st.bar_chart(tag_data, x="tag", y="avg_score")
+    with st.expander("감성 태그 의미 가이드"):
+        for tag, description in TAG_GLOSSARY.items():
+            st.markdown(f"**{tag}**: {description}")
+    st.subheader("상세 분석 및 A/B/C컷 판정 목록")
+    st.dataframe(graded, hide_index=True)
+    return context
+
+
+def _render_chat_tab(context: dict[str, Any] | None) -> None:
+    s = st.session_state
+    # 필터/CSV 변경 시 이전 분석 맥락이나 실패한 질문을 재전송하지 않는다.
+    signature = s.report_signature if context is not None else None
+    if signature != s.chat_context_signature:
+        _reset_chat_messages()
+        s.chat_context_signature = signature
+    title, reset = st.columns([5, 1])
+    title.subheader("AI Culling Q&A 어시스턴트")
+    reset.button("대화 초기화", on_click=_reset_chat_messages)
+    if context is None:
+        st.caption("CSV 없이 일반적인 사진 선별 질문에 답변합니다.")
+    else:
+        st.caption(f"현재 분석 맥락: {context['session_label']} · {context['total_photos']}장")
+    st.caption("LIVE 모드에서는 질문과 대화 내역이 외부 AI 서비스에 전달됩니다. 개인정보는 입력하지 마세요.")
+    for message in s.messages:
+        with st.chat_message(message["role"]):
+            st.write(message["content"])
+    retry = False
+    if s.chat_error:
+        st.error(s.chat_error)
+        retry = st.button("다시 시도 (챗봇)")
+    prompt = st.chat_input("사진 선별 기준이나 감성 태그에 대해 질문해 보세요", disabled=bool(s.chat_error), max_chars=2000)
+    if prompt and prompt.strip():
+        s.messages.append({"role": "user", "content": prompt.strip()})
+        with st.chat_message("user"):
+            st.write(prompt.strip())
+    if (prompt and prompt.strip()) or retry:
+        try:
+            # 초기 UI 안내 메시지는 실제 API 대화에 포함하지 않는다.
+            with st.spinner("AI 답변을 생성하고 있습니다..."):
+                reply, usage = request_ai_reply(s.messages[1:], summary_context=context)
+                _record_usage("챗봇", usage)
+                s.messages.append({"role": "assistant", "content": reply})
+                s.chat_error = None
+        except Exception as exc:
+            s.chat_error = _api_error_message(exc)
+        st.rerun()
 
 
 def main() -> None:
-    st.set_page_config(page_title="사진 평가 AI 대시보드", layout="wide")
-    st.title("사진 평가 AI 분석 대시보드")
-    st.caption(
-        "업로드된 사진 분석 CSV를 바탕으로 A컷/B컷 선별, 점수 추이, 감성 태그 인사이트를 제공합니다."
-    )
-
-    # [session_state 1단계: 초기화]
+    st.set_page_config(page_title="사진 Culling AI 대시보드", layout="wide")
     _init_session_state()
-
-    # 1. 입력: CSV 드래그 앤 드롭 업로드 (미업로드 시 st.stop()으로 안전 대기)
-    uploaded = st.file_uploader("사진 분석 CSV 파일을 드래그 앤 드롭하세요", type=["csv"])
-    if uploaded is None:
-        _reset_session_data()
-        st.info("CSV 파일을 업로드하면 사진 평가 대시보드와 AI Culling Q&A가 시작됩니다.")
-        st.stop()
-
-    # 2. 처리 및 session_state 쓰기: 파일이 변경된 경우에만 읽기/정제 수행
-    file_sig = (getattr(uploaded, "file_id", None), uploaded.name, uploaded.size)
-    if st.session_state.uploaded_file_sig != file_sig or st.session_state.prepared_df is None:
-        try:
-            df_raw, encoding_used = _read_csv_with_cp949_fallback(uploaded)
-        except (UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError, ValueError, OSError) as exc:
-            _reset_session_data()
-            st.error(
-                f"CSV 파일을 읽을 수 없습니다: {exc}. "
-                "비어 있지 않은 UTF-8 또는 CP949 형식의 CSV 파일인지 확인해 주세요."
-            )
-            st.stop()
-
-        missing = validate_columns(df_raw)
-        if missing:
-            _reset_session_data()
-            st.error(
-                f"필수 컬럼이 없습니다: {missing}. "
-                f"다음 컬럼을 모두 포함한 CSV를 업로드해 주세요: {REQUIRED_COLUMNS}"
-            )
-            st.stop()
-
-        try:
-            df_cleaned = prepare_uploaded_dataframe(df_raw)
-        except (TypeError, ValueError) as exc:
-            _reset_session_data()
-            st.error(f"데이터 정제 중 오류가 발생했습니다: {exc}")
-            st.stop()
-
-        st.session_state.prepared_df = df_cleaned
-        st.session_state.uploaded_file_sig = file_sig
-        st.session_state.dropped_row_count = count_dropped_rows(df_raw, df_cleaned)
-        st.session_state.encoding_used = encoding_used
-        st.session_state.pop("min_score_filter", None)
-        st.session_state.pop("tag_filter", None)
-        st.session_state.pop("a_cutoff_filter", None)
-        st.session_state.pop("b_cutoff_filter", None)
-        _reset_chat_messages()
-
-    # [session_state 2단계: 읽기] Rerun 시 보관된 정제 DataFrame 재사용
-    df_clean = st.session_state.prepared_df
-    if df_clean is None:
-        st.stop()
-
-    # 방어적 UX 경고 배너
-    if st.session_state.encoding_used == "cp949":
-        st.warning("CP949 인코딩으로 감지하여 읽었습니다. (UTF-8 저장을 권장합니다)")
-    if st.session_state.dropped_row_count > 0:
-        st.warning(
-            f"점수 누락·형식 오류 행 {st.session_state.dropped_row_count}건을 제외하고 분석했습니다."
-        )
-    if df_clean.empty:
-        st.warning("유효한 점수 데이터가 포함된 행이 없습니다. CSV의 final_score 값을 확인해 주세요.")
-
-    # 3. 사이드바 필터 (A/B컷 기준, 최소 점수, 1클릭 태그 pills)
-    st.sidebar.header("A컷/B컷 선별 기준")
-    raw_a_cutoff = st.sidebar.slider(
-        "A컷 기준 점수 (이상)",
-        min_value=0.0,
-        max_value=10.0,
-        value=DEFAULT_A_CUTOFF,
-        step=0.5,
-        key="a_cutoff_filter",
-    )
-    raw_b_cutoff = st.sidebar.slider(
-        "B컷 기준 점수 (이상)",
-        min_value=0.0,
-        max_value=10.0,
-        value=DEFAULT_B_CUTOFF,
-        step=0.5,
-        key="b_cutoff_filter",
-    )
-
-    if raw_a_cutoff <= raw_b_cutoff:
-        st.sidebar.warning(
-            "A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)으로 적용합니다."
-        )
-        a_cutoff, b_cutoff = DEFAULT_A_CUTOFF, DEFAULT_B_CUTOFF
-    else:
-        a_cutoff, b_cutoff = raw_a_cutoff, raw_b_cutoff
-
-    st.sidebar.divider()
-    st.sidebar.header("분석 필터")
-    available_tags = get_available_tags(df_clean)
-    if (
-        "tag_filter" in st.session_state
-        and st.session_state.tag_filter is not None
-        and st.session_state.tag_filter not in available_tags
-    ):
-        st.session_state.tag_filter = ALL_TAGS
-
-    min_score = st.sidebar.slider(
-        "최소 종합 점수",
-        min_value=0.0,
-        max_value=10.0,
-        value=0.0,
-        step=0.5,
-        key="min_score_filter",
-    )
-    picked_tag = st.sidebar.pills(
-        "감성 태그 선택",
-        options=available_tags,
-        default=ALL_TAGS,
-        selection_mode="single",
-        key="tag_filter",
-    )
-    selected_tag = picked_tag or ALL_TAGS
-
-    if selected_tag != ALL_TAGS and selected_tag in TAG_GLOSSARY:
-        st.sidebar.caption(f"선택 태그 의미: {TAG_GLOSSARY[selected_tag]}")
-
-    # 4. 백엔드 호출: 필터링 → A/B컷 등급 부여 → KPI/차트 집계
-    df_filtered = filter_analyses(df_clean, min_score=min_score, selected_tag=selected_tag)
-    df_graded = assign_cut_grades(df_filtered, a_cutoff=a_cutoff, b_cutoff=b_cutoff)
-    cut_counts = summarize_cut_counts(df_graded)
-    summary = summarize_photo_dashboard(df_filtered)
-
-    tab_dashboard, tab_chat = st.tabs(["📊 대시보드 분석", "💬 AI Culling Q&A"])
-
-    with tab_dashboard:
-        st.caption(
-            f"현재 선별 기준 — A컷: {a_cutoff:.1f}점 이상 | "
-            f"B컷: {b_cutoff:.1f}점 ~ {a_cutoff:.1f}점 미만 | "
-            f"보류: {b_cutoff:.1f}점 미만"
-        )
-
-        col1, col2, col3, col4, col5, col6 = st.columns(6)
-        col1.metric("필터링된 사진 수", f"{summary['total_photos']:,}장")
-        col2.metric(
-            "평균 종합 점수",
-            "-" if summary["total_photos"] == 0 else f"{summary['avg_score']:.2f}점",
-        )
-        col3.metric("A컷 수", f"{cut_counts['A컷']:,}장")
-        col4.metric("B컷 수", f"{cut_counts['B컷']:,}장")
-        col5.metric("보류 수", f"{cut_counts['보류']:,}장")
-        col6.metric("촬영일 유효 건수", f"{summary['valid_date_count']:,}건")
-
-        chart_col1, chart_col2 = st.columns(2)
-        with chart_col1:
-            st.subheader("월별 평균 점수 추이")
-            monthly_df = summary["monthly_df"]
-            if monthly_df.empty:
-                st.info("표시할 월별 추이 데이터가 없습니다.")
-            else:
-                st.line_chart(monthly_df, x="year_month", y="avg_score")
-
-        with chart_col2:
-            st.subheader(
-                "상위 감성 태그 평균 점수 (최대 5개, 2회 이상)",
-                help="나의 강점 분석용 차트로, 최소 2회 이상 등장한 태그의 평균 점수를 보여줍니다.",
-            )
-            tags_df = summary["tags_df"]
-            if tags_df.empty:
-                st.info("2회 이상 등장한 태그가 없습니다.")
-            else:
-                st.bar_chart(tags_df, x="tag", y="avg_score")
-            st.caption(
-                "나의 강점 분석 — 최소 2회 이상 등장한 감성 태그의 평균 점수 TOP 5입니다."
-            )
-
-        with st.expander("감성 태그 의미 가이드"):
-            if selected_tag != ALL_TAGS and selected_tag in TAG_GLOSSARY:
-                st.info(f"**{selected_tag}**: {TAG_GLOSSARY[selected_tag]}")
-            for tag_name, description in TAG_GLOSSARY.items():
-                st.markdown(f"- **{tag_name}**: {description}")
-
-        st.subheader("상세 분석 및 A/B컷 판정 목록")
-        st.dataframe(df_graded)
-
-    with tab_chat:
-        chat_header_col, chat_reset_col = st.columns([5, 1])
-        with chat_header_col:
-            st.subheader("AI Culling Q&A 어시스턴트 (Mock)")
-            st.caption(
-                "현재 필터링된 사진 집계를 바탕으로 질의응답을 제공합니다. "
-                "(12주차 Mock 모드 · 13주차 실제 LLM API 연동 지점)"
-            )
-        with chat_reset_col:
-            st.button("대화 초기화", on_click=_reset_chat_messages)
-
-        for msg in st.session_state.messages:
-            with st.chat_message(msg["role"]):
-                st.write(msg["content"])
-
-        if prompt := st.chat_input("A컷 선별 기준이나 감성 태그에 대해 질문해 보세요"):
-            st.session_state.messages.append({"role": "user", "content": prompt})
-            with st.chat_message("user"):
-                st.write(prompt)
-
-            summary_context = {
-                "total_photos": summary["total_photos"],
-                "avg_score": summary["avg_score"],
-                "a_cut_count": cut_counts["A컷"],
-                "b_cut_count": cut_counts["B컷"],
-                "top_tags": summary["insights"].get("top_tags", []),
-            }
-            reply = get_ai_reply(
-                st.session_state.messages,
-                summary_context=summary_context,
-            )
-            st.session_state.messages.append({"role": "assistant", "content": reply})
-            with st.chat_message("assistant"):
-                st.write(reply)
+    st.title("사진 Culling AI 대시보드")
+    st.caption("여행·출사 사진의 대표샷을 찾고 정리 후보를 확인하세요.")
+    try:
+        mode_label = "🟡 MOCK 모드" if is_mock_mode() else f"🟢 LIVE API 모드 ({get_active_model()})"
+    except (ValueError, RuntimeError):
+        mode_label = "⚠️ API 모드 설정 오류"
+    st.info(mode_label)
+    vision, dashboard, chat = st.tabs([
+        "📷 사진 바로 대표샷 뽑기", "📊 출사/여행 묶음 & AI 리포트", "💬 AI Culling Q&A",
+    ])
+    with vision:
+        _render_vision_tab()
+    with dashboard:
+        context = _render_dashboard_tab()
+    with chat:
+        _render_chat_tab(context)
+    _render_token_monitor(mode_label)
 
 
 if __name__ == "__main__":
