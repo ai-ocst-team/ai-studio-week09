@@ -743,6 +743,33 @@ def test_build_culling_summary_does_not_leak_pii_columns():
     assert "user@example.com" not in result_str
 
 
+# ---------- request_culling_report ----------
+
+
+def test_request_culling_report_delegates_to_llm_service(monkeypatch):
+    expected = (
+        {"headline": "테스트 리포트"},
+        {"input_tokens": 10, "output_tokens": 5, "model": "mock"},
+    )
+    received = {}
+
+    def fake_generate_culling_report(summary_context):
+        received["summary_context"] = summary_context
+        return expected
+
+    monkeypatch.setattr(
+        backend.llm_service,
+        "generate_culling_report",
+        fake_generate_culling_report,
+    )
+
+    context = {"total_photos": 3}
+    result = backend.request_culling_report(context)
+
+    assert result == expected
+    assert received["summary_context"] is context
+
+
 # ---------- evaluate_uploaded_photos ----------
 
 

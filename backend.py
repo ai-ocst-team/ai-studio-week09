@@ -441,6 +441,21 @@ def build_culling_summary(
 }
 
 
+def request_culling_report(
+    summary_context: dict[str, Any],
+) -> tuple[dict[str, Any], dict[str, int | str]]:
+    """llm_service.generate_culling_report()를 호출하는 래퍼.
+
+    Args:
+        summary_context: build_culling_summary()가 생성한 PII 제외 요약 dict.
+
+    Returns:
+        (report_dict, usage_dict) — llm_service.generate_culling_report()의
+        반환값을 그대로 전달.
+    """
+    return llm_service.generate_culling_report(summary_context)
+
+
 def request_ai_reply(
     messages: list[dict[str, str]],
     summary_context: dict[str, Any] | None = None,
