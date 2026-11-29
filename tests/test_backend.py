@@ -1,3 +1,4 @@
+import json
 import math
 from pathlib import Path
 
@@ -459,3 +460,390 @@ def test_week12_mock_answer_uses_dashboard_summary():
     for detail in ("사진 14장", "평균 7.66점", "A컷 6장", "B컷 0장", "골든아워", "초점과 구도"):
         assert detail in reply
     assert "필터 범위를 넓혀" in backend.get_ai_reply(messages, {"total_photos": 0})
+
+
+# ---------- group_photo_sessions ----------
+
+
+def make_session_df():
+    return pd.DataFrame(
+        {
+            "id": ["a", "b", "c", "d", "e"],
+            "captured_at": pd.to_datetime(
+                [
+                    "2026-01-10",
+                    "2026-01-11",
+                    "2026-02-05",
+                    None,
+                    None,
+                ]
+            ),
+            "final_score": [8.0, 7.0, 9.0, 6.0, 5.0],
+        }
+    )
+
+
+def test_group_photo_sessions_splits_by_gap():
+    df = make_session_df()
+    result = backend.group_photo_sessions(df, gap_days=1)
+    assert "session_label" in result.columns
+    # a, b는 1일 간격 -> 같은 세션 / c는 멀리 떨어져 새 세션
+    label_a = result.loc[result["id"] == "a", "session_label"].iloc[0]
+    label_b = result.loc[result["id"] == "b", "session_label"].iloc[0]
+    label_c = result.loc[result["id"] == "c", "session_label"].iloc[0]
+    assert label_a == label_b
+    assert label_a != label_c
+
+
+def test_group_photo_sessions_label_format_range():
+    df = make_session_df()
+    result = backend.group_photo_sessions(df, gap_days=1)
+    label_ab = result.loc[result["id"] == "a", "session_label"].iloc[0]
+    assert label_ab == "2026-01-10 ~ 2026-01-11 (2장)"
+
+
+def test_group_photo_sessions_label_format_single_day():
+    df = make_session_df()
+    result = backend.group_photo_sessions(df, gap_days=1)
+    label_c = result.loc[result["id"] == "c", "session_label"].iloc[0]
+    assert label_c == "2026-02-05 (1장)"
+
+
+def test_group_photo_sessions_missing_dates_grouped_as_unknown():
+    df = make_session_df()
+    result = backend.group_photo_sessions(df, gap_days=1)
+    unknown_labels = result.loc[result["id"].isin(["d", "e"]), "session_label"]
+    assert (unknown_labels == "날짜 미상 (2장)").all()
+
+
+def test_group_photo_sessions_gap_days_merges_sessions():
+    df = make_session_df()
+    # gap_days를 크게 주면 1/10~2/5가 한 세션으로 묶인다.
+    result = backend.group_photo_sessions(df, gap_days=30)
+    label_a = result.loc[result["id"] == "a", "session_label"].iloc[0]
+    label_c = result.loc[result["id"] == "c", "session_label"].iloc[0]
+    assert label_a == label_c
+    assert label_a == "2026-01-10 ~ 2026-02-05 (3장)"
+
+
+def test_group_photo_sessions_does_not_mutate_input():
+    df = make_session_df()
+    snapshot = df.copy()
+    backend.group_photo_sessions(df, gap_days=1)
+    pd.testing.assert_frame_equal(df, snapshot)
+
+
+def test_group_photo_sessions_empty_dataframe():
+    df = pd.DataFrame(columns=["id", "captured_at", "final_score"])
+    result = backend.group_photo_sessions(df)
+    assert result.empty
+    assert "session_label" in result.columns
+
+
+# ---------- get_available_sessions / filter_by_session ----------
+
+
+def test_get_available_sessions_includes_all_and_unique_labels():
+    df = make_session_df()
+    df_sessions = backend.group_photo_sessions(df, gap_days=1)
+    sessions = backend.get_available_sessions(df_sessions)
+    assert sessions[0] == backend.ALL_SESSIONS
+    assert len(sessions) == len(set(sessions))  # 중복 없음
+
+
+def test_get_available_sessions_empty_dataframe():
+    df = pd.DataFrame(columns=["id", "captured_at", "final_score"])
+    assert backend.get_available_sessions(df) == [backend.ALL_SESSIONS]
+
+
+def test_get_available_sessions_without_session_label_column():
+    df = pd.DataFrame({"id": [1]})
+    assert backend.get_available_sessions(df) == [backend.ALL_SESSIONS]
+
+
+def test_filter_by_session_returns_all_for_default():
+    df = make_session_df()
+    df_sessions = backend.group_photo_sessions(df, gap_days=1)
+    result = backend.filter_by_session(df_sessions, backend.ALL_SESSIONS)
+    pd.testing.assert_frame_equal(result, df_sessions)
+    assert result is not df_sessions
+
+
+def test_filter_by_session_filters_selected_label():
+    df = make_session_df()
+    df_sessions = backend.group_photo_sessions(df, gap_days=1)
+    label_ab = df_sessions.loc[df_sessions["id"] == "a", "session_label"].iloc[0]
+    result = backend.filter_by_session(df_sessions, label_ab)
+    assert set(result["id"]) == {"a", "b"}
+
+
+def test_filter_by_session_unknown_label_returns_empty():
+    df = make_session_df()
+    df_sessions = backend.group_photo_sessions(df, gap_days=1)
+    result = backend.filter_by_session(df_sessions, "존재하지 않는 세션")
+    assert result.empty
+
+
+# ---------- get_best_shots / get_c_cut_candidates ----------
+
+
+def make_graded_df():
+    df = pd.DataFrame(
+        {
+            "id": ["a", "b", "c", "d"],
+            "final_score": [9.0, 6.0, 8.0, 5.5],
+        }
+    )
+    return backend.assign_cut_grades(df)
+
+
+def test_get_best_shots_returns_top_n_sorted_desc():
+    df = make_graded_df()
+    result = backend.get_best_shots(df, top_n=2)
+    assert result["id"].tolist() == ["a", "c"]
+    assert result["final_score"].tolist() == [9.0, 8.0]
+
+
+def test_get_best_shots_default_top_n_is_3():
+    df = make_graded_df()
+    result = backend.get_best_shots(df)
+    assert len(result) == 3
+    assert result["id"].tolist() == ["a", "c", "b"]
+
+
+def test_get_best_shots_top_n_larger_than_rows_returns_all():
+    df = make_graded_df()
+    result = backend.get_best_shots(df, top_n=10)
+    assert len(result) == 4
+
+
+def test_get_best_shots_returns_copy_not_view():
+    df = make_graded_df()
+    result = backend.get_best_shots(df, top_n=1)
+    result.loc[result.index[0], "final_score"] = -1.0
+    assert df.loc[result.index[0], "final_score"] != -1.0
+
+
+def test_get_best_shots_empty_dataframe():
+    df = pd.DataFrame(columns=["id", "final_score"])
+    result = backend.get_best_shots(df)
+    assert result.empty
+
+
+def test_get_c_cut_candidates_filters_only_bolyu():
+    df = make_graded_df()
+    result = backend.get_c_cut_candidates(df)
+    assert result["id"].tolist() == ["d"]
+    assert (result["cut_grade"] == "보류").all()
+
+
+def test_get_c_cut_candidates_none_found_returns_empty():
+    df = backend.assign_cut_grades(pd.DataFrame({"final_score": [10.0, 9.0]}))
+    result = backend.get_c_cut_candidates(df)
+    assert result.empty
+
+
+def test_get_c_cut_candidates_returns_copy_not_view():
+    df = make_graded_df()
+    result = backend.get_c_cut_candidates(df)
+    result.loc[result.index[0], "final_score"] = 999.0
+    assert df.loc[result.index[0], "final_score"] != 999.0
+
+
+def test_get_c_cut_candidates_empty_dataframe():
+    df = pd.DataFrame(columns=["id", "final_score", "cut_grade"])
+    result = backend.get_c_cut_candidates(df)
+    assert result.empty
+
+
+# ---------- build_culling_summary ----------
+
+
+def make_culling_df():
+    df = pd.DataFrame(
+        {
+            "filename": ["p1.jpg", "p2.jpg", "p3.jpg", "p4.jpg"],
+            "final_score": [9.0, 6.0, 8.0, 5.5],
+            "aesthetic_tags": [
+                ["골든아워", "인물"],
+                ["인물"],
+                ["골든아워"],
+                [],
+            ],
+        }
+    )
+    return backend.assign_cut_grades(df)
+
+
+def test_build_culling_summary_basic_keys():
+    df = make_culling_df()
+    summary = {"avg_score": 7.1}
+    cut_counts = {"A컷": 2, "B컷": 1, "보류": 1}
+    result = backend.build_culling_summary(df, summary, cut_counts, "테스트 묶음")
+
+    assert set(result) == {
+        "session_label", "total_photos", "avg_score",
+        "a_cut_count", "b_cut_count", "c_cut_count",
+        "best_shots", "top_tags", "bottom_tags",
+    }
+    assert result["session_label"] == "테스트 묶음"
+    assert result["total_photos"] == 4
+    assert result["avg_score"] == 7.1
+    assert result["a_cut_count"] == 2
+    assert result["b_cut_count"] == 1
+    assert result["c_cut_count"] == 1
+
+
+def test_build_culling_summary_best_shots_top3_by_score():
+    df = make_culling_df()
+    result = backend.build_culling_summary(df, {"avg_score": 7.1}, {"A컷": 2, "B컷": 1, "보류": 1})
+    ids = [shot["id"] for shot in result["best_shots"]]
+    assert ids == ["p1.jpg", "p3.jpg", "p2.jpg"]
+    assert result["best_shots"][0]["final_score"] == 9.0
+    assert result["best_shots"][0]["tags"] == ["골든아워", "인물"]
+
+
+def test_build_culling_summary_top_and_bottom_tags():
+    df = make_culling_df()
+    result = backend.build_culling_summary(df, {"avg_score": 7.1}, {"A컷": 2, "B컷": 1, "보류": 1})
+    assert "골든아워" in result["top_tags"]
+    assert "인물" in result["top_tags"]
+    assert isinstance(result["bottom_tags"], list)
+
+
+def test_build_culling_summary_default_session_label():
+    df = make_culling_df()
+    result = backend.build_culling_summary(df, {"avg_score": 7.1}, {"A컷": 2, "B컷": 1, "보류": 1})
+    assert result["session_label"] == backend.ALL_SESSIONS
+
+
+def test_build_culling_summary_missing_cut_counts_default_zero():
+    df = make_culling_df()
+    result = backend.build_culling_summary(df, {"avg_score": 7.1}, {})
+    assert result["a_cut_count"] == 0
+    assert result["b_cut_count"] == 0
+    assert result["c_cut_count"] == 0
+
+
+def test_build_culling_summary_empty_dataframe():
+    df = pd.DataFrame(columns=["filename", "final_score", "aesthetic_tags", "cut_grade"])
+    result = backend.build_culling_summary(df, {"avg_score": 0}, {"A컷": 0, "B컷": 0, "보류": 0})
+    assert result["total_photos"] == 0
+    assert result["best_shots"] == []
+    assert result["top_tags"] == []
+    assert result["bottom_tags"] == []
+
+
+def test_build_culling_summary_does_not_leak_pii_columns():
+    # id/파일명/점수/태그 외의 PII 성격 컬럼이 결과에 그대로 노출되지 않는지 확인
+    df = make_culling_df()
+    df["uploader_email"] = "user@example.com"
+    result = backend.build_culling_summary(df, {"avg_score": 7.1}, {"A컷": 2, "B컷": 1, "보류": 1})
+    result_str = json.dumps(result, default=str)
+    assert "user@example.com" not in result_str
+
+
+# ---------- evaluate_uploaded_photos ----------
+
+
+def test_evaluate_uploaded_photos_empty_input_returns_empty():
+    df, errors, usage = backend.evaluate_uploaded_photos([])
+    assert df.empty
+    assert errors == []
+    assert usage["model"] == "mock"
+
+
+def test_evaluate_uploaded_photos_raises_when_exceeds_max():
+    items = [(f"p{i}.jpg", b"fake") for i in range(6)]
+    with pytest.raises(ValueError, match="최대 5장"):
+        backend.evaluate_uploaded_photos(items, max_photos=5)
+
+
+def test_evaluate_uploaded_photos_success_flattens_tags_and_date(monkeypatch):
+    def fake_prepare_photo(path):
+        return path  # 단순 패스스루
+
+    def fake_analyze_with_gemini(prepared, hint=""):
+        return {
+            "final_score": 8.5,
+            "aesthetic_tags": {"mood": ["골든아워"], "subject": ["인물"]},
+            "captured_at": "2026:01:10 10:00:00",
+        }
+
+    monkeypatch.setattr(backend, "prepare_photo", fake_prepare_photo)
+    monkeypatch.setattr(backend, "analyze_with_gemini", fake_analyze_with_gemini)
+    monkeypatch.setattr(
+        backend.llm_service, "get_last_vision_usage",
+        lambda: {"input_tokens": 100, "output_tokens": 20, "model": "claude-haiku-4-5"},
+        raising=False,
+    )
+
+    items = [("photo1.jpg", b"fakebytes")]
+    df, errors, usage = backend.evaluate_uploaded_photos(items)
+
+    assert len(df) == 1
+    assert errors == []
+    assert sorted(df.iloc[0]["aesthetic_tags"]) == ["골든아워", "인물"]
+    assert df.iloc[0]["captured_at"] == "2026-01-10"
+    assert df.iloc[0]["filename"] == "photo1.jpg"
+    assert usage["input_tokens"] == 100
+
+
+def test_evaluate_uploaded_photos_corrupted_image_recorded_as_error(monkeypatch):
+    def fake_prepare_photo(path):
+        raise OSError("손상된 이미지 파일입니다.")
+
+    monkeypatch.setattr(backend, "prepare_photo", fake_prepare_photo)
+
+    items = [("broken.jpg", b"garbage")]
+    df, errors, usage = backend.evaluate_uploaded_photos(items)
+
+    assert df.empty
+    assert len(errors) == 1
+    assert errors[0]["filename"] == "broken.jpg"
+    assert "손상된" in errors[0]["error"]
+
+
+def test_evaluate_uploaded_photos_continues_after_one_failure(monkeypatch):
+    def fake_prepare_photo(path):
+        if "bad" in path:
+            raise ValueError("파싱 실패")
+        return path
+
+    def fake_analyze_with_gemini(prepared, hint=""):
+        return {"final_score": 7.0, "aesthetic_tags": [], "captured_at": "2026:02:01"}
+
+    monkeypatch.setattr(backend, "prepare_photo", fake_prepare_photo)
+    monkeypatch.setattr(backend, "analyze_with_gemini", fake_analyze_with_gemini)
+    monkeypatch.setattr(
+        backend.llm_service, "get_last_vision_usage",
+        lambda: {"input_tokens": 1, "output_tokens": 1, "model": "mock"},
+        raising=False,
+    )
+
+    items = [("bad.jpg", b"x"), ("good.jpg", b"y")]
+    df, errors, usage = backend.evaluate_uploaded_photos(items)
+
+    assert len(df) == 1
+    assert df.iloc[0]["filename"] == "good.jpg"
+    assert len(errors) == 1
+    assert errors[0]["filename"] == "bad.jpg"
+
+
+def test_evaluate_uploaded_photos_propagates_api_errors(monkeypatch):
+    class FakeRateLimitError(RuntimeError):
+        pass
+
+    def fake_prepare_photo(path):
+        return path
+
+    def fake_analyze_with_gemini(prepared, hint=""):
+        raise FakeRateLimitError("rate limited")
+
+    monkeypatch.setattr(backend, "prepare_photo", fake_prepare_photo)
+    monkeypatch.setattr(backend, "analyze_with_gemini", fake_analyze_with_gemini)
+
+    items = [("p.jpg", b"x")]
+    with pytest.raises(RuntimeError, match="rate limited"):
+        backend.evaluate_uploaded_photos(items)
+        
