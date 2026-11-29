@@ -4,19 +4,29 @@ Streamlit에 의존하지 않는 순수 pandas 함수만 제공합니다.
 데이터 정제와 통계 집계는 기존 모듈 함수를 그대로 호출합니다.
 """
 
+
 from __future__ import annotations
 
 import json
+import os
+import tempfile
+
 from numbers import Real
 from typing import Any
 
 import pandas as pd
 
+from prepare_photo.prepare_photo import prepare_photo
+from analyze_with_gemini.analyze_with_gemini import analyze_with_gemini
 from aggregate_photo_insights.photo_analytics import aggregate_photo_insights
 from clean_analysis_dataframe.clean_analysis_dataframe import clean_analysis_dataframe
 
+import llm_service
+
+MODEL_NAME = 'gemini-1.5-flash'
 REQUIRED_COLUMNS = ["id", "final_score", "captured_at", "tags"]
 ALL_TAGS = "전체"
+ALL_SESSIONS = "전체 묶음"
 
 MONTHLY_COLUMNS = ["year_month", "count", "avg_score"]
 TAG_COLUMNS = ["tag", "avg_score", "count"]
@@ -243,11 +253,214 @@ def summarize_cut_counts(df_graded: pd.DataFrame) -> dict[str, int]:
     return {grade: int(counts.get(grade, 0)) for grade in ("A컷", "B컷", "보류")}
 
 
-def get_ai_reply(
+def group_photo_sessions(df_clean: pd.DataFrame, gap_days: int = 1) -> pd.DataFrame:
+    """촬영일(captured_at) 간격을 기준으로 사진들을 출사/여행 세션으로 묶는다.
+
+    인접한 촬영일 사이의 간격이 gap_days일을 초과하면 새로운 세션으로 분리한다.
+    날짜 정보가 없는 행은 별도로 "날짜 미상 (N장)" 세션으로 묶는다.
+
+    Args:
+        df_clean: "captured_at" 컬럼을 포함한 정제된 DataFrame.
+        gap_days: 같은 세션으로 볼 최대 허용 간격(일). 기본 1일.
+
+    Returns:
+        "session_label" 컬럼이 추가된 DataFrame 복사본.
+    """
+    df = df_clean.copy()
+
+    # captured_at을 datetime으로 변환 (실패/결측은 NaT)
+    captured = pd.to_datetime(df["captured_at"], errors="coerce")
+    df["_captured_dt"] = captured
+
+    has_date_mask = df["_captured_dt"].notna()
+    df_with_date = df[has_date_mask].copy()
+    df_no_date = df[~has_date_mask].copy()
+
+    session_labels = pd.Series(index=df.index, dtype="object")
+
+    if not df_with_date.empty:
+        # 날짜 오름차순 정렬 후 간격 기준으로 세션 그룹 번호 부여
+        df_with_date = df_with_date.sort_values("_captured_dt")
+        date_diff = df_with_date["_captured_dt"].diff().dt.days
+        new_session = (date_diff.isna()) | (date_diff > gap_days)
+        session_id = new_session.cumsum()
+
+        df_with_date["_session_id"] = session_id
+
+        # 세션별 시작일/종료일/장수로 라벨 생성
+        grouped = df_with_date.groupby("_session_id")["_captured_dt"]
+        session_label_map = {}
+        for sid, dates in grouped:
+            start = dates.min().strftime("%Y-%m-%d")
+            end = dates.max().strftime("%Y-%m-%d")
+            count = len(dates)
+            if start == end:
+                label = f"{start} ({count}장)"
+            else:
+                label = f"{start} ~ {end} ({count}장)"
+            session_label_map[sid] = label
+
+        df_with_date["session_label"] = df_with_date["_session_id"].map(session_label_map)
+        session_labels.loc[df_with_date.index] = df_with_date["session_label"]
+
+    if not df_no_date.empty:
+        label = f"날짜 미상 ({len(df_no_date)}장)"
+        session_labels.loc[df_no_date.index] = label
+
+    df["session_label"] = session_labels
+    df = df.drop(columns=["_captured_dt"])
+
+    return df
+
+def get_available_sessions(df_with_sessions: pd.DataFrame) -> list[str]:
+    """세션 그룹 선택용 드롭다운 옵션 목록을 반환한다.
+
+    Args:
+        df_with_sessions: group_photo_sessions()로 "session_label" 컬럼이
+            추가된 DataFrame.
+
+    Returns:
+        [ALL_SESSIONS, <세션 라벨1>, <세션 라벨2>, ...] 형태의 리스트.
+        세션 라벨은 등장 순서(=촬영일 순) 기준 중복 제거하여 정렬한다.
+    """
+    if "session_label" not in df_with_sessions.columns:
+        return [ALL_SESSIONS]
+
+    unique_labels = df_with_sessions["session_label"].dropna().drop_duplicates().tolist()
+
+    return [ALL_SESSIONS] + unique_labels
+
+
+def filter_by_session(
+    df_with_sessions: pd.DataFrame,
+    selected_session: str = ALL_SESSIONS,
+) -> pd.DataFrame:
+    """선택된 출사/여행 묶음에 해당하는 행만 필터링한다.
+
+    Args:
+        df_with_sessions: group_photo_sessions()로 "session_label" 컬럼이
+            추가된 DataFrame.
+        selected_session: 필터링할 세션 라벨. ALL_SESSIONS면 전체 반환.
+
+    Returns:
+        필터링된 DataFrame 복사본.
+    """
+    if selected_session == ALL_SESSIONS or "session_label" not in df_with_sessions.columns:
+        return df_with_sessions.copy()
+    return df_with_sessions[df_with_sessions["session_label"] == selected_session].copy()
+
+
+def get_best_shots(df_graded: pd.DataFrame, top_n: int = 3) -> pd.DataFrame:
+    """final_score 기준 상위 top_n개의 대표샷(Best Shot)을 선정한다.
+
+    Args:
+        df_graded: "final_score" 컬럼을 포함한 등급 매겨진 DataFrame.
+        top_n: 선정할 대표샷 개수. 기본 3.
+
+    Returns:
+        final_score 내림차순 정렬된 상위 top_n행의 복사본.
+    """
+    if "final_score" not in df_graded.columns or df_graded.empty:
+        return df_graded.copy()
+
+    sorted_df = df_graded.sort_values("final_score", ascending=False)
+    return sorted_df.head(top_n).copy()
+
+
+def get_c_cut_candidates(df_graded: pd.DataFrame) -> pd.DataFrame:
+    """정리 후보(C컷, cut_grade == "보류")인 사진들만 추출한다.
+
+    Args:
+        df_graded: "cut_grade" 컬럼을 포함한 등급 매겨진 DataFrame.
+
+    Returns:
+        cut_grade가 "보류"인 행만 추출한 복사본.
+        (UI 표기는 "C컷 정리 후보"지만 데이터값 자체는 "보류" 그대로 사용)
+    """
+    if "cut_grade" not in df_graded.columns or df_graded.empty:
+        return df_graded.copy()
+
+    return df_graded[df_graded["cut_grade"] == "보류"].copy()
+
+
+def build_culling_summary(
+    df_graded: pd.DataFrame,
+    summary: dict[str, Any],
+    cut_counts: dict[str, int],
+    session_label: str = ALL_SESSIONS,
+) -> dict[str, Any]:
+    """LLM에 전송할 PII 제외 집계 요약 dict를 생성한다.
+
+    Args:
+        df_graded: "final_score", "cut_grade", "aesthetic_tags" 등을 포함한
+            등급 매겨진 DataFrame.
+        summary: summarize_photo_dashboard() 등에서 생성된 기존 요약 dict
+            (예: avg_score 등 포함).
+        cut_counts: summarize_cut_counts() 결과 (A/B/C컷 개수).
+        session_label: 현재 선택된 출사/여행 묶음 라벨. 기본 "전체 묶음".
+
+    Returns:
+        session_label, total_photos, avg_score, a_cut_count, b_cut_count,
+        c_cut_count, best_shots(id/final_score/tags 상위 3건),
+        top_tags, bottom_tags 키를 포함하는 PII 제외 요약 dict.
+    """
+    total_photos = len(df_graded)
+    avg_score = summary.get("avg_score", 0)
+
+    top3 = get_best_shots(df_graded, top_n=3)
+    best_shots = []
+    for _, row in top3.iterrows():
+        best_shots.append({
+            "id": row.get("filename", row.name),
+            "final_score": row.get("final_score"),
+            "tags": row.get("aesthetic_tags", []),
+        })
+
+    # 태그 빈도 집계 (PII 없는 감성 태그만 사용)
+    tag_counter: dict[str, int] = {}
+    if "aesthetic_tags" in df_graded.columns:
+        for tags in df_graded["aesthetic_tags"]:
+            if isinstance(tags, list):
+                for tag in tags:
+                    tag_counter[tag] = tag_counter.get(tag, 0) + 1
+
+    sorted_tags = sorted(tag_counter.items(), key=lambda x: x[1], reverse=True)
+    top_tags = [t for t, _ in sorted_tags[:5]]
+    bottom_tags = [t for t, _ in sorted_tags[-5:]] if sorted_tags else []
+
+    return {
+    "session_label": session_label,
+    "total_photos": total_photos,
+    "avg_score": avg_score,
+    "a_cut_count": cut_counts.get("A컷", 0),
+    "b_cut_count": cut_counts.get("B컷", 0),
+    "c_cut_count": cut_counts.get("보류", 0),
+    "best_shots": best_shots,
+    "top_tags": top_tags,
+    "bottom_tags": bottom_tags,
+}
+
+
+def request_ai_reply(
+    messages: list[dict[str, str]],
+    summary_context: dict[str, Any] | None = None,
+) -> tuple[str, dict[str, int | str]]:
+    """llm_service.generate_chat_reply()를 호출하는 래퍼.
+
+    Mock 모드에서는 기존 12주차 규칙 기반 조언을 그대로 반환해 하위 호환을 유지한다.
+    """
+    if llm_service.is_mock_mode():
+        reply_text = _build_mock_ai_reply(messages, summary_context)
+        usage = {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+        return reply_text, usage
+    return llm_service.generate_chat_reply(messages, summary_context)
+
+
+def _build_mock_ai_reply(
     messages: list[dict[str, str]],
     summary_context: dict[str, Any] | None = None,
 ) -> str:
-    """[12주차] Mock 응답 / [13주차] 시그니처를 유지하고 함수 내부만 LLM API로 교체."""
+    """[12주차] 기존 get_ai_reply의 Mock 로직을 그대로 옮긴 내부 헬퍼."""
     question = messages[-1].get("content", "").strip() if messages else ""
     if not question:
         return "[MOCK] 사진 선별이나 감성 태그에 대해 질문을 입력해 주세요."
@@ -280,3 +493,63 @@ def get_ai_reply(
     if context.get("total_photos") == 0:
         advice = "필터 범위를 넓혀 사진이 표시된 뒤 다시 비교해 보세요."
     return f"[MOCK] {stats}{advice}"
+
+
+def get_ai_reply(
+    messages: list[dict[str, str]],
+    summary_context: dict[str, Any] | None = None,
+) -> str:
+    """[12주차] 시그니처 유지, 내부는 request_ai_reply() 위임으로 교체."""
+    reply_text, _usage = request_ai_reply(messages, summary_context)
+    return reply_text
+
+
+def evaluate_uploaded_photos(
+    uploaded_items: list[tuple[str, bytes]],
+    hint: str = "",
+    max_photos: int = 5,
+) -> tuple[pd.DataFrame, list[dict[str, str]], dict[str, int | str]]:
+    if not uploaded_items:
+        return pd.DataFrame(), [], {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+
+    if len(uploaded_items) > max_photos:
+        raise ValueError(f"사진은 최대 {max_photos}장까지 업로드할 수 있습니다.")
+
+    results: list[dict[str, Any]] = []
+    errors: list[dict[str, str]] = []
+
+    with tempfile.TemporaryDirectory() as tmp_dir:
+        for filename, raw_bytes in uploaded_items:
+            tmp_path = os.path.join(tmp_dir, filename)
+            try:
+                with open(tmp_path, "wb") as f:
+                    f.write(raw_bytes)
+
+                prepared = prepare_photo(tmp_path)
+                analysis = analyze_with_gemini(prepared, hint=hint)
+
+                tags = analysis.get("aesthetic_tags", [])
+                if isinstance(tags, dict):
+                    flattened = []
+                    for v in tags.values():
+                        if isinstance(v, list):
+                            flattened.extend(v)
+                    tags = flattened
+                analysis["aesthetic_tags"] = tags
+
+                captured_at = analysis.get("captured_at")
+                if isinstance(captured_at, str) and ":" in captured_at[:10]:
+                    analysis["captured_at"] = captured_at[:10].replace(":", "-")
+
+                analysis["filename"] = filename
+                results.append(analysis)
+
+            except (ValueError, OSError) as exc:
+                errors.append({"filename": filename, "error": str(exc)})
+            # AuthenticationError/RateLimitError/APIConnectionError/
+            # APITimeoutError/RuntimeError는 전파됨 (except하지 않음)
+
+    usage = llm_service.get_last_vision_usage() if results else {
+        "input_tokens": 0, "output_tokens": 0, "model": "mock",
+    }
+    return pd.DataFrame(results), errors, usage
