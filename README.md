@@ -6,6 +6,53 @@
 
 11주차에는 사진 분석 결과 CSV를 올려 점수·촬영 월·태그별 통계를 확인하는 Streamlit 대시보드를 추가했다. CSV 대시보드는 사진을 새로 평가하거나 LLM을 호출하지 않는다. 모듈별 입출력 계약은 [docs/schema.md](docs/schema.md)를 참고한다.
 
+## 13주차 실제 Claude API 연동 및 배포 안내
+
+- 공식 배포 URL: https://photo-grader.streamlit.app/
+- 주요 기능: 사진 Vision 평가, 출사·여행 묶음 리포트, AI Culling Q&A
+- `USE_MOCK=true`는 Mock 모드이며, `USE_MOCK=false`는 실제 Claude API를 호출한다.
+
+### 로컬 실행
+
+1. 의존성을 설치한다.
+
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+2. 저장소 루트에 `.env` 파일을 만들고 로컬 설정을 입력한다.
+
+   ```dotenv
+   ANTHROPIC_API_KEY=<발급받은_API_키>
+   USE_MOCK=false
+   LLM_MODEL=claude-haiku-4-5
+   ```
+
+3. 앱을 실행한다.
+
+   ```bash
+   streamlit run app.py
+   ```
+
+`.env`와 실제 API 키는 Git에 커밋하지 않는다. 실 API 호출은 토큰과
+사용 한도를 소비하므로 확인 후 필요한 범위에서 사용한다.
+
+### Streamlit Community Cloud 설정
+
+1. 앱 관리 화면의 **Settings → Secrets**를 연다.
+2. 기존 설정을 보존하면서 다음 항목을 등록한다.
+
+   ```toml
+   ANTHROPIC_API_KEY = "<발급받은_API_키>"
+   USE_MOCK = "false"
+   LLM_MODEL = "claude-haiku-4-5"
+   ```
+
+3. 저장 후 앱이 재시작되면 배포 로그, LIVE 모드 표시와 실제 API 응답을 확인한다.
+
+설정 조회 우선순위는 **OS 환경 변수 → Streamlit `st.secrets` →
+로컬 `.env` → 기본값**이다. 실제 키는 코드·Git·로그에 기록하지 않는다.
+
 ## 12주차 공식 배포 및 실행 안내
 
 - 공식 배포 URL: https://photo-grader.streamlit.app/
