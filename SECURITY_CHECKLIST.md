@@ -123,6 +123,6 @@ python -B ai_log/week11_task5_evidence/audit.py
 git log --all --full-history -- "**.env*" "**secrets.toml*"
 ```
 
-- 실행 결과: [확인 후 기입]
+- 실행 결과: 출력 없음. 검사한 로컬 Git 참조에서 해당 파일명 패턴의 커밋 이력 0건, 종료 코드 0.
 - 캡처: [명령 실행 화면](docs/screenshots_w13/security_git_history.png)
 - `--all`은 이 명령을 실행한 저장소에 존재하는 참조만 대상으로 하며, 파일명 패턴에 해당하지 않는 비밀값이나 삭제된 원격 참조는 검사하지 않는다.
