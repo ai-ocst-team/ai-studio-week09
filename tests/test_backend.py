@@ -934,3 +934,84 @@ def test_build_culling_summary_supports_id_tags_csv_schema():
     assert [s["id"] for s in ctx["best_shots"]] == ["a", "b", "c"]
     assert ctx["best_shots"][0]["tags"] == ["자연풍경", "골든아워"]
     assert ctx["best_shots"][1]["tags"] == []
+
+
+# ---------- build_genre_criteria_hint & culling_criteria ----------
+
+
+def test_build_genre_criteria_hint_empty_and_custom_only():
+    assert backend.build_genre_criteria_hint() == ""
+    assert backend.build_genre_criteria_hint({}, "  노을 색감 강조  ") == "노을 색감 강조"
+
+
+def test_build_genre_criteria_hint_filters_unknown_and_combines_custom():
+    selected = {
+        "인물": ["인생샷(정석)", "인스타 감성", "인생샷(정석)", "허용되지않은옵션"],
+        "음식": ["먹음직 클로즈업"],
+        "존재하지않는장르": ["무시"],
+    }
+    hint = backend.build_genre_criteria_hint(selected, custom_hint="여행 첫날")
+    assert hint == (
+        "[장르별 선별 기준] 인물: 인생샷(정석), 인스타 감성 | 음식: 먹음직 클로즈업\n"
+        "[추가 촬영 의도] 여행 첫날"
+    )
+
+
+def test_build_genre_criteria_hint_truncates_custom_hint():
+    long_text = "가" * 400
+    hint = backend.build_genre_criteria_hint({"풍경": ["선명/수평"]}, custom_hint=long_text, max_custom_chars=10)
+    assert hint.endswith("[추가 촬영 의도] " + ("가" * 10))
+
+
+def test_build_culling_summary_includes_culling_criteria_only_when_present():
+    df = make_culling_df()
+    without_criteria = backend.build_culling_summary(df, {"avg_score": 7.1}, {"A컷": 2})
+    assert "culling_criteria" not in without_criteria
+
+    with_criteria = backend.build_culling_summary(
+        df,
+        {"avg_score": 7.1},
+        {"A컷": 2},
+        culling_criteria="[장르별 선별 기준] 인물: 인생샷(정석)",
+    )
+    assert with_criteria["culling_criteria"] == "[장르별 선별 기준] 인물: 인생샷(정석)"
+
+
+def test_format_vision_results_for_csv_empty_and_roundtrip():
+    import io
+
+    empty = backend.format_vision_results_for_csv(pd.DataFrame())
+    assert list(empty.columns) == backend.REQUIRED_COLUMNS
+    assert empty.empty
+
+    vision_df = pd.DataFrame([
+        {
+            "id": "sunset.jpg",
+            "final_score": 8.8,
+            "captured_at": "2026-11-20",
+            "tags": ["자연풍경", "골든아워"],
+            "aesthetic_tags": ["자연풍경", "골든아워"],
+            "focus_status": "완벽 칼초점",
+        },
+        {
+            "id": "blur.jpg",
+            "final_score": 4.5,
+            "captured_at": None,
+            "tags": [],
+            "aesthetic_tags": [],
+            "focus_status": "초점 이탈",
+        },
+    ])
+    export_df = backend.format_vision_results_for_csv(vision_df)
+    assert list(export_df.columns[:4]) == backend.REQUIRED_COLUMNS
+    assert "aesthetic_tags" not in export_df.columns
+
+    csv_text = export_df.to_csv(index=False)
+    reloaded = pd.read_csv(io.StringIO(csv_text))
+    assert backend.validate_columns(reloaded) == []
+    cleaned = backend.prepare_uploaded_dataframe(reloaded)
+    assert len(cleaned) == 2
+    assert cleaned.iloc[0]["tags"] == ["자연풍경", "골든아워"]
+    assert cleaned.iloc[1]["tags"] == []
+    assert pd.isna(cleaned.iloc[1]["captured_at"])
+

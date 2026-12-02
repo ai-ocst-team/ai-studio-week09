@@ -15,19 +15,35 @@ import pandas as pd
 import streamlit as st
 
 from backend import (
-    ALL_SESSIONS, ALL_TAGS, REQUIRED_COLUMNS, TAG_GLOSSARY,
-    assign_cut_grades, build_culling_summary, count_dropped_rows,
-    evaluate_uploaded_photos, filter_analyses, filter_by_session,
-    get_available_sessions, get_available_tags, get_best_shots,
-    get_c_cut_candidates, group_photo_sessions, prepare_uploaded_dataframe,
-    request_ai_reply, request_culling_report, summarize_cut_counts,
-    summarize_photo_dashboard, validate_columns,
+    ALL_SESSIONS, ALL_TAGS, GENRE_CRITERIA_OPTIONS, REQUIRED_COLUMNS,
+    TAG_GLOSSARY, assign_cut_grades, build_culling_summary,
+    build_genre_criteria_hint, count_dropped_rows, evaluate_uploaded_photos,
+    filter_analyses, filter_by_session, format_vision_results_for_csv,
+    get_available_sessions,
+    get_available_tags, get_best_shots, get_c_cut_candidates,
+    group_photo_sessions, prepare_uploaded_dataframe, request_ai_reply,
+    request_culling_report, summarize_cut_counts, summarize_photo_dashboard,
+    validate_columns,
 )
 from llm_service import get_active_model, is_mock_mode
 
 DEFAULT_A_CUTOFF = 8.0
 DEFAULT_B_CUTOFF = 6.0
 MAX_PHOTOS = 5
+GENRE_TAB_LABELS: dict[str, str] = {
+    "인물": "👤 인물",
+    "풍경": "🏔️ 풍경",
+    "음식": "🍽️ 음식",
+    "반려동물": "🐾 반려동물",
+    "기록/기타": "📝 기록/기타",
+}
+GENRE_WIDGET_KEYS: dict[str, str] = {
+    "인물": "genre_criteria_person",
+    "풍경": "genre_criteria_landscape",
+    "음식": "genre_criteria_food",
+    "반려동물": "genre_criteria_pet",
+    "기록/기타": "genre_criteria_record",
+}
 INITIAL_ASSISTANT_MESSAGE = (
     "안녕하세요! 사진 선별 기준이나 감성 태그, C컷 정리 방법을 질문해 주세요. "
     "CSV를 업로드하면 선택된 출사/여행 묶음의 집계를 바탕으로 답변합니다."
@@ -79,6 +95,55 @@ def _init_session_state() -> None:
         st.session_state.chat_error = None
     if "chat_context_signature" not in st.session_state:
         st.session_state.chat_context_signature = None
+    if "data_source" not in st.session_state:
+        st.session_state.data_source = "none"
+    for widget_key in GENRE_WIDGET_KEYS.values():
+        if widget_key not in st.session_state:
+            st.session_state[widget_key] = []
+
+
+def _reset_genre_criteria() -> None:
+    """장르별 선별 기준 선택 상태를 초기화한다."""
+    for widget_key in GENRE_WIDGET_KEYS.values():
+        st.session_state[widget_key] = []
+
+
+def _get_selected_genre_criteria() -> dict[str, list[str]]:
+    """세션 상태에서 현재 선택된 장르별 선별 기준 딕셔너리를 수집한다."""
+    return {
+        genre: list(st.session_state.get(widget_key) or [])
+        for genre, widget_key in GENRE_WIDGET_KEYS.items()
+    }
+
+
+def _render_genre_criteria_panel() -> tuple[dict[str, list[str]], str]:
+    """혼합 앨범 대응용 장르별 선별 기준 설정 UI를 렌더링한다."""
+    with st.expander("⚙️ 장르별 선별 기준 설정 (선택 · 혼합 앨범 대응)", expanded=False):
+        st.caption(
+            "여행·출사 사진에 여러 장르가 섞여 있을 때, 각 장르별로 우선 적용할 기준을 복수 선택하세요."
+        )
+        genres = list(GENRE_CRITERIA_OPTIONS.keys())
+        tabs = st.tabs([GENRE_TAB_LABELS.get(genre, genre) for genre in genres])
+        for tab, genre in zip(tabs, genres):
+            with tab:
+                st.pills(
+                    f"{genre} 사진 우선 기준 (복수 선택)",
+                    options=list(GENRE_CRITERIA_OPTIONS[genre]),
+                    selection_mode="multi",
+                    key=GENRE_WIDGET_KEYS[genre],
+                )
+
+        selected = _get_selected_genre_criteria()
+        criteria_summary = build_genre_criteria_hint(selected)
+        info_col, btn_col = st.columns([5, 2])
+        with info_col:
+            if criteria_summary:
+                st.caption(f"현재 적용 기준: {criteria_summary}")
+            else:
+                st.caption("현재 미설정 — 기본 균형 기준으로 평가합니다.")
+        with btn_col:
+            st.button("기준 초기화", on_click=_reset_genre_criteria, disabled=not criteria_summary)
+        return selected, criteria_summary
 
 
 def _reset_chat_messages() -> None:
@@ -102,6 +167,7 @@ def _reset_session_data() -> None:
     s.culling_report = None
     s.report_signature = None
     s.report_error = None
+    s.data_source = "none"
 
 
 def _read_csv_with_cp949_fallback(uploaded_file) -> tuple[pd.DataFrame, str]:
@@ -159,7 +225,7 @@ def _render_token_monitor(mode_label: str) -> None:
             st.dataframe(logs, hide_index=True)
 
 
-def _render_vision_tab() -> None:
+def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
     s = st.session_state
     st.subheader("사진에서 바로 대표샷 찾기")
     st.caption("최대 5장까지 평가합니다. LIVE 모드에서는 사진과 촬영 의도가 외부 AI 서비스로 전송됩니다.")
@@ -168,6 +234,7 @@ def _render_vision_tab() -> None:
         type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
     )
     hint = st.text_input("촬영 의도 (선택)", placeholder="예: 자연스러운 인물 표정, 여행 기록", max_chars=500)
+    combined_hint = build_genre_criteria_hint(selected_criteria, custom_hint=hint)
     if len(uploaded) > MAX_PHOTOS:
         s.vision_signature = None
         s.vision_eval_df = None
@@ -177,7 +244,7 @@ def _render_vision_tab() -> None:
         return
 
     items = [(file.name, file.getvalue()) for file in uploaded]
-    signature = (tuple((name, hashlib.sha256(raw).hexdigest()) for name, raw in items), hint)
+    signature = (tuple((name, hashlib.sha256(raw).hexdigest()) for name, raw in items), combined_hint)
     if signature != s.vision_signature:
         s.vision_signature = signature
         s.vision_eval_df = None
@@ -197,7 +264,7 @@ def _render_vision_tab() -> None:
         s.vision_errors = []
         try:
             with st.spinner("사진을 평가하고 있습니다..."):
-                df, errors, usage = evaluate_uploaded_photos(items, hint=hint, max_photos=MAX_PHOTOS)
+                df, errors, usage = evaluate_uploaded_photos(items, hint=combined_hint, max_photos=MAX_PHOTOS)
                 _record_usage("Vision", usage)
                 s.vision_eval_df = df
                 s.vision_errors = errors
@@ -251,11 +318,41 @@ def _render_vision_tab() -> None:
         col.metric("C컷(보류)" if grade == "보류" else grade, f"{counts[grade]}장")
     st.dataframe(graded, hide_index=True)
 
+    csv_df = format_vision_results_for_csv(graded)
+    col_dl, col_send = st.columns(2)
+    with col_dl:
+        st.download_button(
+            "📥 평가 결과 CSV 다운로드",
+            csv_df.to_csv(index=False).encode("utf-8-sig"),
+            file_name="vision_eval_results.csv",
+            mime="text/csv",
+        )
+    with col_send:
+        if st.button("📊 이 결과를 출사 묶음 & AI 리포트(탭 2)에 적용"):
+            clean_vision = prepare_uploaded_dataframe(csv_df)
+            _reset_session_data()
+            s.prepared_df = clean_vision
+            s.uploaded_file_sig = ("vision_eval", s.vision_signature)
+            s.dropped_row_count = count_dropped_rows(csv_df, clean_vision)
+            s.encoding_used = "utf-8"
+            s.data_source = "vision"
+            st.success("탭 2('📊 출사/여행 묶음 & AI 리포트')에 적용되었습니다! 상단 탭 2를 눌러 확인하세요.")
+
 
 def _load_csv(uploaded) -> pd.DataFrame | None:
     """잘못된 CSV는 탭 2에서만 중단하고 다른 탭을 계속 실행한다."""
     s = st.session_state
     if uploaded is None:
+        if s.data_source == "vision" and s.prepared_df is not None:
+            info_col, clear_col = st.columns([5, 1])
+            info_col.info(
+                f"📷 탭 1에서 평가한 사진 결과({len(s.prepared_df)}장)를 분석 중입니다. "
+                "다른 CSV를 업로드하면 자동으로 교체됩니다."
+            )
+            if clear_col.button("연동 해제"):
+                _reset_session_data()
+                st.rerun()
+            return s.prepared_df
         if s.uploaded_file_sig is not None or s.prepared_df is not None:
             _reset_session_data()
         st.info("CSV를 업로드하면 출사/여행 묶음 분석이 시작됩니다.")
@@ -283,6 +380,7 @@ def _load_csv(uploaded) -> pd.DataFrame | None:
     s.uploaded_file_sig = signature
     s.dropped_row_count = dropped
     s.encoding_used = encoding
+    s.data_source = "csv"
     return clean
 
 
@@ -307,7 +405,7 @@ def _render_report(report: dict[str, Any]) -> None:
         st.info(f"정리 위험 수준: {label} — AI 조언은 참고용입니다.")
 
 
-def _render_dashboard_tab() -> dict[str, Any] | None:
+def _render_dashboard_tab(criteria_summary: str = "") -> dict[str, Any] | None:
     s = st.session_state
     uploaded = st.file_uploader("사진 분석 CSV 파일을 드래그 앤 드롭하세요", type=["csv"])
     clean = _load_csv(uploaded)
@@ -349,7 +447,7 @@ def _render_dashboard_tab() -> dict[str, Any] | None:
     graded = assign_cut_grades(filtered, a_cutoff=a, b_cutoff=b)
     counts = summarize_cut_counts(graded)
     summary = summarize_photo_dashboard(filtered)
-    signature = (s.uploaded_file_sig, gap, session, a, b, min_score, selected_tag)
+    signature = (s.uploaded_file_sig, gap, session, a, b, min_score, selected_tag, criteria_summary)
     if s.report_signature != signature:
         s.report_signature = signature
         s.culling_report = None
@@ -381,7 +479,9 @@ def _render_dashboard_tab() -> dict[str, Any] | None:
         st.download_button("C컷 정리 후보 CSV 다운로드", candidates.to_csv(index=False).encode("utf-8-sig"),
                            "c_cut_candidates.csv", "text/csv", disabled=candidates.empty)
 
-    context = build_culling_summary(graded, summary, counts, session_label=session)
+    context = build_culling_summary(
+        graded, summary, counts, session_label=session, culling_criteria=criteria_summary,
+    )
     with st.expander("LLM 전송 내용 확인 (PII 제외 집계 요약)"):
         st.json(context)
     run = st.button("✨ AI 대표샷·C컷 정리 리포트 생성")
@@ -477,13 +577,14 @@ def main() -> None:
     except (ValueError, RuntimeError):
         mode_label = "⚠️ API 모드 설정 오류"
     st.info(mode_label)
+    selected_criteria, criteria_summary = _render_genre_criteria_panel()
     vision, dashboard, chat = st.tabs([
         "📷 사진 바로 대표샷 뽑기", "📊 출사/여행 묶음 & AI 리포트", "💬 AI Culling Q&A",
     ])
     with vision:
-        _render_vision_tab()
+        _render_vision_tab(selected_criteria)
     with dashboard:
-        context = _render_dashboard_tab()
+        context = _render_dashboard_tab(criteria_summary)
     with chat:
         _render_chat_tab(context)
     _render_token_monitor(mode_label)

@@ -28,6 +28,14 @@ REQUIRED_COLUMNS = ["id", "final_score", "captured_at", "tags"]
 ALL_TAGS = "전체"
 ALL_SESSIONS = "전체 묶음"
 
+GENRE_CRITERIA_OPTIONS: dict[str, tuple[str, ...]] = {
+    "인물": ("인생샷(정석)", "인스타 감성", "단체 베스트", "전신/OOTD", "유머/엽사"),
+    "풍경": ("선명/수평", "분위기/색감", "여행 스냅", "랜드마크"),
+    "음식": ("먹음직 클로즈업", "전체 테이블", "리뷰/정보용"),
+    "반려동물": ("아이컨택", "귀여운 찰나"),
+    "기록/기타": ("글자 선명도", "단순 메모 분리"),
+}
+
 MONTHLY_COLUMNS = ["year_month", "count", "avg_score"]
 TAG_COLUMNS = ["tag", "avg_score", "count"]
 
@@ -407,11 +415,41 @@ def _row_tags(row: pd.Series) -> list[str]:
     return []
 
 
+def build_genre_criteria_hint(
+    genre_criteria: dict[str, list[str] | tuple[str, ...]] | None = None,
+    custom_hint: str = "",
+    max_custom_chars: int = 300,
+) -> str:
+    """장르별 선택 기준과 자유 촬영 의도를 프롬프트용 단일 문자열로 결합한다."""
+    parts: list[str] = []
+    if isinstance(genre_criteria, dict):
+        for genre, allowed in GENRE_CRITERIA_OPTIONS.items():
+            raw_selected = genre_criteria.get(genre)
+            if not isinstance(raw_selected, (list, tuple)):
+                continue
+            allowed_set = set(allowed)
+            valid = [
+                item for item in dict.fromkeys(raw_selected)
+                if isinstance(item, str) and item in allowed_set
+            ]
+            if valid:
+                parts.append(f"{genre}: {', '.join(valid)}")
+
+    cleaned_custom = custom_hint.strip()[:max_custom_chars] if isinstance(custom_hint, str) else ""
+    sections: list[str] = []
+    if parts:
+        sections.append("[장르별 선별 기준] " + " | ".join(parts))
+    if cleaned_custom:
+        sections.append(cleaned_custom if not parts else f"[추가 촬영 의도] {cleaned_custom}")
+    return "\n".join(sections)
+
+
 def build_culling_summary(
     df_graded: pd.DataFrame,
     summary: dict[str, Any],
     cut_counts: dict[str, int],
     session_label: str = ALL_SESSIONS,
+    culling_criteria: str = "",
 ) -> dict[str, Any]:
     """LLM에 전송할 PII 제외 집계 요약 dict를 생성한다.
 
@@ -422,6 +460,7 @@ def build_culling_summary(
             (예: avg_score 등 포함).
         cut_counts: summarize_cut_counts() 결과 (A/B/C컷 개수).
         session_label: 현재 선택된 출사/여행 묶음 라벨. 기본 "전체 묶음".
+        culling_criteria: 사용자가 설정한 장르별 선별 기준 요약 문자열(선택).
 
     Returns:
         session_label, total_photos, avg_score, a_cut_count, b_cut_count,
@@ -450,17 +489,20 @@ def build_culling_summary(
     top_tags = [t for t, _ in sorted_tags[:5]]
     bottom_tags = [t for t, _ in sorted_tags[-5:]] if sorted_tags else []
 
-    return {
-    "session_label": session_label,
-    "total_photos": total_photos,
-    "avg_score": avg_score,
-    "a_cut_count": cut_counts.get("A컷", 0),
-    "b_cut_count": cut_counts.get("B컷", 0),
-    "c_cut_count": cut_counts.get("보류", 0),
-    "best_shots": best_shots,
-    "top_tags": top_tags,
-    "bottom_tags": bottom_tags,
-}
+    payload: dict[str, Any] = {
+        "session_label": session_label,
+        "total_photos": total_photos,
+        "avg_score": avg_score,
+        "a_cut_count": cut_counts.get("A컷", 0),
+        "b_cut_count": cut_counts.get("B컷", 0),
+        "c_cut_count": cut_counts.get("보류", 0),
+        "best_shots": best_shots,
+        "top_tags": top_tags,
+        "bottom_tags": bottom_tags,
+    }
+    if isinstance(culling_criteria, str) and culling_criteria.strip():
+        payload["culling_criteria"] = culling_criteria.strip()
+    return payload
 
 
 def request_culling_report(
@@ -628,3 +670,41 @@ def evaluate_uploaded_photos(
             "model": ", ".join(unique_models) if unique_models else active_model,
         }
     return pd.DataFrame(results), errors, usage
+
+
+def format_vision_results_for_csv(df_eval: pd.DataFrame) -> pd.DataFrame:
+    """Vision 평가 결과 DataFrame을 탭 2 CSV 스키마와 호환되는 내보내기용 복사본으로 변환한다."""
+    if df_eval is None or df_eval.empty:
+        return pd.DataFrame(columns=REQUIRED_COLUMNS)
+
+    export = df_eval.copy()
+    if "id" not in export.columns:
+        if "filename" in export.columns:
+            export["id"] = export["filename"]
+        else:
+            export["id"] = [f"photo_{i + 1}" for i in range(len(export))]
+    if "final_score" not in export.columns:
+        export["final_score"] = None
+    if "captured_at" not in export.columns:
+        export["captured_at"] = ""
+    else:
+        export["captured_at"] = [
+            "" if val is None or (not isinstance(val, str) and pd.isna(val)) else str(val)
+            for val in export["captured_at"].tolist()
+        ]
+
+    if "tags" not in export.columns and "aesthetic_tags" in export.columns:
+        export["tags"] = export["aesthetic_tags"]
+    if "tags" not in export.columns:
+        export["tags"] = ["[]"] * len(export)
+    else:
+        export["tags"] = [
+            json.dumps(_normalize_tags(val), ensure_ascii=False)
+            for val in export["tags"].tolist()
+        ]
+
+    extra_cols = [
+        col for col in export.columns
+        if col not in REQUIRED_COLUMNS and col != "aesthetic_tags"
+    ]
+    return export[[*REQUIRED_COLUMNS, *extra_cols]].copy()
