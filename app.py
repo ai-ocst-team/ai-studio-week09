@@ -225,6 +225,23 @@ def _render_token_monitor(mode_label: str) -> None:
             st.dataframe(logs, hide_index=True)
 
 
+def _match_uploaded_image(
+    items: list[tuple[str, bytes]],
+    row: pd.Series,
+) -> tuple[str, bytes] | None:
+    """평가 행(id/filename)에 대응하는 유일한 업로드 이미지 바이트를 찾는다."""
+    row_id = str(row.get("id", ""))
+    matches = [(name, raw) for name, raw in items if hashlib.sha256(raw).hexdigest() == row_id]
+    if not matches:
+        matches = [(name, raw) for name, raw in items if name == row_id]
+    if not matches and "filename" in row:
+        filename = str(row.get("filename", ""))
+        matches = [(name, raw) for name, raw in items if name == filename]
+    if len(matches) == 1 or (matches and all(raw == matches[0][1] for _, raw in matches)):
+        return matches[0]
+    return None
+
+
 def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
     s = st.session_state
     st.subheader("사진에서 바로 대표샷 찾기")
@@ -284,20 +301,15 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
         return
 
     graded = assign_cut_grades(df, a_cutoff=DEFAULT_A_CUTOFF, b_cutoff=DEFAULT_B_CUTOFF)
-    best = get_best_shots(graded, top_n=1).iloc[0]
-    best_id = str(best["id"])
+    ranked = get_best_shots(graded, top_n=len(graded))
+    best = ranked.iloc[0]
     st.subheader("⭐ 1등 대표샷 하이라이트")
     left, right = st.columns([1, 2])
     with left:
-        # 기존 pipeline의 id는 원본 사진 SHA-256. 반환 규약이 파일명인 경우에도
-        # 정확히 일치하는 유일한 파일만 표시한다(추측으로 다른 사진을 표시하지 않음).
-        matches = [(name, raw) for name, raw in items
-                   if hashlib.sha256(raw).hexdigest() == best_id]
-        if not matches:
-            matches = [(name, raw) for name, raw in items if name == best_id]
-        if len(matches) == 1 or (matches and all(raw == matches[0][1] for _, raw in matches)):
+        matched_best = _match_uploaded_image(items, best)
+        if matched_best is not None:
             try:
-                st.image(matches[0][1], caption=matches[0][0], width=300)
+                st.image(matched_best[1], caption=matched_best[0], width=300)
             except (ValueError, OSError, RuntimeError):
                 st.warning("대표샷 미리보기를 표시할 수 없습니다.")
         else:
@@ -316,7 +328,34 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
     counts = summarize_cut_counts(graded)
     for col, grade in zip(st.columns(3), ("A컷", "B컷", "보류")):
         col.metric("C컷(보류)" if grade == "보류" else grade, f"{counts[grade]}장")
-    st.dataframe(graded, hide_index=True)
+
+    if len(ranked) > 1:
+        st.subheader("🖼️ 전체 평가 사진 순위별 비교")
+        cols = st.columns(min(3, len(ranked)))
+        for rank_idx, (_, row) in enumerate(ranked.iterrows()):
+            grade_raw = str(row.get("cut_grade", "-"))
+            grade_label = "C컷(보류)" if grade_raw == "보류" else grade_raw
+            score_val = row.get("final_score")
+            score_text = "-" if score_val is None or pd.isna(score_val) else f"{float(score_val):.2f}점"
+            with cols[rank_idx % len(cols)]:
+                with st.container(border=True):
+                    st.markdown(f"**#{rank_idx + 1} · {grade_label} ({score_text})**")
+                    matched = _match_uploaded_image(items, row)
+                    if matched is not None:
+                        try:
+                            st.image(matched[1], caption=str(row.get("id", matched[0])), width=260)
+                        except (ValueError, OSError, RuntimeError):
+                            st.caption("미리보기를 표시할 수 없습니다.")
+                    st.caption(
+                        f"초점: {row.get('focus_status', '-')} | "
+                        f"구도 {row.get('composition_score', '-')} · "
+                        f"빛 {row.get('lighting_score', '-')} · "
+                        f"색 {row.get('color_score', '-')} · "
+                        f"기술 {row.get('technique_score', '-')}"
+                    )
+                    st.caption(f"태그: {', '.join(row.get('tags', [])) or '-'}")
+
+    st.dataframe(ranked, hide_index=True)
 
     csv_df = format_vision_results_for_csv(graded)
     col_dl, col_send = st.columns(2)

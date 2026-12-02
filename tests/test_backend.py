@@ -1015,3 +1015,34 @@ def test_format_vision_results_for_csv_empty_and_roundtrip():
     assert cleaned.iloc[1]["tags"] == []
     assert pd.isna(cleaned.iloc[1]["captured_at"])
 
+
+def test_evaluate_uploaded_photos_reads_captured_at_from_safe_exif(monkeypatch):
+    monkeypatch.setattr(backend.llm_service, "is_mock_mode", lambda: True)
+    monkeypatch.setattr(
+        backend,
+        "prepare_photo",
+        lambda path: {
+            "upload_bytes": b"jpeg",
+            "sha256": "0" * 64,
+            "safe_exif": {"captured_at": "2026:11:20 14:30:00", "camera_model": "TestCam"},
+        },
+    )
+    monkeypatch.setattr(
+        backend,
+        "analyze_with_gemini",
+        lambda prepared, model, hint="": {
+            "final_score": 8.4,
+            "composition_score": 8.5,
+            "lighting_score": 8.2,
+            "color_score": 8.3,
+            "technique_score": 8.6,
+            "aesthetic_tags": {"빛의 조건": ["골든아워"]},
+            "focus_status": "완벽 칼초점",
+        },
+    )
+
+    df, errors, _usage = backend.evaluate_uploaded_photos([("exif.jpg", b"raw")])
+    assert errors == []
+    assert df.iloc[0]["captured_at"] == "2026-11-20"
+
+

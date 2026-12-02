@@ -632,9 +632,17 @@ def evaluate_uploaded_photos(
                 analysis["tags"] = list(tags)
 
                 captured_at = analysis.get("captured_at")
-                if isinstance(captured_at, str) and ":" in captured_at[:10]:
-                    analysis["captured_at"] = captured_at[:10].replace(":", "-")
-                elif not isinstance(captured_at, str) or not captured_at.strip():
+                if not (isinstance(captured_at, str) and captured_at.strip()) and isinstance(prepared, dict):
+                    safe_exif = prepared.get("safe_exif")
+                    if isinstance(safe_exif, dict):
+                        captured_at = safe_exif.get("captured_at")
+                if isinstance(captured_at, str) and captured_at.strip():
+                    stripped_dt = captured_at.strip()
+                    if ":" in stripped_dt[:10]:
+                        analysis["captured_at"] = stripped_dt[:10].replace(":", "-")
+                    else:
+                        analysis["captured_at"] = stripped_dt
+                else:
                     analysis["captured_at"] = None  # EXIF 촬영일 없음 → 컬럼은 유지
 
                 analysis["filename"] = filename
