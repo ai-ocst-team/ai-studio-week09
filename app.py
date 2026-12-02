@@ -7,11 +7,13 @@
 from __future__ import annotations
 
 import hashlib
+import io
 import json
 from typing import Any
 
 import anthropic
 import pandas as pd
+from PIL import Image, ImageOps
 import streamlit as st
 
 from backend import (
@@ -170,6 +172,12 @@ def _reset_session_data() -> None:
     s.data_source = "none"
 
 
+def _orient_preview_image(raw_bytes: bytes) -> Image.Image:
+    """EXIF Orientation 태그를 반영해 세로 사진이 눕지 않도록 미리보기 이미지를 보정한다."""
+    with Image.open(io.BytesIO(raw_bytes)) as opened:
+        return ImageOps.exif_transpose(opened).copy()
+
+
 def _read_csv_with_cp949_fallback(uploaded_file) -> tuple[pd.DataFrame, str]:
     """UTF-8 실패 시 파일 포인터를 복원하여 CP949로 다시 읽는다."""
     uploaded_file.seek(0)
@@ -309,7 +317,7 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
         matched_best = _match_uploaded_image(items, best)
         if matched_best is not None:
             try:
-                st.image(matched_best[1], caption=matched_best[0], width=300)
+                st.image(_orient_preview_image(matched_best[1]), caption=matched_best[0], width=300)
             except (ValueError, OSError, RuntimeError):
                 st.warning("대표샷 미리보기를 표시할 수 없습니다.")
         else:
@@ -343,7 +351,7 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
                     matched = _match_uploaded_image(items, row)
                     if matched is not None:
                         try:
-                            st.image(matched[1], caption=str(row.get("id", matched[0])), width=260)
+                            st.image(_orient_preview_image(matched[1]), caption=str(row.get("id", matched[0])), width=260)
                         except (ValueError, OSError, RuntimeError):
                             st.caption("미리보기를 표시할 수 없습니다.")
                     st.caption(
