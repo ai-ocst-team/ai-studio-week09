@@ -300,7 +300,11 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
     if s.vision_error:
         st.error(s.vision_error)
     for error in s.vision_errors:
-        st.warning(f"{error.get('filename', '사진')}: 이미지 처리 또는 응답 검증에 실패하여 제외했습니다.")
+        reason = str(error.get("error") or "").strip()
+        suffix = f" ({reason})" if reason else ""
+        st.warning(
+            f"{error.get('filename', '사진')}: 이미지 처리 또는 응답 검증에 실패하여 제외했습니다.{suffix}"
+        )
     df = s.vision_eval_df
     if df is None:
         return

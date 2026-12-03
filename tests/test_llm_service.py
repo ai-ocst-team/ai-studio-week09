@@ -490,3 +490,81 @@ def test_boolean_streamlit_secret_use_mock_false(monkeypatch):
     fake_st.secrets = {"USE_MOCK": False}
     monkeypatch.setitem(sys.modules, "streamlit", fake_st)
     assert llm_service.is_mock_mode() is False
+
+
+def test_vision_sanitizes_hallucinated_tags_and_guides_genre_criteria(monkeypatch):
+    monkeypatch.setenv("USE_MOCK", "false")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-test")
+
+    recorded = {}
+    noisy_payload = {
+        "final_score": 8.7,
+        "composition_score": 8.8,
+        "lighting_score": 8.6,
+        "color_score": 8.5,
+        "technique_score": 8.9,
+        "aesthetic_tags": {
+            "피사체 장르": ["랜드마크", "자연풍경", "건축도시", "거리스냅"],
+            "빛의 조건": ["골든아워", "골든아워"],
+            "미정의 범주": ["인생샷(정석)"],
+            # 나머지 4개 범주 누락
+        },
+        "focus_status": " 완벽 칼초점 ",
+    }
+
+    def fake_create(**kwargs):
+        recorded.update(kwargs)
+        return _make_response([_text_block(json.dumps(noisy_payload, ensure_ascii=False))])
+
+    fake_client = SimpleNamespace(messages=SimpleNamespace(create=fake_create))
+    with patch("anthropic.Anthropic", return_value=fake_client):
+        out_text, _ = llm_service.analyze_photo_with_claude(b"\xff\xd8\xff", "prompt")
+
+    from runpy import run_path
+
+    validate_vlm_response = run_path(str(llm_service._VALIDATOR_PATH))["validate_vlm_response"]
+
+    validated = validate_vlm_response(out_text)
+    assert "[장르별 선별 기준]" in recorded["system"]
+    assert validated["aesthetic_tags"]["피사체 장르"] == ["자연풍경", "건축도시"]
+    assert validated["aesthetic_tags"]["빛의 조건"] == ["골든아워"]
+    assert set(validated["aesthetic_tags"]) == set(llm_service._VISION_TAG_VOCABULARY)
+    assert validated["focus_status"] == "완벽 칼초점"
+    assert recorded["max_tokens"] >= 4096
+
+
+def test_real_calls_provide_headroom_for_thinking_and_report_truncation(monkeypatch):
+    monkeypatch.setenv("USE_MOCK", "false")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-key")
+
+    max_tokens_seen: list[int] = []
+
+    def fake_create(**kwargs):
+        max_tokens_seen.append(kwargs["max_tokens"])
+        if len(max_tokens_seen) == 1:
+            report_json = json.dumps(
+                {
+                    "headline": "요약",
+                    "best_shot_summary": "A컷 추천",
+                    "cleanup_advice": "B컷 유지",
+                    "findings": ["포인트 1", "포인트 2"],
+                    "risk_level": "low",
+                },
+                ensure_ascii=False,
+            )
+            return _make_response([_thinking_block(), _text_block(report_json)])
+        if len(max_tokens_seen) == 2:
+            return _make_response([_thinking_block(), _text_block("챗봇 응답")])
+        resp = _make_response([_thinking_block(), _text_block('{"final_score": 5.8, "빛의 조건": ["')])
+        resp.stop_reason = "max_tokens"
+        return resp
+
+    fake_client = SimpleNamespace(messages=SimpleNamespace(create=fake_create))
+    with patch("anthropic.Anthropic", return_value=fake_client):
+        llm_service.generate_culling_report({"total": 1})
+        llm_service.generate_chat_reply([{"role": "user", "content": "안녕"}], {"total": 1})
+        with pytest.raises(ValueError, match="max_tokens"):
+            llm_service.analyze_photo_with_claude(b"\xff\xd8\xff", "prompt")
+
+    assert len(max_tokens_seen) == 3
+    assert all(tokens >= 4096 for tokens in max_tokens_seen)
