@@ -8,6 +8,7 @@
 | **팀명** | 아트서강 |
 | **팀원** | 하정윤, 김도혁, 류시향, 박상현, 신비 |
 | **저장소 / 배포 URL** | https://github.com/ai-ocst-team/ai-studio-week09 / https://photo-grader.streamlit.app/ |
+| **7주차 V1 원본 문서** | [docs/설계문서_V1_최종완성본.md](설계문서_V1_최종완성본.md) (구 저장소: https://github.com/ai-ocst-team/photo-grader, 2026-10-15) |
 | **기준 코드 커밋** | `main` `59864b6` (13주차 PR #31·#34 및 14주차 선반영 `20ee940`·`453c705`·`59864b6` 기준) |
 | **문서 버전 / 작성일** | v2.1 초안 (14주차 발표 완료 후 방향 A 기준 코드-문서 1차 동기화) / 2026-12-03 |
 
@@ -20,8 +21,11 @@
 
 ### 1.2 V1(7주차) 대비 변경 이력 표
 
+> 7주차 원본 비교 기준: [설계문서_V1_최종완성본.md](설계문서_V1_최종완성본.md)
+
 | 구분 | 7주차 설계 문서 V1 | 14주차 최종 설계 (V2.1) | 변경 사유 및 근거 (피드백 반영) |
 | :--- | :--- | :--- | :--- |
+| **모듈 구조 · 캐시** | 4모듈(`photo_analyzer`, `photo_vlm_engine`, `photo_analytics`, `photo_storage_manager`) + SQLite SHA-256 중복 캐시 | **5대 코어 모듈 + 3계층(`app.py` · `backend.py` · `llm_service.py`)** + `st.session_state` 결과·시그니처 캐시 | 9~10주차 모듈별 독립 테스트·오케스트레이션 분리 및 Streamlit Cloud 무상태(Stateless) 환경 대응 |
 | **핵심 가치** | 개별 사진 1장의 4대 영역 채점 및 3개월 성장 추적 중심 | **출사/여행 기간 자동 묶기 + 장르별 선별 의도 기반 대표샷(A컷) 선정 및 C컷 정리** 중심 | 13주차 교수님 피드백(*"단순 채점은 사업성이 약하며, 많은 사진을 묶어주고 대표샷을 제공하는 방향 + 의도를 질문 등으로 파악하는 방식이 유리"*) 반영 |
 | **실행 형태** | 로컬 Python CLI + SQLite DB + Excel(`.xlsx`) + Lightroom `.xmp` | **Streamlit Community Cloud 웹 앱** (`app.py`, 3탭) + CSV 업로드/다운로드 | 11~12주차 웹 UI·조기 배포 전환. 클라우드 환경에서 SQLite 로컬 영구 저장 및 XMP 파일 생성은 실효성이 낮고 데모 동선과 불일치 |
 | **LLM 제공자** | Gemini 기본 (`analyze_with_gemini`), GPT-4o/Claude 선택 | **Anthropic Claude API (`claude-haiku-4-5`) 단일 표준화** (`llm_service.py`) | 13주차 실연동 시 팀 지급 Claude 키로 통합. Vision·JSON 리포트·Q&A 챗봇 3경로를 단일 어댑터에서 재시도·`usage` 추적 |
@@ -352,7 +356,7 @@ flowchart TD
 | 버전 | 일자 | 변경 / Sign-off 보완 항목 | 반영 위치 (장·절) | 반영 커밋 해시 |
 | :---: | :---: | :--- | :--- | :---: |
 | **v2.0** | 2026-12-01 | 7주차 V1 및 13주차 실구현(`87c48dc`) 기반 최종 상세 설계 문서 초안 작성 (Scope Lock 반영) | 전 장 | *(미추적 초안)* |
-| **v2.1** | 2026-12-03 | 14주차 발표 완료 후 방향 A 기준 코드-문서 1차 동기화: 선반영된 장르별 선별 기준 UI(`build_genre_criteria_hint`), `Should 1` 원클릭 연동(`format_vision_results_for_csv`), EXIF 보정·비교 갤러리·`_sanitize_vision_payload()`·`max_tokens=4096` 반영 및 역할 분담 현행화 | 전 장 | *(커밋 예정)* |
+| **v2.1** | 2026-12-03 | 14주차 발표 완료 후 방향 A 기준 코드-문서 1차 동기화: 선반영된 장르별 선별 기준 UI(`build_genre_criteria_hint`), `Should 1` 원클릭 연동(`format_vision_results_for_csv`), EXIF 보정·비교 갤러리·`_sanitize_vision_payload()`·`max_tokens=4096` 반영, 7주차 V1 원본([설계문서_V1_최종완성본.md](설계문서_V1_최종완성본.md)) 보관·비교 표 보완 및 역할 분담 현행화 | 전 장 | *(커밋 예정)* |
 
 ### 부록 D. 14주차 제출 전 자가 점검 체크리스트 (강의노트 4.3절 기준)
 
