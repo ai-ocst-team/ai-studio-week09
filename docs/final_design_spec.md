@@ -10,7 +10,7 @@
 | **저장소 / 배포 URL** | https://github.com/ai-ocst-team/ai-studio-week09 / https://photo-grader.streamlit.app/ |
 | **7주차 V1 원본 문서** | [docs/설계문서_V1_최종완성본.md](설계문서_V1_최종완성본.md) (구 저장소: https://github.com/ai-ocst-team/photo-grader, 2026-10-15) |
 | **기준 코드 커밋** | `main` `59864b6` (13주차 PR #31·#34 및 14주차 선반영 `20ee940`·`453c705`·`59864b6` 기준) |
-| **문서 버전 / 작성일** | v2.1 초안 (14주차 발표 완료 후 방향 A 기준 코드-문서 1차 동기화) / 2026-12-03 |
+| **문서 버전 / 작성일** | v2.2 (14주차 최종 설계 마감본: 캐싱·맥락 fallback·확장 로드맵 반영) / 2026-12-08 |
 
 ---
 
@@ -42,9 +42,9 @@
 
 | ID | Must 기능명 | 현재 상태 (`main` `59864b6` 기준) | 15주차 완성 목표 |
 | :---: | :--- | :--- | :--- |
-| **Must 1** | **장르별 선별 기준 적용 사진 대표샷 뽑기 (Vision 1~5장)** | 14주차 선반영 완료 (`GENRE_CRITERIA_OPTIONS` 5개 장르 UI + `build_genre_criteria_hint()` 결합 + 최대 5장 Vision 평가 + 1등 대표샷·순위별 비교 갤러리 + EXIF 촬영일/회전 보정 + `_sanitize_vision_payload()` 태그 환각 방어) | 실사진 기준 LIVE/Mock E2E 교차 검증 및 예외 경로(6장 초과·손상 이미지·API 오류) 최종 안정화 |
+| **Must 1** | **장르별 선별 기준 적용 사진 대표샷 뽑기 (Vision 1~5장)** | 14주차 선반영 완료 (`GENRE_CRITERIA_OPTIONS` 5개 장르 UI + `build_genre_criteria_hint()` 결합 + 최대 5장 Vision 평가 + 1등 대표샷·순위별 비교 갤러리 + EXIF 촬영일/회전 보정 + `_sanitize_vision_payload()` 태그 환각 방어) | **Prompt Caching(`cache_control`) 적용 검토** + 실사진 LIVE/Mock E2E 교차 검증 및 예외 경로(6장 초과·손상 이미지·API 오류) 최종 안정화 |
 | **Must 2** | **출사/여행 기간 자동 묶기 · 대표샷 TOP 3 & C컷 정리 리포트 (CSV + JSON LLM)** | 14주차 선반영 포함 완료 (UTF-8/CP949 로드, `gap_days` 세션 묶기, 대표샷/C컷 CSV 다운로드, PII 제외 요약 + `culling_criteria` 연동, Claude JSON 리포트) | `build_culling_summary(..., anonymize_ids=True)` 적용으로 `best_shots.id` 익명화 보완(보안 감사 #5) 및 통합 검증 |
-| **Must 3** | **맥락 기반 AI Culling Q&A 챗봇 & 공통 예외 방어·토큰 모니터** | 13주차 구현 완료 (선택 묶음 맥락 Q&A, API 오류 안내·재시도 버튼, 세션 토큰 모니터, `session_state` 결과 유지) | 전 탭 예외 경로(RateLimit·Timeout·파싱 실패·오입력·빈 CSV) E2E 교차 검증 및 최종 안정화 |
+| **Must 3** | **맥락 기반 AI Culling Q&A 챗봇 & 공통 예외 방어·토큰 모니터** | 13주차 구현 완료 (선택 묶음 맥락 Q&A, API 오류 안내·재시도 버튼, 세션 토큰 모니터, `session_state` 결과 유지) | **탭 1 Vision 평가 결과(`vision_eval_df`) 기반 챗봇 맥락 fallback 연결** + 전 탭 예외 경로(RateLimit·Timeout·파싱 실패·오입력·빈 CSV) E2E 교차 검증 및 최종 안정화 |
 
 #### (2) Should Have
 - **Should 1** *(✅ 14주차 선반영 완료)*: 탭 1(Vision 평가 결과)을 `format_vision_results_for_csv()` 및 `data_source="vision"` 상태로 탭 2(CSV 출사 묶음 대시보드)에 원클릭 연동 및 CSV 다운로드(`vision_eval_results.csv`) 제공.
@@ -53,6 +53,7 @@
 - **Could 1**: 다중 CSV 동시 업로드 병합 (12주차 교차 테스트 백로그 유지).
 - **Could 2**: 이미지 임베딩 기반 유사 장면 자동 클러스터링.
 - **Could 3**: 사용자 과거 선호 사진과의 점수 프로필 자동 대조(개인화 취향 학습) 및 세부 점수 가중치 재계산(`weighted_score`).
+- **Could 4**: 대량 사진(100~1,000장) 비동기 Batch API 및 스레드 안전 병렬 평가 확장 (현재 `_LAST_VISION_USAGE` 전역 상태 대신 반환값 기반 집계로 리팩토링 후 적용).
 
 #### (4) Won't Have (명시적 제거 목록과 3대 기준 근거)
 
@@ -153,7 +154,7 @@ ai-studio-week09/
 | **백엔드** | `evaluate_uploaded_photos(uploaded_items, hint="", max_photos=5) -> tuple[pd.DataFrame, list[dict[str, str]], dict[str, int \| str]]` | `(filename, bytes)` 리스트, 의도, 최대 장수 / `(평가 df, 실패 건 errors, 합산 usage)` | 빈 입력 시 `(빈 df, [], mock_usage)`; `len > max_photos` 시 `ValueError`; 손상 이미지(`ValueError`, `OSError`)는 `errors` 기록 후 계속 처리; LLM `captured_at` 누락 시 `safe_exif["captured_at"]` fallback(`YYYY-MM-DD`); API 예외는 상위로 전파 |
 | **백엔드** | `prepare_photo(image_path: str \| Path) -> dict[str, Any]` | 이미지 경로 / `{"upload_bytes", "sha256", "dhash", "safe_exif", "width", "height"}` | 미존재 시 `FileNotFoundError`, 손상/미지원 포맷 시 `ValueError`; GPS 및 개인 식별 IFD 완전 배제 |
 | **백엔드** | `validate_vlm_response(raw_text: str) -> dict[str, Any]` | VLM JSON 텍스트 / 검증된 분석 `dict` | 코드펜스 자동 제거; 깨진 JSON·필수 7키 누락·0~10 범위 위반·미허용 태그/범주/초점 상태 시 `ValueError` |
-| **LLM** | `analyze_photo_with_claude(image_bytes: bytes, prompt: str, model: str \| None = None) -> tuple[str, dict[str, int \| str]]` | JPEG/PNG/WEBP 바이트, 요청 JSON 프롬프트, 모델 / `(정규화된 순수 JSON 문자열, usage)` | 빈 입력 시 `ValueError`; 키 미설정 시 `RuntimeError`; `max_tokens=4096`; `RateLimitError`/`APITimeoutError` 1→2→4초 최대 3회 재시도; `ThinkingBlock` 제외; `_sanitize_vision_payload()`로 장르 기준 단어 태그 환각 정제; `stop_reason == "max_tokens"` 절단 시 명시적 `ValueError` |
+| **LLM** | `analyze_photo_with_claude(image_bytes: bytes, prompt: str, model: str \| None = None) -> tuple[str, dict[str, int \| str]]` | JPEG/PNG/WEBP 바이트, 요청 JSON 프롬프트, 모델 / `(정규화된 순수 JSON 문자열, usage)` | 빈 입력 시 `ValueError`; 키 미설정 시 `RuntimeError`; `max_tokens=4096`; `RateLimitError`/`APITimeoutError` 1→2→4초 최대 3회 재시도; `ThinkingBlock` 제외; `_sanitize_vision_payload()`로 장르 기준 단어 태그 환각 정제; `stop_reason == "max_tokens"` 절단 시 명시적 `ValueError`; **`[15주차 보완]`** `system` 블록 Prompt Caching(`cache_control`) 적용 검토 |
 | **LLM** | `generate_culling_report(summary_context: dict[str, Any]) -> tuple[dict[str, Any], dict[str, int \| str]]` | PII 제외 요약 `dict` / `(리포트 dict, usage)` | `USE_MOCK=true` 시 Mock 반환; `dict` 외 입력 시 `TypeError`; `max_tokens=4096`; `RateLimitError`/`APITimeoutError` 최대 3회 재시도; JSON 파싱·필수 5키·`risk_level` 위반 시 `ValueError` |
 | **LLM** | `generate_chat_reply(messages: list[dict[str, str]], summary_context: dict[str, Any] \| None = None) -> tuple[str, dict[str, int \| str]]` | 대화 리스트, 선택 요약 / `(응답 텍스트, usage)` | `list` 외 입력 시 `TypeError`; `max_tokens=4096`; 빈 질문이면 API 호출 없이 안내문 반환; 선두 assistant 제거 및 연속 동일 role 병합; 빈 응답 시 `ValueError` |
 
@@ -206,6 +207,7 @@ ai-studio-week09/
 
 #### (3) `generate_chat_reply` (Q&A 챗봇 계약)
 - **방어 동작**: 선두 `assistant` 안내문 제거 + 연속 동일 `role` 병합으로 Anthropic Messages API 역할 교대 규격 준수. API 예외 시 `s.chat_error`에 안내문 저장 + `chat_input` 일시 비활성화 + **`[다시 시도 (챗봇)]`** 버튼으로 마지막 사용자 질문 안전 재전송.
+- **`[15주차 보완]` 탭 1 → 탭 3 맥락 fallback**: 탭 2(`_render_dashboard_tab`) `context`가 `None`이더라도 탭 1 `s.vision_eval_df`가 존재하면 `assign_cut_grades` + `build_culling_summary` 기반 요약 맥락을 자동 전달(또는 연동 안내)해 탭 1 평가 직후 챗봇 질문 시 맥락 단절을 방지한다.
 
 ---
 
@@ -327,7 +329,7 @@ flowchart TD
 | 담당자 | 담당 영역 | 주요 작업 범위 | 교차 리뷰 담당 |
 | :---: | :--- | :--- | :---: |
 | **박상현** | **Must 1 실사진·가이드 정합성 검증** | 다양한 장르 실사진(인물·풍경·음식·반려동물·기록) 기준 `build_genre_criteria_hint()` 및 Vision 점수 변별력 점검, 경계 테스트 보완 | 하정윤 |
-| **하정윤** | **Must 1·2 UI/LLM 안정화 & 문서 동기화** | `app.py`·`llm_service.py` LIVE API 안정화, 발표 피드백 후속 수정 및 최종 설계 문서·발표 자료 동기화 | 김도혁 |
+| **하정윤** | **Must 1·2·3 캐싱 · 맥락 연동 · UI/LLM 안정화** | Prompt Caching(`cache_control`) 검토·반영, 탭 1→탭 3 챗봇 맥락 fallback, `app.py`·`llm_service.py` LIVE API 안정화 및 최종 설계 문서·발표 자료 동기화 | 김도혁 |
 | **김도혁** | **Must 2 보안 보완 · 코드 정리 · 배포** | `build_culling_summary()` `anonymize_ids=True` PII 마스킹 보완, 미사용 `validate_vlm.py` 및 구 테스트 정리, Streamlit Cloud 최종 재배포 및 보안 체크리스트 최종 마킹 | 박상현 |
 | **류시향** | **Must 3 (챗봇·예외 경로 검증) & 자동 테스트 통합** | `pytest` 전체 일괄 구동(모의 응답 기반), 빈 CSV·네트워크 차단·손상 이미지 예외 경로 검증 및 `tests/pytest_week15_log.txt` 확보 | 신비 |
 | **신비** | **E2E 교차 테스트 총괄 & 최종 발표 증적** | 5.2절 E2E-1~8 실전 완주 검증, 타 팀 상호 교차 테스트 진행 및 결함 추적, 16주차 발표용 7주·14주 설계 비교 및 토큰 리포트 정리 | 류시향 |
@@ -349,14 +351,15 @@ flowchart TD
 
 ### 부록 C. 14주차 발표·리뷰 Sign-off 보완 사항 반영 내역 & 변경 이력
 
-> *현재 상태: 14주차 중간 리뷰 발표 진행 완료 (`2026-12-03`). 방향 A(장르별 선별 기준 UI·프롬프트 연동 중심)로 코드-문서 1차 동기화를 완료한 초안이며, 추후 교수님·팀원 추가 피드백에 따라 v2.2로 보완한다.*
+> *현재 상태: 14주차 중간 리뷰 발표 진행 완료 (`2026-12-03`) 및 14주차 최종 설계 마감 보완(`v2.2`, `2026-12-08`) 반영 완료.*
 
 - **발표 / 리뷰 일시 · 판정**: `2026-12-03` 14주차 중간 리뷰 발표 완료 *(세부 조건부 보완 사항 확인 시 아래 표에 추가 기입)*
 
 | 버전 | 일자 | 변경 / Sign-off 보완 항목 | 반영 위치 (장·절) | 반영 커밋 해시 |
 | :---: | :---: | :--- | :--- | :---: |
 | **v2.0** | 2026-12-01 | 7주차 V1 및 13주차 실구현(`87c48dc`) 기반 최종 상세 설계 문서 초안 작성 (Scope Lock 반영) | 전 장 | *(미추적 초안)* |
-| **v2.1** | 2026-12-03 | 14주차 발표 완료 후 방향 A 기준 코드-문서 1차 동기화: 선반영된 장르별 선별 기준 UI(`build_genre_criteria_hint`), `Should 1` 원클릭 연동(`format_vision_results_for_csv`), EXIF 보정·비교 갤러리·`_sanitize_vision_payload()`·`max_tokens=4096` 반영, 7주차 V1 원본([설계문서_V1_최종완성본.md](설계문서_V1_최종완성본.md)) 보관·비교 표 보완 및 역할 분담 현행화 | 전 장 | *(커밋 예정)* |
+| **v2.1** | 2026-12-03 | 14주차 발표 완료 후 방향 A 기준 코드-문서 1차 동기화: 선반영된 장르별 선별 기준 UI(`build_genre_criteria_hint`), `Should 1` 원클릭 연동(`format_vision_results_for_csv`), EXIF 보정·비교 갤러리·`_sanitize_vision_payload()`·`max_tokens=4096` 반영, 7주차 V1 원본([설계문서_V1_최종완성본.md](설계문서_V1_최종완성본.md)) 보관·비교 표 보완 및 역할 분담 현행화 | 전 장 | `b7c2c9e`, `ac1d4b6` |
+| **v2.2** | 2026-12-08 | 14주차 최종 설계 마감 보완: Prompt Caching(`cache_control`), 탭 1→탭 3 맥락 fallback, Could 4(대량 사진 비동기 Batch/스레드 안전 병렬 확장) 반영 | 1.3절, 3.1~3.2절, 부록 A·C | *(커밋 예정)* |
 
 ### 부록 D. 14주차 제출 전 자가 점검 체크리스트 (강의노트 4.3절 기준)
 
