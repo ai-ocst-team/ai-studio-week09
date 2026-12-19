@@ -98,12 +98,24 @@ def aggregate_photo_insights(df_analyses: pd.DataFrame) -> dict[str, Any]:
             for period, row in grouped_time.iterrows()
         }
 
-    # 6. 태그 심층 집계 (explode & 공백 정규화 & 신뢰성 필터링)
-    df_tags = df[["final_score", "tags"]].explode("tags").dropna(subset=["tags"])
+    # 6. 태그 심층 집계 (행별 중복 제거 & explode & 공백 정규화 & 신뢰성 필터링, #13 수정)
+    def _dedupe_row_tags(raw_tags: Any) -> list[str]:
+        if raw_tags is None or (not isinstance(raw_tags, (list, tuple, set)) and pd.isna(raw_tags)):
+            return []
+        items = raw_tags if isinstance(raw_tags, (list, tuple, set)) else [raw_tags]
+        seen: dict[str, None] = {}
+        for item in items:
+            if item is None or (not isinstance(item, str) and pd.isna(item)):
+                continue
+            cleaned = str(item).strip()
+            if cleaned:
+                seen[cleaned] = None
+        return list(seen.keys())
 
-    # 태그 문자열 정규화: 앞뒤 공백 제거(strip) 및 유효 문자열 필터링
-    df_tags["tags"] = df_tags["tags"].astype(str).str.strip()
-    df_tags = df_tags[df_tags["tags"] != ""]
+    df_tags = df[["final_score", "tags"]].copy()
+    df_tags["tags"] = df_tags["tags"].apply(_dedupe_row_tags)
+    df_tags = df_tags.explode("tags").dropna(subset=["tags"])
+    df_tags["tags"] = df_tags["tags"].astype(str)
 
     top_tags: list[dict[str, Any]] = []
     bottom_tags: list[dict[str, Any]] = []

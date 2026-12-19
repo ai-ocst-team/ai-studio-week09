@@ -118,3 +118,27 @@ def test_edge_score_clipping_and_immutability():
     pd.testing.assert_frame_equal(df_original, df_copy)
     # 클리핑 검증: (-3.5 -> 0.0, 12.0 -> 10.0 => 평균 5.0)
     assert result["top_tags"][0]["avg_score"] == 5.0
+
+
+def test_duplicate_tags_within_single_photo_counted_once():
+    """#13: 한 사진 안의 중복 태그는 count에 1회만 집계되어야 함."""
+    df_dup = pd.DataFrame({
+        "id": ["a"],
+        "final_score": [8.0],
+        "captured_at": ["2026-01-01"],
+        "tags": [["자연풍경", " 자연풍경 ", ""]],
+    })
+    result = aggregate_photo_insights(df_dup)
+    assert result["top_tags"] == []
+    assert result["bottom_tags"] == []
+
+    df_two = pd.DataFrame({
+        "id": ["a", "b"],
+        "final_score": [8.0, 9.0],
+        "captured_at": ["2026-01-01", "2026-01-02"],
+        "tags": [["자연풍경", "자연풍경"], ["자연풍경"]],
+    })
+    result_two = aggregate_photo_insights(df_two)
+    assert result_two["top_tags"][0]["tag"] == "자연풍경"
+    assert result_two["top_tags"][0]["count"] == 2
+
