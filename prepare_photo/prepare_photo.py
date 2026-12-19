@@ -100,8 +100,8 @@ def prepare_photo(image_path: str | Path) -> dict[str, Any]:
             elif image.mode != "RGB":
                 image = image.convert("RGB")
 
-            if max(image.size) > 3072:
-                scale = 3072 / max(image.size)
+            if max(image.size) > 1568:
+                scale = 1568 / max(image.size)
                 image = image.resize(
                     (max(1, round(image.width * scale)), max(1, round(image.height * scale))),
                     Image.Resampling.LANCZOS,

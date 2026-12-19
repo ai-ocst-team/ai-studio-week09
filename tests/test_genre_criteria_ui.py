@@ -262,3 +262,107 @@ def test_tab1_to_tab2_thumbnails_link_render_and_clear(monkeypatch):
         assert at.session_state["linked_vision_thumbnails"] == {}
 
 
+def test_vision_summary_and_reason_display_helpers_and_tab_render(monkeypatch):
+    """#58/#53/#50 피사체 요약·평가 이유가 표·카드에 XSS-safe하게 표시되고 없을 때는 생략되는지 검증."""
+    import app as photo_app
+
+    monkeypatch.setenv("USE_MOCK", "true")
+
+    # 1) 헬퍼: 누락/NaN이면 빈 문자열, 값 있으면 escape 포함 렌더링
+    assert photo_app._vision_note_html(pd.Series({"id": "old.jpg"})) == ""
+    assert photo_app._vision_note_html(
+        pd.Series({"subject_summary": float("nan"), "score_reason": "  "})
+    ) == ""
+    escaped_html = photo_app._vision_note_html(
+        pd.Series({"subject_summary": "<script>alert(1)</script>", "score_reason": "수평 안정 & 역광 대비"})
+    )
+    assert "<script>" not in escaped_html
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in escaped_html
+    assert "피사체:" in escaped_html
+    assert "평가 이유:" in escaped_html
+    assert "수평 안정 &amp; 역광 대비" in escaped_html
+
+    # 2) 표 한글 헤더 매핑
+    view = photo_app._format_table_for_display(
+        pd.DataFrame([
+            {
+                "id": "sunset.jpg",
+                "final_score": 8.7,
+                "tags": ["자연풍경"],
+                "subject_summary": "노을빛 바다 방파제",
+                "score_reason": "수평이 안정적이고 색 대비가 뛰어남",
+            }
+        ])
+    )
+    assert "피사체 요약" in view.columns
+    assert "평가 이유" in view.columns
+
+    # 3) 탭 1 하이라이트/비교 갤러리 및 탭 2 썸네일 카드 렌더링 확인
+    img_a = _FakeUploadedImage(_sample_jpeg_bytes(), "sunset.jpg")
+    img_b = _FakeUploadedImage(_sample_jpeg_bytes(), "indoor.jpg")
+
+    def fake_evaluate(uploaded_items, hint="", max_photos=5):
+        df = pd.DataFrame([
+            {
+                "id": "sunset.jpg",
+                "filename": "sunset.jpg",
+                "final_score": 8.7,
+                "composition_score": 9.0,
+                "lighting_score": 8.8,
+                "color_score": 8.6,
+                "technique_score": 8.4,
+                "tags": ["자연풍경"],
+                "focus_status": "완벽 칼초점",
+                "captured_at": "2026-12-05",
+                "subject_summary": "노을빛 바다 방파제",
+                "score_reason": "수평이 안정적이고 색 대비가 뛰어남",
+            },
+            {
+                "id": "indoor.jpg",
+                "filename": "indoor.jpg",
+                "final_score": 5.2,
+                "composition_score": 5.0,
+                "lighting_score": 5.5,
+                "color_score": 5.2,
+                "technique_score": 5.1,
+                "tags": ["단순기록"],
+                "focus_status": "미세 앞핀",
+                "captured_at": "2026-12-05",
+                "subject_summary": "실내 책상 위 컵",
+                "score_reason": "배경이 산만하고 빛이 약함",
+            },
+        ])
+        return df, [], {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+
+    def fake_uploader(label, *args, **kwargs):
+        if kwargs.get("accept_multiple_files"):
+            return [img_a, img_b]
+        return None
+
+    with patch("streamlit.file_uploader", side_effect=fake_uploader), patch(
+        "backend.evaluate_uploaded_photos", side_effect=fake_evaluate
+    ):
+        at = AppTest.from_file(APP_PATH, default_timeout=15)
+        at.run()
+        assert not at.exception
+
+        run_btn = next(b for b in at.button if b.label == "AI 대표샷 평가 실행")
+        run_btn.click().run()
+        assert not at.exception
+
+        markdown_blob = "\n".join(m.value for m in at.markdown)
+        assert "노을빛 바다 방파제" in markdown_blob
+        assert "수평이 안정적이고 색 대비가 뛰어남" in markdown_blob
+        assert "실내 책상 위 컵" in markdown_blob
+        assert "배경이 산만하고 빛이 약함" in markdown_blob
+
+        apply_btn = next(b for b in at.button if b.label == "📊 이 결과를 대시보드 & AI 리포트(탭 2)에 적용")
+        apply_btn.click().run()
+        assert not at.exception
+
+        tab2_blob = "\n".join(m.value for m in at.markdown)
+        assert tab2_blob.count("노을빛 바다 방파제") >= 2
+        assert tab2_blob.count("배경이 산만하고 빛이 약함") >= 2
+
+
+

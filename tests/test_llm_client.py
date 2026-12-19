@@ -202,4 +202,10 @@ def test_mock_mode_resets_last_vision_usage(monkeypatch):
         {"input_tokens": 333, "output_tokens": 99, "model": "claude-haiku-4-5"},
     )
     llm_client.generate_analysis(b"dummy", "dummy", "dummy")
-    assert llm_service.get_last_vision_usage() == {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+    assert llm_service.get_last_vision_usage() == {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "mock",
+    }

@@ -1,0 +1,2070 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>사진 Culling AI — 최종 발표 (아트서강)</title>
+  <style>
+    :root {
+      /* Gallery Editorial Palette: Dark Cinema + Warm Paper */
+      --dark-bg: #0c0f14;
+      --dark-surface: #151a23;
+      --dark-line: rgba(255, 255, 255, 0.10);
+      --dark-ink: #f5f5f2;
+      --dark-muted: #9aa3b2;
+      --dark-dim: #5e6778;
+
+      --light-bg: #f7f6f2;
+      --light-surface: #ffffff;
+      --light-line: rgba(15, 23, 42, 0.10);
+      --light-ink: #111318;
+      --light-muted: #5b6370;
+      --light-dim: #9aa3b2;
+
+      /* Accent Colors (used with restraint) */
+      --amber: #f59e0b;
+      --amber-deep: #b45309;
+      --sky: #38bdf8;
+      --sky-deep: #0369a1;
+      --emerald: #10b981;
+      --emerald-deep: #047857;
+      --rose: #f43f5e;
+      --rose-deep: #be123c;
+
+      --slide-w: 1280px;
+      --slide-h: 720px;
+      --scale: 1;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #05070a;
+      font-family: "Pretendard", "SUIT", "Noto Sans KR", "Apple SD Gothic Neo", "Malgun Gothic", sans-serif;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+      word-break: keep-all;
+      overflow-wrap: break-word;
+    }
+
+    /* ===== Stage ===== */
+    .stage {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 45%, #121722 0%, #05070a 80%);
+    }
+
+    .deck {
+      width: var(--slide-w);
+      height: var(--slide-h);
+      flex: none;
+      position: relative;
+      transform: scale(var(--scale));
+      transform-origin: center center;
+      overflow: hidden;
+      box-shadow: 0 40px 100px rgba(0, 0, 0, 0.72);
+    }
+
+    .progress {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      height: 3px;
+      width: 0;
+      background: var(--amber);
+      z-index: 30;
+      transition: width 0.25s ease;
+    }
+
+    /* ===== Base Slide ===== */
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: var(--slide-w);
+      height: var(--slide-h);
+      padding: 58px 76px 66px;
+      display: none;
+      flex-direction: column;
+    }
+
+    .slide.active {
+      display: flex;
+      animation: rise 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .slide.dark { background: var(--dark-bg); color: var(--dark-ink); }
+    .slide.light { background: var(--light-bg); color: var(--light-ink); }
+
+    /* ===== Shared Micro Header & Footer ===== */
+    .meta-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+      flex-shrink: 0;
+    }
+    .dark .meta-row { color: var(--dark-muted); }
+    .light .meta-row { color: var(--light-muted); }
+    .kicker-accent { color: var(--amber); }
+    .light .kicker-accent { color: var(--amber-deep); }
+
+    .headline {
+      font-size: 46px;
+      font-weight: 800;
+      letter-spacing: -0.035em;
+      line-height: 1.15;
+      margin-bottom: 14px;
+    }
+    .headline em { font-style: normal; color: var(--amber); }
+    .light .headline em { color: var(--amber-deep); }
+
+    .lead {
+      font-size: 20px;
+      font-weight: 400;
+      line-height: 1.5;
+      max-width: 780px;
+    }
+    .dark .lead { color: var(--dark-muted); }
+    .light .lead { color: var(--light-muted); }
+
+    .body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      min-height: 0;
+    }
+
+    .foot {
+      position: absolute;
+      left: 76px;
+      right: 76px;
+      bottom: 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      letter-spacing: 0.04em;
+    }
+    .dark .foot { color: var(--dark-dim); }
+    .light .foot { color: var(--light-dim); }
+
+    .mono { font-family: "Cascadia Code", "Consolas", monospace; }
+
+    /* ===== SLIDE 1: COVER ===== */
+    .cover {
+      justify-content: space-between;
+      padding: 68px 80px 56px;
+      background:
+        radial-gradient(circle at 82% 28%, rgba(245, 158, 11, 0.14), transparent 34%),
+        radial-gradient(circle at 18% 82%, rgba(56, 189, 248, 0.09), transparent 36%),
+        #0c0f14;
+    }
+    .cover-center { max-width: 900px; }
+    .cover-title {
+      font-size: 82px;
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      line-height: 1.02;
+      margin-bottom: 24px;
+    }
+    .cover-title span { color: var(--amber); }
+    .cover-sub {
+      font-size: 24px;
+      font-weight: 400;
+      color: var(--dark-muted);
+      line-height: 1.5;
+    }
+    .cover-sub strong { color: var(--dark-ink); font-weight: 700; }
+    .cover-bottom {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      border-top: 1px solid var(--dark-line);
+      padding-top: 22px;
+      font-size: 15px;
+      color: var(--dark-muted);
+    }
+    .cover-stats { display: flex; gap: 36px; }
+    .cover-stats b { display: block; font-size: 20px; color: var(--dark-ink); margin-bottom: 2px; }
+    .cover-stats span { font-size: 12.5px; letter-spacing: 0.06em; text-transform: uppercase; }
+
+    /* ===== SLIDE 2: PROBLEM (Big Typography Rows) ===== */
+    .pain-rows {
+      margin-top: 26px;
+      border-top: 1px solid var(--dark-line);
+    }
+    .pain-row {
+      display: grid;
+      grid-template-columns: 84px 0.92fr 1.45fr;
+      align-items: center;
+      gap: 24px;
+      padding: 28px 0;
+      border-bottom: 1px solid var(--dark-line);
+    }
+    .pain-idx {
+      font-size: 36px;
+      font-weight: 900;
+      color: var(--amber);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.03em;
+    }
+    .pain-head {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .pain-desc {
+      font-size: 19px;
+      color: var(--dark-muted);
+      line-height: 1.45;
+    }
+    .role-line {
+      margin-top: 28px;
+      display: flex;
+      align-items: center;
+      gap: 24px;
+      font-size: 16px;
+      color: var(--dark-muted);
+    }
+    .role-line strong { color: var(--dark-ink); }
+    .role-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 8px; }
+
+    /* ===== SLIDE 3: MOSCOW (Stark Typographic Split) ===== */
+    .moscow-split {
+      display: grid;
+      grid-template-columns: 1.15fr 1px 0.85fr;
+      gap: 52px;
+      flex: 1;
+      align-items: start;
+      margin-top: 32px;
+    }
+    .v-divider { width: 1px; align-self: stretch; max-height: 390px; background: var(--light-line); }
+    .col-label {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin-bottom: 24px;
+    }
+    .must-row { margin-bottom: 28px; }
+    .must-row b {
+      display: block;
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -0.025em;
+      margin-bottom: 5px;
+    }
+    .must-row span { font-size: 17px; color: var(--light-muted); line-height: 1.45; }
+    .should-line {
+      margin-top: 10px;
+      padding-top: 18px;
+      border-top: 1px solid var(--light-line);
+      font-size: 16px;
+      color: var(--sky-deep);
+      font-weight: 700;
+    }
+
+    .wont-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--light-line);
+    }
+    .wont-row:last-child { border-bottom: none; }
+    .wont-row b {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--light-muted);
+      text-decoration: line-through;
+      text-decoration-color: rgba(190, 18, 60, 0.45);
+      text-decoration-thickness: 2px;
+    }
+    .wont-row span { font-size: 14px; font-weight: 700; color: var(--rose-deep); white-space: nowrap; }
+
+    /* ===== SLIDE 4: ARCHITECTURE (Horizontal Blueprint) ===== */
+    .pipe-wrap {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 42px 0 48px;
+      position: relative;
+    }
+    .pipe-wrap::before {
+      content: "";
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      top: 38px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--sky), var(--emerald), var(--amber), var(--emerald));
+      opacity: 0.45;
+      z-index: 0;
+    }
+    .pipe-node {
+      flex: 1;
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+    .pipe-circle {
+      width: 76px;
+      height: 76px;
+      border-radius: 50%;
+      margin: 0 auto 16px;
+      background: var(--dark-surface);
+      border: 2px solid var(--dark-line);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      font-weight: 900;
+    }
+    .pipe-node.sky .pipe-circle { border-color: var(--sky); }
+    .pipe-node.green .pipe-circle { border-color: var(--emerald); }
+    .pipe-node.amber .pipe-circle { border-color: var(--amber); }
+    .pipe-node b { display: block; font-size: 20px; font-weight: 800; margin-bottom: 6px; }
+    .pipe-node span { display: block; font-size: 14px; color: var(--dark-muted); line-height: 1.45; }
+
+    .layer-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 28px;
+      border-top: 1px solid var(--dark-line);
+      padding-top: 26px;
+    }
+    .layer-col { padding-left: 16px; border-left: 3px solid var(--sky); }
+    .layer-col.be { border-color: var(--emerald); }
+    .layer-col.llm { border-color: var(--amber); }
+    .layer-col b { display: block; font-size: 20px; margin-bottom: 4px; }
+    .layer-col span { font-size: 15px; color: var(--dark-muted); }
+
+    /* ===== SLIDE 5: EVOLUTION (Before → After Poster) ===== */
+    .evo-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 16px;
+    }
+    .evo-table th {
+      text-align: left;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--light-muted);
+      padding: 0 12px 14px;
+      border-bottom: 2px solid var(--light-ink);
+    }
+    .evo-table td {
+      padding: 20px 12px;
+      border-bottom: 1px solid var(--light-line);
+      vertical-align: middle;
+      font-size: 19px;
+      line-height: 1.35;
+    }
+    .evo-key { font-weight: 800; width: 128px; font-size: 16px; color: var(--light-muted); }
+    .evo-old { color: #8c95a3; width: 23%; }
+    .evo-arr { width: 42px; text-align: center; color: var(--amber-deep); font-weight: 900; font-size: 22px; }
+    .evo-new { font-weight: 800; color: var(--light-ink); width: 29%; }
+    .evo-why { font-size: 15px; color: var(--light-muted); line-height: 1.45; }
+
+    /* ===== SLIDE 6: MODEL CHOICE (Visual Big Metric) ===== */
+    .model-grid {
+      display: grid;
+      grid-template-columns: 1fr 1.05fr;
+      gap: 44px;
+      align-items: center;
+      flex: 1;
+    }
+    .donut-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .reason-item {
+      padding: 22px 0;
+      border-bottom: 1px solid var(--dark-line);
+    }
+    .reason-item:first-child { border-top: 1px solid var(--dark-line); }
+    .reason-item b { display: block; font-size: 25px; font-weight: 800; margin-bottom: 6px; }
+    .reason-item span { font-size: 17px; color: var(--dark-muted); line-height: 1.5; }
+    .token-row {
+      display: flex;
+      gap: 36px;
+      margin-top: 22px;
+      font-size: 14.5px;
+      color: var(--dark-muted);
+    }
+    .token-row b { font-size: 24px; color: var(--dark-ink); display: block; }
+    .cost-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      padding: 18px 0;
+      border-bottom: 1px solid var(--dark-line);
+    }
+    .cost-mini b {
+      display: block;
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--amber);
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 3px;
+    }
+    .cost-mini b.green { color: var(--emerald); }
+    .cost-mini span { font-size: 13px; color: var(--dark-muted); line-height: 1.4; }
+    .cache-note {
+      margin-top: 18px;
+      font-size: 15.5px;
+      color: var(--dark-muted);
+      line-height: 1.5;
+    }
+    .cache-note strong { color: var(--emerald); }
+
+    /* ===== SLIDE 7: PROMPT SWEET-SPOT (Live JSON Loader) ===== */
+    .bench-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: 12px;
+    }
+    .prompt-tech-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .tech-pill {
+      background: var(--light-surface);
+      border: 1px solid var(--light-line);
+      border-radius: 11px;
+      padding: 8px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .tech-pill.key {
+      border-color: rgba(217, 119, 6, 0.45);
+      background: rgba(245, 158, 11, 0.08);
+    }
+    .tech-pill b {
+      font-size: 11.8px;
+      font-weight: 800;
+      color: var(--light-ink);
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+    .tech-pill.key b { color: var(--amber-deep); }
+    .tech-pill span {
+      font-size: 10.6px;
+      color: var(--light-dim);
+      line-height: 1.25;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .load-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: var(--light-ink);
+      color: #fff;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+    .load-btn:hover { opacity: 0.85; }
+    .bench-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 24px;
+      flex: 1;
+      min-height: 0;
+    }
+    .bench-panel {
+      background: var(--light-surface);
+      border: 1px solid var(--light-line);
+      border-radius: 16px;
+      padding: 20px 22px 14px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    .bench-panel h3 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--light-muted);
+      margin-bottom: 4px;
+    }
+    .bench-panel .bp-sub {
+      font-size: 13px;
+      color: var(--light-dim);
+      margin-bottom: 6px;
+    }
+    .bench-svg { flex: 1; width: 100%; height: 100%; min-height: 186px; }
+    .bench-status {
+      margin-top: 14px;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 13.5px;
+      color: var(--light-muted);
+      padding-top: 12px;
+      border-top: 1px solid var(--light-line);
+    }
+    .bench-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      background: rgba(245, 158, 11, 0.14);
+      color: var(--amber-deep);
+    }
+    .bench-badge.live { background: rgba(16, 185, 129, 0.14); color: var(--emerald-deep); }
+
+    /* ===== SLIDE 8: HAIKU vs SONNET HYBRID STRATEGY (DARK) ===== */
+    .vs-legend {
+      display: inline-flex;
+      align-items: center;
+      gap: 16px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--dark-muted);
+      white-space: nowrap;
+      flex: none;
+    }
+    .vs-legend i {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      margin-right: 6px;
+      vertical-align: -1px;
+    }
+    .vs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+    }
+    .vs-card {
+      background: var(--dark-surface);
+      border: 1px solid var(--dark-line);
+      border-radius: 16px;
+      padding: 14px 20px 10px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+    .vs-card.haiku { border-top: 3px solid var(--emerald); }
+    .vs-card.sonnet { border-top: 3px solid var(--sky); }
+    .vs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 2px;
+      flex: none;
+    }
+    .vs-head h3 {
+      font-size: 16.5px;
+      font-weight: 900;
+      letter-spacing: -0.01em;
+      color: var(--dark-ink);
+    }
+    .vs-role {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .vs-card.haiku .vs-role { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
+    .vs-card.sonnet .vs-role { background: rgba(56, 189, 248, 0.16); color: var(--sky); }
+    .vs-sub {
+      font-size: 12px;
+      color: var(--dark-muted);
+      margin-bottom: 4px;
+      flex: none;
+    }
+    .vs-svg {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+    }
+    .vs-foot-note {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--dark-muted);
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      padding-top: 7px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex: none;
+    }
+    .vs-foot-note strong.em { color: var(--emerald); }
+    .vs-foot-note strong.sk { color: var(--sky); }
+    .route-box {
+      margin-top: 14px;
+      flex: none;
+      background: rgba(245, 158, 11, 0.07);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 16px;
+      padding: 14px 22px;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 26px;
+      align-items: center;
+    }
+    .route-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 10px;
+    }
+    .route-flow {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .route-step {
+      flex: 1;
+      background: var(--dark-surface);
+      border: 1px solid var(--dark-line);
+      border-radius: 10px;
+      padding: 12px 12px;
+      text-align: center;
+      min-width: 0;
+    }
+    .route-step b {
+      display: block;
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--dark-ink);
+      margin-bottom: 3px;
+      white-space: nowrap;
+    }
+    .route-step span {
+      font-size: 11.5px;
+      color: var(--dark-muted);
+      white-space: nowrap;
+    }
+    .route-arrow { color: var(--amber); font-weight: 900; font-size: 18px; flex: none; }
+    .cost-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cb-row {
+      display: grid;
+      grid-template-columns: 98px 1fr 68px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .cb-label { color: var(--dark-muted); font-weight: 700; white-space: nowrap; }
+    .cb-track { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .cb-fill { height: 100%; border-radius: 999px; }
+    .cb-val { text-align: right; font-weight: 800; color: var(--dark-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* ===== SLIDE 9: AI CONTROL STORY (Giant Code Spotlight) ===== */
+    .story-switch { display: flex; gap: 6px; }
+    .story-btn {
+      background: transparent;
+      border: 1px solid var(--dark-line);
+      color: var(--dark-muted);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .story-btn.active { background: var(--amber); color: #0c0f14; border-color: var(--amber); }
+
+    .story-layout {
+      display: grid;
+      grid-template-columns: 0.92fr 1.08fr;
+      gap: 48px;
+      align-items: center;
+      flex: 1;
+      margin-top: 8px;
+    }
+    .story-steps { display: flex; flex-direction: column; gap: 22px; }
+    .s-row { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: baseline; }
+    .s-tag { font-size: 12px; font-weight: 900; letter-spacing: 0.1em; color: var(--amber); }
+    .s-row.bad .s-tag { color: var(--rose); }
+    .s-row.ok .s-tag { color: var(--emerald); }
+    .s-row b { display: block; font-size: 21px; font-weight: 800; margin-bottom: 4px; }
+    .s-row span { font-size: 16px; color: var(--dark-muted); line-height: 1.48; }
+
+    .code-stage {
+      background: #07090d;
+      border: 1px solid var(--dark-line);
+      border-radius: 18px;
+      padding: 22px 26px;
+      font-family: "Cascadia Code", "Consolas", monospace;
+      font-size: 15px;
+      line-height: 1.72;
+      color: #e2e8f0;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .code-head {
+      font-size: 12.5px;
+      color: var(--dark-dim);
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--dark-line);
+      display: flex;
+      justify-content: space-between;
+    }
+    .code-lines { white-space: pre; }
+    .c-bad { color: #fda4af; display: block; }
+    .c-good { color: #6ee7b7; display: block; }
+    .c-dim { color: #64748b; display: block; }
+    .c-gap { display: block; height: 12px; }
+
+    /* ===== SLIDE 9: LIVE DEMO (Visual Gallery + Minimal Steps) ===== */
+    .demo-gallery {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr 0.72fr;
+      gap: 20px;
+      flex: 1;
+      min-height: 0;
+      margin: 6px 0 16px;
+    }
+    .gallery-shot {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      cursor: zoom-in;
+    }
+    .gallery-frame {
+      flex: 1;
+      min-height: 0;
+      background: #141922;
+      border: 1px solid var(--dark-line);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+    .gallery-shot:hover .gallery-frame { transform: translateY(-3px); border-color: var(--amber); }
+    .gallery-frame img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+    .gallery-cap {
+      margin-top: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--dark-muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    .demo-flow-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+      border-top: 1px solid var(--dark-line);
+      padding: 14px 0 8px;
+      font-size: 14.5px;
+    }
+    .demo-flow-bar b { color: var(--amber); margin-right: 6px; }
+    .demo-flow-bar span { color: var(--dark-muted); }
+
+    /* ===== SLIDE 10: VERIFICATION (Giant Numbers) ===== */
+    .big-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 32px;
+      padding: 26px 0 38px;
+      border-bottom: 1px solid var(--light-line);
+    }
+    .big-kpi .num {
+      font-size: 74px;
+      font-weight: 900;
+      letter-spacing: -0.045em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 10px;
+    }
+    .big-kpi .num small {
+      font-size: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-left: 3px;
+    }
+    .big-kpi b { display: block; font-size: 19px; font-weight: 800; margin-bottom: 4px; }
+    .big-kpi span { font-size: 14px; color: var(--light-muted); }
+
+    .verify-cols {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 64px;
+      padding-top: 30px;
+    }
+    .v-line {
+      font-size: 18px;
+      line-height: 1.5;
+      margin-bottom: 14px;
+      color: var(--light-ink);
+    }
+    .v-line b { color: var(--emerald-deep); margin-right: 8px; }
+    .v-line.warn b { color: var(--amber-deep); }
+
+    /* ===== SLIDE 11: LESSONS & ROADMAP (Horizon) ===== */
+    .lessons-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 36px;
+      margin: 18px 0 46px;
+    }
+    .lesson-col { border-top: 2px solid var(--amber); padding-top: 16px; }
+    .lesson-col b { display: block; font-size: 22px; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.02em; }
+    .lesson-col span { font-size: 16px; color: var(--dark-muted); line-height: 1.5; }
+
+    .horizon {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 24px;
+      position: relative;
+      padding-top: 28px;
+    }
+    .horizon::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 6px;
+      height: 2px;
+      background: linear-gradient(90deg, var(--emerald), var(--sky), var(--amber), rgba(255,255,255,0.2));
+    }
+    .h-item { position: relative; }
+    .h-item::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: -27px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--sky);
+    }
+    .h-item.now::before { background: var(--emerald); }
+    .h-item.scale::before { background: var(--amber); }
+    .h-item.future::before { background: var(--dark-muted); }
+    .h-stage { font-size: 12px; font-weight: 800; letter-spacing: 0.12em; color: var(--dark-muted); margin-bottom: 6px; }
+    .h-item b { display: block; font-size: 20px; font-weight: 800; margin-bottom: 5px; }
+    .h-item span { font-size: 14.5px; color: var(--dark-muted); line-height: 1.45; }
+
+    /* ===== SLIDE 12: CLOSING ===== */
+    .closing {
+      justify-content: space-between;
+      padding: 72px 80px 56px;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(245, 158, 11, 0.13), transparent 36%),
+        #0c0f14;
+    }
+    .qa-big {
+      font-size: 72px;
+      font-weight: 900;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+      margin-bottom: 18px;
+    }
+    .qa-big span { color: var(--amber); }
+    .team-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 24px;
+      border-top: 1px solid var(--dark-line);
+      border-bottom: 1px solid var(--dark-line);
+      padding: 24px 0;
+    }
+    .tm b { display: block; font-size: 22px; font-weight: 800; margin-bottom: 4px; }
+    .tm span { font-size: 14px; color: var(--dark-muted); line-height: 1.4; }
+    .close-links {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 16px;
+      color: var(--dark-muted);
+    }
+    .close-links code { color: var(--sky); font-size: 15px; }
+
+    /* ===== Floating Minimal Controls (Bottom-Center: Zero Overlap with Footers) ===== */
+    .controls {
+      position: fixed;
+      bottom: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(15, 20, 28, 0.82);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 4px 10px;
+      border-radius: 999px;
+      z-index: 60;
+      color: #f5f5f2;
+      opacity: 0.28;
+      transition: opacity 0.2s ease;
+    }
+    .controls:hover { opacity: 1; }
+    .controls button {
+      background: transparent;
+      border: none;
+      color: inherit;
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+    .controls button:hover { background: rgba(255, 255, 255, 0.12); }
+    .controls .counter { font-size: 12.5px; color: #9aa3b2; padding: 0 5px; font-variant-numeric: tabular-nums; }
+    .controls .timer { color: #fde68a; font-variant-numeric: tabular-nums; }
+    .controls .timer.over { color: #fda4af; }
+
+    .notes {
+      position: fixed;
+      left: 18px;
+      bottom: 46px;
+      max-width: 600px;
+      max-height: 220px;
+      overflow-y: auto;
+      background: rgba(12, 15, 20, 0.95);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 13px 16px;
+      color: #e2e8f0;
+      font-size: 13.5px;
+      line-height: 1.58;
+      z-index: 60;
+      display: none;
+      white-space: pre-line;
+    }
+    .notes.open { display: block; }
+    .notes strong { display: block; color: var(--amber); font-size: 11.5px; letter-spacing: 0.08em; margin-bottom: 4px; }
+
+    /* ===== Overview Grid (G) ===== */
+    body.overview { overflow: auto; }
+    body.overview .stage { height: auto; min-height: 100vh; padding: 28px 24px 80px; align-items: flex-start; }
+    body.overview .deck {
+      width: 100%; max-width: 1340px; height: auto; transform: none !important;
+      background: transparent; box-shadow: none;
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 18px; overflow: visible;
+    }
+    body.overview .progress { display: none; }
+    body.overview .slide {
+      position: relative; display: flex !important; width: 100%; height: auto; aspect-ratio: 16 / 9;
+      zoom: 0.30; border: 2px solid rgba(255, 255, 255, 0.18); cursor: pointer;
+    }
+    body.overview .slide.cur-ov { outline: 6px solid var(--amber); }
+
+    /* ===== Lightbox ===== */
+    .lightbox {
+      position: fixed; inset: 0; background: rgba(5, 7, 10, 0.92);
+      display: none; align-items: center; justify-content: center; z-index: 100; padding: 32px; cursor: zoom-out;
+    }
+    .lightbox.open { display: flex; }
+    .lightbox img { max-width: 92vw; max-height: 90vh; border-radius: 10px; }
+
+    @media print {
+      @page { size: 1280px 720px; margin: 0; }
+      html, body { overflow: visible; background: #000; }
+      .stage { display: block; width: auto; height: auto; background: none; }
+      .deck { transform: none !important; width: 1280px; height: auto; box-shadow: none; }
+      .slide { position: relative !important; display: flex !important; page-break-after: always; break-after: page; }
+      .controls, .notes, .lightbox, .progress, .load-btn { display: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="deck" id="deck">
+      <div class="progress" id="progress"></div>
+
+      <!-- ==================== 1. COVER (DARK) ==================== -->
+      <section class="slide dark cover active" data-notes="[00:00–00:30 · 하정윤]&#10;안녕하세요, 아트서강 팀입니다. 저희가 한 학기 동안 만든 사진 Culling AI의 최종 발표를 시작하겠습니다.&#10;문제 정의, 설계의 변화, 모델 선택과 AI 통제 과정, 실제 데이터 라이브 시연, 한계와 다음 단계 순서로 약 13분 30초 동안 진행하겠습니다.">
+        <div class="meta-row">
+          <span>AI 오케스트레이션 스튜디오 · 최종 발표</span>
+          <span class="kicker-accent">2026.12.22 · 11:30–13:00</span>
+        </div>
+
+        <div class="cover-center">
+          <h1 class="cover-title">사진 <span>Culling AI</span></h1>
+          <p class="cover-sub">
+            출사·여행 후 쌓인 사진을 <strong>의도에 맞게 묶고, 고르고, 정리</strong>하는<br />
+            Streamlit + Claude Vision 웹 서비스
+          </p>
+        </div>
+
+        <div class="cover-bottom">
+          <div>
+            <strong style="color:#f5f5f2;">팀 아트서강</strong> &nbsp;·&nbsp; 김도혁 · 류시향 · 박상현 · 신비 · 하정윤
+          </div>
+          <div class="cover-stats">
+            <div><b>claude-haiku-5-5</b><span>LIVE Model (.env)</span></div>
+            <div><b>279 passed</b><span>Automated Tests</span></div>
+            <div><b>Must 3</b><span>Scope Lock</span></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== 2. PROBLEM (DARK) ==================== -->
+      <section class="slide dark" data-notes="[00:30–01:25 · 하정윤]&#10;기능보다 먼저 왜 이 서비스를 만들었는지 말씀드리겠습니다.&#10;① 출사·여행 후 수백 장에서 흔들린 컷을 거르고 A컷을 고르는 반복 작업이 가장 큰 피로입니다.&#10;② 인물·풍경·음식이 섞인 앨범에 사진 한 장 점수 하나만 매기는 방식은 맞지 않습니다.&#10;③ 자유 비평은 통계 집계가 안 되고, EXIF의 GPS·시리얼이 외부 AI로 나갈 위험이 있습니다.&#10;그래서 Python·pandas가 전처리와 묶기·집계를 맡고, Claude Vision은 미학 점수·태그·조언에만 집중하도록 나눴습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">01</span> · Business Problem</span>
+          <span>권장 1분</span>
+        </div>
+        <h1 class="headline">수백 장의 사진 앞에서,<br /><em>고르는 시간</em>이 가장 아깝다.</h1>
+
+        <div class="body">
+          <div class="pain-rows">
+            <div class="pain-row">
+              <div class="pain-idx">01</div>
+              <div class="pain-head">선별(Culling) 피로</div>
+              <div class="pain-desc">출사·여행 직후 흔들린 컷과 A컷을 눈으로 가려내는 반복 작업</div>
+            </div>
+            <div class="pain-row">
+              <div class="pain-idx">02</div>
+              <div class="pain-head">단발 채점의 한계</div>
+              <div class="pain-desc">인물·풍경·음식이 섞인 앨범에 하나의 점수 기준만으로는 무의미</div>
+            </div>
+            <div class="pain-row">
+              <div class="pain-idx">03</div>
+              <div class="pain-head">집계 불가 · PII 위험</div>
+              <div class="pain-desc">자유 비평은 통계화가 어렵고, EXIF의 GPS·시리얼이 외부로 유출될 위험</div>
+            </div>
+          </div>
+
+          <div class="role-line">
+            <span><i class="role-dot" style="background:var(--emerald);"></i><strong>Python · pandas</strong> — EXIF 제거 · 날짜 묶기 · 집계</span>
+            <span><i class="role-dot" style="background:var(--amber);"></i><strong>Claude Vision</strong> — 미학 점수 · 29종 태그 · 정리 조언</span>
+          </div>
+        </div>
+
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>2 / 13</span></div>
+      </section>
+
+      <!-- ==================== 3. MOSCOW (LIGHT) ==================== -->
+      <section class="slide light" data-notes="[01:25–02:20 · 하정윤]&#10;설계의 완성은 더할 것이 없을 때가 아니라, 뺄 것이 없을 때다. 14주차 Scope Lock에서 Must 3개와 Should 1개만 남겼습니다.&#10;Must는 ① 장르별 선별 기준 Vision 대표샷, ② CSV 출사 묶기·TOP 3·C컷 리포트, ③ 맥락 Q&A·예외 방어·토큰 모니터. Should였던 탭1→탭2 원클릭 연동과 썸네일도 선반영했습니다.&#10;Won't 5개(SQLite/Excel, RAW/XMP, 로컬 삭제, 1,000장 배치, 얼굴인식/GPS/영상)는 리스크·보안·시연 한계로 제거했습니다.&#10;→ 류시향 님이 이어서 구조를 설명하겠습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">01</span> · MoSCoW Scope Lock</span>
+          <span>권장 1분</span>
+        </div>
+        <h1 class="headline">무엇을 남기고, <em>무엇을 뺐는가</em></h1>
+
+        <div class="body">
+          <div class="moscow-split">
+            <div>
+              <div class="col-label" style="color:var(--emerald-deep);">Must Have · 핵심 3개</div>
+              <div class="must-row">
+                <b>1. 장르별 기준 대표샷 (Vision 1~5장)</b>
+                <span>5개 장르 복수 체크 + 촬영 의도 반영, 회전 보정 비교 갤러리</span>
+              </div>
+              <div class="must-row">
+                <b>2. 출사 묶기 · 대표샷 TOP 3 &amp; C컷 리포트</b>
+                <span>CSV(UTF-8/CP949) 자동 묶기, A/B/보류, Claude JSON 리포트</span>
+              </div>
+              <div class="must-row">
+                <b>3. 맥락 연동 Q&amp;A &amp; 예외 방어 · 토큰 모니터</b>
+                <span>탭 1·2 맥락 연결, 오류 재시도 버튼, 실시간 사용량 표시</span>
+              </div>
+              <div class="should-line">＋ Should (선반영 완료) · 탭 1 결과 → 탭 2 원클릭 연동 &amp; 썸네일</div>
+            </div>
+
+            <div class="v-divider"></div>
+
+            <div>
+              <div class="col-label" style="color:var(--rose-deep);">Won't Have · 명시 제거 5개</div>
+              <div class="wont-row"><b>SQLite DB · Excel</b><span>CSV 대체</span></div>
+              <div class="wont-row"><b>RAW · Lightroom XMP</b><span>빌드 리스크</span></div>
+              <div class="wont-row"><b>로컬 원본 직접 삭제</b><span>오삭제 방지</span></div>
+              <div class="wont-row"><b>1,000장 실시간 배치</b><span>5장 상한</span></div>
+              <div class="wont-row"><b>얼굴 인식 · GPS · 영상</b><span>보안 제외</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot"><span>Could: 다중 CSV · 유사 컷 · 개인화 · Batch</span><span>3 / 13</span></div>
+      </section>
+
+      <!-- ==================== 4. ARCHITECTURE (DARK) ==================== -->
+      <section class="slide dark" data-notes="[02:20–03:20 · 류시향]&#10;요청 하나가 처리되는 6단계입니다. 사용자가 장르 기준·의도와 사진(≤5장) 또는 CSV를 올리면, UI가 장수 상한·인코딩(UTF-8/CP949)을 먼저 검사합니다.&#10;백엔드는 GPS·시리얼을 뺀 EXIF 7종과 날짜 묶기·PII 제외 요약을 만들고, llm_service는 hint를 JSON 데이터로 격리해 Claude를 호출합니다.&#10;응답은 태그 정제와 스키마 재검증을 두 번 거친 뒤 회전 보정 썸네일과 함께 출력합니다. UI엔 pandas 0건, 백엔드엔 Streamlit 0건입니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">02</span> · System Architecture</span>
+          <span>권장 1.5분</span>
+        </div>
+        <h1 class="headline">하나의 요청이 <em>안전하게</em> 흐르는 길</h1>
+
+        <div class="body">
+          <div class="pipe-wrap">
+            <div class="pipe-node sky">
+              <div class="pipe-circle">1</div>
+              <b>사용자 입력</b>
+              <span>장르 기준 · 의도<br />사진(≤5) · CSV</span>
+            </div>
+            <div class="pipe-node sky">
+              <div class="pipe-circle">2</div>
+              <b>Streamlit UI</b>
+              <span>장수·인코딩 가드<br />상태 캐싱</span>
+            </div>
+            <div class="pipe-node green">
+              <div class="pipe-circle">3</div>
+              <b>백엔드 가공</b>
+              <span>GPS 제거 · 묶기<br />PII 제외 요약</span>
+            </div>
+            <div class="pipe-node amber">
+              <div class="pipe-circle">4</div>
+              <b>Claude API</b>
+              <span><span class="mono">hint</span> 격리<br />토큰 집계</span>
+            </div>
+            <div class="pipe-node amber">
+              <div class="pipe-circle">5</div>
+              <b>2중 검증</b>
+              <span>태그 정제 +<br />스키마 재검사</span>
+            </div>
+            <div class="pipe-node green">
+              <div class="pipe-circle">6</div>
+              <b>결과 렌더링</b>
+              <span>회전 보정 썸네일<br />오류 안전 안내</span>
+            </div>
+          </div>
+
+          <div class="layer-bar">
+            <div class="layer-col">
+              <b>UI · <span class="mono">app.py</span></b>
+              <span>pandas 가공 0건 · XSS <span class="mono">escape</span> 적용</span>
+            </div>
+            <div class="layer-col be">
+              <b>Backend · <span class="mono">backend.py</span> + 4모듈</b>
+              <span>Streamlit 의존성 0건 · 단위 테스트 격리</span>
+            </div>
+            <div class="layer-col llm">
+              <b>LLM · <span class="mono">llm_service.py</span></b>
+              <span><span class="mono">USE_MOCK</span> 스위치 · 1→2→4초 재시도</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>4 / 13</span></div>
+      </section>
+
+      <!-- ==================== 5. DESIGN EVOLUTION (LIGHT) ==================== -->
+      <section class="slide light" data-notes="[03:20–04:10 · 류시향]&#10;7주차 V1에서 5가지가 바뀌었습니다. 13주차 피드백으로 단순 채점에서 출사 묶기·대표샷·C컷 정리로 피벗했고, 로컬 CLI·SQLite·XMP를 Cloud 웹·CSV로 옮겼습니다.&#10;혼합 앨범 현실을 반영해 hint 1줄 대신 5개 장르별 기준 탭을 넣었고, Claude Haiku 5.5·29종 어휘 통합, 15주차 교차 테스트(#40–#57)를 반영해 Light Studio UI와 썸네일 연동까지 마쳤습니다.&#10;→ 박상현 님이 모델·비용과 프롬프트 실험을 발표하겠습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">02</span> · Design Evolution</span>
+          <span>권장 1분</span>
+        </div>
+        <h1 class="headline">7주차 V1에서 <em>최종 MVP</em>까지</h1>
+
+        <div class="body">
+          <table class="evo-table">
+            <thead>
+              <tr>
+                <th>구분</th>
+                <th>7주차 V1 (초기)</th>
+                <th></th>
+                <th>14~15주차 (최종)</th>
+                <th>바꾼 이유</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="evo-key">핵심 가치</td>
+                <td class="evo-old">사진 1장 채점 · 기록</td>
+                <td class="evo-arr">→</td>
+                <td class="evo-new">출사 묶기 · 대표샷 · C컷 정리</td>
+                <td class="evo-why">13주 피드백: 단순 채점은 실효성 약함</td>
+              </tr>
+              <tr>
+                <td class="evo-key">실행 형태</td>
+                <td class="evo-old">로컬 CLI · SQLite · XMP</td>
+                <td class="evo-arr">→</td>
+                <td class="evo-new">Streamlit Cloud 웹 · CSV</td>
+                <td class="evo-why">무상태 클라우드 환경·시연 동선 대응</td>
+              </tr>
+              <tr>
+                <td class="evo-key">의도 파악</td>
+                <td class="evo-old">자유 텍스트 <span class="mono">hint</span> 1줄</td>
+                <td class="evo-arr">→</td>
+                <td class="evo-new">5개 장르별 선별 기준 탭</td>
+                <td class="evo-why">인물·풍경·음식 혼합 앨범 현실 반영</td>
+              </tr>
+              <tr>
+                <td class="evo-key">LLM · 어휘</td>
+                <td class="evo-old">Gemini · 8대 범주</td>
+                <td class="evo-arr">→</td>
+                <td class="evo-new">Claude Haiku 5.5 · 29종</td>
+                <td class="evo-why">팀 키 통합 + 중복 범주·가이드 정리</td>
+              </tr>
+              <tr>
+                <td class="evo-key">UI · UX</td>
+                <td class="evo-old">기본 대시보드 · 영문 열</td>
+                <td class="evo-arr">→</td>
+                <td class="evo-new">Light Studio · 썸네일 연동</td>
+                <td class="evo-why">15주 교차 테스트(#40–#57) 반영</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="foot"><span>비교: 설계문서_V1 · final_design_spec.md</span><span>5 / 13</span></div>
+      </section>
+
+      <!-- ==================== 6. WHY THIS MODEL & COST (DARK) ==================== -->
+      <section class="slide dark" data-notes="[04:10–05:00 · 박상현]&#10;13주차 실측 8,693토큰 중 82%가 Vision에서 나왔습니다. 여러 장 평가하는 앱이라 무거운 모델은 비용·지연 부담이 큽니다.&#10;.env 기준 claude-haiku-5-5 단가($0.10/$0.50 per 1M tok)로 환산하면 1회 완주 약 2원, 1장 약 0.44원, 100장도 약 45원입니다.&#10;29종 계약(996 tok)을 system 블록에 두면 캐시 기준(512 tok)을 넘어 2회차부터 입력이 90% 절감됩니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">03</span> · Model &amp; Cost Economics</span>
+          <span>권장 1분</span>
+        </div>
+        <h1 class="headline">왜 <em>Haiku 5.5</em>인가? 비용과 속도</h1>
+
+        <div class="body">
+          <div class="model-grid">
+            <div class="donut-wrap">
+              <svg viewBox="0 0 260 260" width="336" height="336" aria-label="토큰 비중 Vision 82%">
+                <circle cx="130" cy="130" r="96" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="26" />
+                <circle cx="130" cy="130" r="96" fill="none" stroke="#f59e0b" stroke-width="26"
+                  stroke-dasharray="494.6 603.2" transform="rotate(-90 130 130)" stroke-linecap="butt" />
+                <circle cx="130" cy="130" r="96" fill="none" stroke="#38bdf8" stroke-width="26"
+                  stroke-dasharray="54.3 603.2" stroke-dashoffset="-494.6" transform="rotate(-90 130 130)" />
+                <circle cx="130" cy="130" r="96" fill="none" stroke="#10b981" stroke-width="26"
+                  stroke-dasharray="54.3 603.2" stroke-dashoffset="-548.9" transform="rotate(-90 130 130)" />
+                <text x="130" y="128" text-anchor="middle" dominant-baseline="middle" font-size="56" font-weight="900" fill="#f5f5f2">82%</text>
+                <text x="130" y="160" text-anchor="middle" font-size="14" font-weight="700" fill="#9aa3b2">Vision 토큰 비중</text>
+              </svg>
+              <div class="token-row">
+                <div><b style="color:var(--amber);">7,131</b>Vision 3장</div>
+                <div><b style="color:var(--sky);">754</b>리포트 1회</div>
+                <div><b style="color:var(--emerald);">808</b>Q&amp;A 1회</div>
+              </div>
+            </div>
+
+            <div>
+              <div class="reason-item" style="padding:18px 0;">
+                <b>1회 2원 · 100장 45원 수준</b>
+                <span><span class="mono">$0.10 / $0.50</span> per 1M tok (≤100K) — 대량 선별 앱에서 압도적 경제성</span>
+              </div>
+              <div class="cost-strip">
+                <div class="cost-mini"><b>약 2원</b><span>1회 완주 시연<br />(8,693 tok)</span></div>
+                <div class="cost-mini"><b>약 0.44원</b><span>Vision 1장 평균<br />(2,377 tok)</span></div>
+                <div class="cost-mini"><b class="green">약 45원</b><span>출사 100장 평가<br />(선형 추정)</span></div>
+              </div>
+              <div class="cache-note">
+                <strong>최종 앱 적용 (Slide 7 실측):</strong> <span class="mono">1568px + effort=low</span> 적용 시 장당 <strong>약 1.1원(4.1s)</strong> · system Prompt Caching 적용 시 2회차부터 입력 90% 추가 절감
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot"><span>단가: claude-haiku-5-5 (1,400원/$) · 실측: 13주차 8,693 tok</span><span>6 / 13</span></div>
+      </section>
+
+      <!-- ==================== 7. PROMPT SWEET-SPOT (LIGHT · LIVE BENCHMARK RESULTS) ==================== -->
+      <section class="slide light" data-notes="[05:00–05:55 · 박상현]&#10;V7 프롬프트는 Zero-shot 기반으로 5가지 기법(①Role ②Reason-first JSON CoT + effort=low ③명시적 감점 Rubric ④9키·29종·90자 Schema 제약 ⑤hint JSON 격리·PII 차단)을 조합했습니다. 핵심은 점수를 먼저 찍고 합리화하지 못하게 근거를 먼저 출력하는 외부 CoT + 내부 Thinking 이중 구조입니다.&#10;직접 촬영 19장(A7/B5/C7) + AI 생성 인물 5장(동일 인물 카페 세트)으로 23개 조건·379회 실제 API 호출(총 $1.40)을 수행했습니다.&#10;• 변별력(19장): V1(6.5~8.4, Δ+1.00)·V2 현재(6.5~8.5, Δ+0.97, C컷 0%) → V7 최적(5.2~8.7, Δ+2.30, A>C 100%, 49/49쌍)&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건&#10;• Haiku vs Sonnet (균형 해석): 피규어 19장(배경·플레어)에선 Haiku 5.5(Δ+2.30, $0.0147)가 Sonnet adaptive(Δ+1.99, $0.2081)보다 가성비·변별력 우세. 반면 인물 5장 모션 블러(흔들림.png)에선 Sonnet 5.5(4.6~5.0 C컷, 초점 이탈)가 Haiku 5.5(6.3~6.9 B컷)보다 엄격함.&#10;• hint 역전(5장, $0.0039): '전신 코디 우선' 입력 시 전신.png가 8.4→8.7로 1등 A컷 역전, 흔들림.png는 6.9→5.8 C컷 적발.&#10;• 반복 변동성: 피규어 σ=0.10, 인물 σ=0.18 (A컷 ±0.05 고정, 흔들림.png만 6.3~7.2).&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 지연 7.15→4.13s, 장당 약 1.1원).&#10;→ 이어서 두 모델의 실서비스 배치 전략(Slide 8)을 말씀드리겠습니다.">
+        <div class="bench-head">
+          <div>
+            <div class="meta-row" style="margin-bottom:10px;">
+              <span><span class="kicker-accent">03</span> · Prompt Sweet-Spot Benchmark</span>
+            </div>
+            <h1 class="headline" style="margin-bottom:4px;">프롬프트 <em>스윗스팟</em> 비교 실험</h1>
+            <p class="lead" style="font-size:17px;">피규어 <strong>19장</strong> + 인물 <strong>5장</strong> · <strong>379회 실측</strong> — <strong>V1 → V2 현재 → V7 최적화</strong> (1568px · <span class="mono">effort=low</span>)</p>
+          </div>
+          <div>
+            <input type="file" id="benchFile" accept=".json" style="display:none;" onchange="loadBenchFile(event)" />
+            <button class="load-btn" onclick="document.getElementById('benchFile').click()">📂 summary.json 불러오기</button>
+          </div>
+        </div>
+
+        <div class="prompt-tech-strip" aria-label="V7 프롬프트 설계 기법 5종 (Zero-shot)">
+          <div class="tech-pill">
+            <b>① Role 부여</b>
+            <span>사진 Culling 전문가 페르소나</span>
+          </div>
+          <div class="tech-pill key">
+            <b>② Reason-first CoT ★</b>
+            <span>근거→점수 JSON + effort=low</span>
+          </div>
+          <div class="tech-pill key">
+            <b>③ Rubric · 감점 규칙</b>
+            <span>A/B/C 구간 · 실패 요인 명시</span>
+          </div>
+          <div class="tech-pill">
+            <b>④ Schema 제약</b>
+            <span>9키 순서 · 29종 · 90자 제한</span>
+          </div>
+          <div class="tech-pill">
+            <b>⑤ Data Isolation</b>
+            <span>hint JSON 격리 · PII 차단</span>
+          </div>
+        </div>
+
+        <div class="bench-grid">
+          <div class="bench-panel">
+            <h3>점수 변별력</h3>
+            <div class="bp-sub">점수 범위(최소~최대) · 평균 · A−C 격차(Δ)</div>
+            <svg class="bench-svg" id="svgSpread" viewBox="0 0 320 230"></svg>
+          </div>
+          <div class="bench-panel">
+            <h3>스키마 준수 &amp; 환각</h3>
+            <div class="bp-sub">1차 검증 통과율(%) · 미허용 태그 건수</div>
+            <svg class="bench-svg" id="svgSchema" viewBox="0 0 320 230"></svg>
+          </div>
+          <div class="bench-panel">
+            <h3>토큰 &amp; 응답 속도</h3>
+            <div class="bp-sub">사진 1장당 평균 토큰(in+out) · 지연(s)</div>
+            <svg class="bench-svg" id="svgCost" viewBox="0 0 320 230"></svg>
+          </div>
+        </div>
+
+        <div class="bench-status">
+          <span id="benchNote">배경·가성비: <strong>Haiku V7★(19장 $0.0147 · Δ+2.30)</strong> · 인물 블러: <strong>Sonnet(4.6~5.0 C컷)</strong> · <span class="mono">hint</span> 역전: <strong>전신 8.4→8.7</strong></span>
+          <span class="bench-badge live" id="benchBadge">✓ 실측 완료 (379회 · $1.40)</span>
+        </div>
+
+        <div class="foot"><span>아트서강 · 사진 Culling AI (scripts/benchmark_results/ · 반복 변동성 ±0.10점)</span><span>7 / 13</span></div>
+      </section>
+
+      <!-- ==================== 8. HAIKU vs SONNET HYBRID STRATEGY (DARK) ==================== -->
+      <section class="slide dark" data-notes="[05:55–06:35 · 박상현]&#10;벤치마크 결과 두 모델의 강점이 뚜렷하게 갈렸습니다.&#10;• Haiku 5.5(기본 적용): 피규어 19장(배경·유리반사·역광 플레어)에서 Δ+2.30, A>C 100%, 장당 약 1.1원으로 압도적 가성비. 단, 인물 모션 블러(흔들림.png)는 3회 반복 시 6.3~7.2(B, 판별 불가)로 감점이 약했습니다.&#10;• Sonnet 5.5(확장 후보): 인물 모션 블러를 4.6~5.0(C, 초점 이탈)로 정확히 적발했지만, 역광 플레어를 감성으로 과평가했고 전체 적용 시 14배 비용(장당 약 15.3원)이 듭니다.&#10;• 따라서 실서비스에서는 ① 전체 1차 평가(Haiku) → ② 판별 불가·경계 점수·인물 정밀 모드 20%만 → ③ 2차 재평가(Sonnet)하는 하이브리드 전략이 이상적입니다. 출사 100장 기준 Sonnet 단독(~1,533원) 대비 73% 절감(~415원)하면서 양쪽 장점을 모두 챙길 수 있습니다.&#10;→ 하정윤 님이 실제 AI 오류·통제 사례를 말씀드리겠습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">03</span> · Model Routing Strategy</span>
+          <span>권장 40초</span>
+        </div>
+        <h1 class="headline" style="margin-bottom:6px; font-size:42px;"><em>Haiku</em> vs <em>Sonnet</em> — 하이브리드로 쓰는 법</h1>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px;">
+          <p class="lead" style="font-size:15.5px; margin:0; white-space:nowrap;">같은 데이터셋에서 <strong>1:1 비교</strong> (<span class="mono">V7 · 1568px</span> 실측 기준)</p>
+          <div class="vs-legend">
+            <span><i style="background:var(--emerald);"></i>Haiku 5.5 <span style="font-weight:500;">(low · ~1.1원/장)</span></span>
+            <span><i style="background:var(--sky);"></i>Sonnet 5.5 <span style="font-weight:500;">(adaptive · ~15.3원/장)</span></span>
+          </div>
+        </div>
+
+        <div class="vs-grid">
+          <div class="vs-card haiku">
+            <div class="vs-head">
+              <h3>① 피규어 19장 (배경 · 역광 플레어)</h3>
+              <span class="vs-role">Haiku 우세</span>
+            </div>
+            <div class="vs-sub">동일 19장 기준 — A−C 격차 · A&gt;C 순위 · C컷 재현율</div>
+            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="피규어 19장 Haiku vs Sonnet 비교">
+              <!-- grid -->
+              <line x1="20" y1="168" x2="480" y2="168" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
+              <line x1="20" y1="106" x2="480" y2="106" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+              <line x1="20" y1="44" x2="480" y2="44" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+              <!-- Group 1: A-C gap (scale max 4.0 => 124px) -->
+              <rect x="64" y="97" width="38" height="71" rx="6" fill="#10b981" />
+              <text x="83" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">+2.30</text>
+              <rect x="108" y="106" width="38" height="62" rx="6" fill="#38bdf8" />
+              <text x="127" y="97" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">+1.99</text>
+              <text x="105" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">A−C 격차</text>
+              <!-- Group 2: A>C pair accuracy (max 100% => 124px) -->
+              <rect x="210" y="44" width="38" height="124" rx="6" fill="#10b981" />
+              <text x="229" y="35" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">100%</text>
+              <rect x="254" y="49" width="38" height="119" rx="6" fill="#38bdf8" />
+              <text x="273" y="40" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">96%</text>
+              <text x="251" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">A&gt;C 순위</text>
+              <!-- Group 3: C recall (max 100% => 124px) -->
+              <rect x="356" y="97" width="38" height="71" rx="6" fill="#10b981" />
+              <text x="375" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">57%</text>
+              <rect x="400" y="97" width="38" height="71" rx="6" fill="#38bdf8" />
+              <text x="419" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">57%</text>
+              <text x="397" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">C컷 재현</text>
+            </svg>
+            <div class="vs-foot-note">
+              <span>역광 플레어 <span class="mono">20260922</span>: Haiku 5.4(C) · Sonnet 8.3(A)</span>
+              <strong class="em">비용 1/14</strong>
+            </div>
+          </div>
+
+          <div class="vs-card sonnet">
+            <div class="vs-head">
+              <h3>② 인물 5장 (모션 블러 · 흔들림)</h3>
+              <span class="vs-role">Sonnet 우세</span>
+            </div>
+            <div class="vs-sub">동일 5장 기준 — A−C 격차 · C컷 재현율 · 흔들림 점수</div>
+            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="인물 5장 Haiku vs Sonnet 비교">
+              <!-- grid -->
+              <line x1="20" y1="168" x2="480" y2="168" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
+              <line x1="20" y1="106" x2="480" y2="106" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+              <line x1="20" y1="44" x2="480" y2="44" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+              <!-- Group 1: A-C gap (max 4.0 => 124px) -->
+              <rect x="64" y="120" width="38" height="48" rx="6" fill="#10b981" />
+              <text x="83" y="111" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">+1.55</text>
+              <rect x="108" y="66" width="38" height="102" rx="6" fill="#38bdf8" />
+              <text x="127" y="57" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">+3.30</text>
+              <text x="105" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">A−C 격차</text>
+              <!-- Group 2: C recall (max 100% => 124px) -->
+              <rect x="210" y="164" width="38" height="4" rx="2" fill="#10b981" />
+              <text x="229" y="155" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">0%</text>
+              <rect x="254" y="44" width="38" height="124" rx="6" fill="#38bdf8" />
+              <text x="273" y="35" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">100%</text>
+              <text x="251" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">C컷 재현</text>
+              <!-- Group 3: 흔들림.png score (max 10 => 124px, lower is better!) -->
+              <rect x="356" y="82" width="38" height="86" rx="6" fill="#10b981" opacity="0.85" />
+              <text x="375" y="73" text-anchor="middle" font-size="13.5" font-weight="800" fill="#f59e0b">6.9(B)</text>
+              <rect x="400" y="106" width="38" height="62" rx="6" fill="#38bdf8" />
+              <text x="419" y="97" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">5.0(C)</text>
+              <text x="397" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">흔들림 점수 ↓</text>
+            </svg>
+            <div class="vs-foot-note">
+              <span>기본 비추론 Sonnet은 <span class="mono">Δ+3.85 · 4.6(C)</span></span>
+              <strong class="sk">블러 적발 우세</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="route-box">
+          <div>
+            <div class="route-title">권장 2단 하이브리드 라우팅 (향후 확장)</div>
+            <div class="route-flow">
+              <div class="route-step">
+                <b>① Haiku 1차</b>
+                <span>전체 · ~1.1원</span>
+              </div>
+              <span class="route-arrow">→</span>
+              <div class="route-step">
+                <b>② 경계컷 필터</b>
+                <span>판별 불가 · 20%만</span>
+              </div>
+              <span class="route-arrow">→</span>
+              <div class="route-step">
+                <b>③ Sonnet 2차</b>
+                <span>블러 정밀 판정</span>
+              </div>
+            </div>
+          </div>
+          <div class="cost-bars" aria-label="출사 100장 추정 비용 비교">
+            <div class="route-title" style="margin-bottom:4px;">출사 100장 추정 비용 (1,400원/$)</div>
+            <div class="cb-row">
+              <span class="cb-label">Haiku 단독</span>
+              <div class="cb-track"><div class="cb-fill" style="width:7%; background:var(--emerald);"></div></div>
+              <span class="cb-val" style="color:var(--emerald);">~108원</span>
+            </div>
+            <div class="cb-row">
+              <span class="cb-label">하이브리드 20%</span>
+              <div class="cb-track"><div class="cb-fill" style="width:27%; background:var(--amber);"></div></div>
+              <span class="cb-val" style="color:var(--amber);">~415원</span>
+            </div>
+            <div class="cb-row">
+              <span class="cb-label">Sonnet 단독</span>
+              <div class="cb-track"><div class="cb-fill" style="width:100%; background:var(--sky);"></div></div>
+              <span class="cb-val">~1,533원</span>
+            </div>
+            <div style="font-size:11px; color:var(--dark-muted); text-align:right;">Sonnet 단독 대비 <strong style="color:var(--amber);">73% 절감</strong> · 양쪽 강점 결합</div>
+          </div>
+        </div>
+
+        <div class="foot"><span>실측: docs/vision_benchmark_report.md (피규어 19장 + 인물 5장 · 총 379회)</span><span>8 / 13</span></div>
+      </section>
+
+      <!-- ==================== 9. AI ORCHESTRATION CASE (DARK) ==================== -->
+      <section class="slide dark" data-notes="[05:55–07:15 · 하정윤]&#10;실제 AI 오류 사례(커밋 59864b6)입니다. 장르 기준을 hint로 넣었더니 Claude가 허용 어휘 29종 대신 '랜드마크·인생샷'을 태그에 섞어 반환해 검증에서 탈락했고, max_tokens=1024 절단 위험도 있었습니다.&#10;원칙은 '프롬프트만 믿지 않는다'입니다. max_tokens 4096 상향, stop_reason 절단 감지, 지시문 금지 가드 + _sanitize_vision_payload() 이중 정제 후 회귀 테스트 2건 추가(276 passed)로 막았습니다.&#10;(Q&A 시 상단 버튼으로 사례 2·3 전환 가능) → 신비 님이 라이브 시연하겠습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">03</span> · AI Orchestration — Failure &amp; Control</span>
+          <div class="story-switch">
+            <button class="story-btn active" onclick="showStory(0, this)">사례 1 · 환각 (59864b6)</button>
+            <button class="story-btn" onclick="showStory(1, this)">사례 2 · API 400 (e5d7adc)</button>
+            <button class="story-btn" onclick="showStory(2, this)">사례 3 · 롤백 (93bc0b8)</button>
+          </div>
+        </div>
+        <h1 class="headline" id="storyHeadline">장르 기준을 넣었더니,<br /><em>태그 환각</em>이 터졌다.</h1>
+
+        <div class="body">
+          <div class="story-layout">
+            <div class="story-steps" id="storySteps">
+              <div class="s-row bad">
+                <div class="s-tag">FAIL</div>
+                <div><b>허용 어휘 이탈 &amp; 응답 절단</b><span><span class="mono">랜드마크·인생샷</span> 단어가 태그로 혼입돼 검증 탈락, <span class="mono">1024</span> 토큰 절단 위험</span></div>
+              </div>
+              <div class="s-row">
+                <div class="s-tag">RULE</div>
+                <div><b>프롬프트만 믿지 않는다</b><span>시스템 지시문 금지 가드 + 코드 후처리 정제 2중 방어 적용</span></div>
+              </div>
+              <div class="s-row ok">
+                <div class="s-tag">PASS</div>
+                <div><b>회귀 테스트로 재발 차단</b><span><span class="mono">test_llm_service.py</span> 2건 추가 · 전체 <strong>276 passed</strong></span></div>
+              </div>
+            </div>
+
+            <div class="code-stage">
+              <div class="code-head">
+                <span id="storyFile">llm_service.py</span>
+                <span id="storyCommit">commit 59864b6</span>
+              </div>
+              <div class="code-lines" id="storyCode"><span class="c-bad">- max_tokens=1024   # Thinking 시 JSON 절단</span><span class="c-bad">- return cleaned_json_text   # 환각 태그 방치</span><span class="c-gap"></span><span class="c-good">+ max_tokens=4096   # 3개 경로 여유 확보</span><span class="c-good">+ if stop_reason == "max_tokens":</span><span class="c-good">+     raise ValueError("응답 절단")</span><span class="c-good">+ parsed = _sanitize_vision_payload(parsed)</span><span class="c-dim">  # 29종 외 태그 제거 · 범주별 최대 2개 정규화</span></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md</span><span>9 / 13</span></div>
+      </section>
+
+      <!-- ==================== 9. LIVE DEMO (DARK · GALLERY) ==================== -->
+      <section class="slide dark" data-notes="[07:15–11:15 · 신비 · 4분 컷]&#10;photo-grader.streamlit.app 전환! (PII 없는 NASA 공개 사진 3장 + 합성 CSV)&#10;1. (70초) 장르 기준 선택 + 사진 3장 평가 (대기 중 EXIF GPS 제거·회전 보정 멘트)&#10;2. (90초) 탭 2 원클릭 연동 → 썸네일 카드 → PII 제외 요약 펼치기 → AI 리포트 + C컷 CSV&#10;3. (40초) 탭 3 추천 질문 클릭 → 묶음 맥락 답변 & Rerun 유지 확인&#10;4. (40초) broken.csv 안전 중단 + 사진 6장 상한 차단&#10;(Plan B: 로컬 streamlit run → 최후에만 녹화 영상) → 김도혁 님 마무리">
+        <div class="meta-row">
+          <span><span class="kicker-accent">04</span> · Live Demo — 5 min</span>
+          <span>photo-grader.streamlit.app</span>
+        </div>
+        <h1 class="headline" style="font-size:40px;margin-bottom:8px;">실데이터 E2E 라이브 시연</h1>
+
+        <div class="body">
+          <div class="demo-gallery">
+            <div class="gallery-shot" onclick="openLightbox('screenshots_w13/demo_vision.png')">
+              <div class="gallery-frame"><img src="screenshots_w13/demo_vision.png" alt="Vision 대표샷" /></div>
+              <div class="gallery-cap"><span>탭 1 · Vision 대표샷</span><span>클릭 확대</span></div>
+            </div>
+            <div class="gallery-shot" onclick="openLightbox('screenshots_w13/demo_json_report.png')">
+              <div class="gallery-frame"><img src="screenshots_w13/demo_json_report.png" alt="출사 묶음 리포트" /></div>
+              <div class="gallery-cap"><span>탭 2 · 묶음 &amp; JSON 리포트</span><span>C컷 CSV</span></div>
+            </div>
+            <div class="gallery-shot" onclick="openLightbox('screenshots_w13/demo_photo_limit.png')">
+              <div class="gallery-frame"><img src="screenshots_w13/demo_photo_limit.png" alt="5장 제한 방어" /></div>
+              <div class="gallery-cap"><span>오입력 차단</span><span>6장 초과</span></div>
+            </div>
+          </div>
+
+          <div class="demo-flow-bar">
+            <div><b>1</b>장르 기준 + 사진 3장 <span>(회전 보정)</span></div>
+            <div><b>2</b>원클릭 탭 2 연동 <span>(썸네일 카드)</span></div>
+            <div><b>3</b>리포트 · C컷 CSV · Q&amp;A <span>(맥락 유지)</span></div>
+            <div><b>4</b>컬럼 누락 · 6장 방어 <span>(3중 백업)</span></div>
+          </div>
+        </div>
+
+        <div class="foot"><span>입력: NASA 공개 사진 3장 · sample_photos.csv (PII 0건)</span><span>10 / 13</span></div>
+      </section>
+
+      <!-- ==================== 10. VERIFICATION (LIGHT · BIG NUMBERS) ==================== -->
+      <section class="slide light" data-notes="[11:15–11:45 · 김도혁]&#10;검증·보안 요약입니다. Mock 모드 pytest 279건, UI AppTest 4건 전원 통과, .env/시크릿 Git 이력 0건입니다.&#10;타 팀 교차 테스트 이슈 15건+(C컷 대표샷 중복 #40, 챗봇 맥락 단절 #57 등)를 해결했고, 남은 보완 과제(#5 ID 익명화, #58 판단 근거, #13 중복 태그 집계)는 투명하게 구분해 정리했습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">05</span> · Verification &amp; Security</span>
+          <span>권장 0.5분</span>
+        </div>
+        <h1 class="headline">숫자로 확인하는 <em>검증과 보안</em></h1>
+
+        <div class="body">
+          <div class="big-kpis">
+            <div class="big-kpi">
+              <div class="num" style="color:var(--emerald-deep);">279</div>
+              <b>pytest 전체 통과</b>
+              <span>Mock 모드 비용 0원 · 경고 13건</span>
+            </div>
+            <div class="big-kpi">
+              <div class="num" style="color:var(--sky-deep);">4/4</div>
+              <b>UI AppTest 회귀</b>
+              <span>fallback · 썸네일 · C컷 분리</span>
+            </div>
+            <div class="big-kpi">
+              <div class="num" style="color:var(--light-ink);">0<small>건</small></div>
+              <b>키 · .env Git 이력</b>
+              <span>Cloud Secrets 분리 관리</span>
+            </div>
+            <div class="big-kpi">
+              <div class="num" style="color:var(--amber-deep);">15+</div>
+              <b>교차 테스트 반영</b>
+              <span>#40–#57 (Major 2건 포함)</span>
+            </div>
+          </div>
+
+          <div class="verify-cols">
+            <div>
+              <div class="col-label" style="color:var(--emerald-deep);">완료한 핵심 방어</div>
+              <div class="v-line"><b>✓</b>C컷 대표샷 중복 제거(#40) · 챗봇 맥락 fallback(#57)</div>
+              <div class="v-line"><b>✓</b>EXIF GPS 제거 · 프롬프트 인젝션 격리 · XSS <span class="mono">escape</span></div>
+              <div class="v-line"><b>✓</b>927px 좁은 뷰포트 겹침 해소(#42) · 한글 컬럼(#43)</div>
+            </div>
+            <div>
+              <div class="col-label" style="color:var(--amber-deep);">정직하게 남긴 보완 과제</div>
+              <div class="v-line warn"><b>!</b>보안 감사 #5 · <span class="mono">best_shots.id</span> 익명화 적용 예정</div>
+              <div class="v-line warn"><b>!</b>Vision 한 줄 판단 근거(<span class="mono">reason</span>) 확장(#58)</div>
+              <div class="v-line warn"><b>!</b>중복 태그 2회 집계 방지(#13) · 구버전 파일 정리</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot"><span>근거: SECURITY_CHECKLIST.md · ai_log/15주차</span><span>11 / 13</span></div>
+      </section>
+
+      <!-- ==================== 11. LESSONS & ROADMAP (DARK) ==================== -->
+      <section class="slide dark" data-notes="[11:45–12:45 · 김도혁]&#10;인간-AI 협업 교훈 3가지: ① 프롬프트+코드 2중 가드 필수 ② Mock 통과≠실전 안전(실데이터 리허설에서 버그 발견) ③ 계약 분리와 Scope Lock 덕분에 큰 UI 개편도 안전했습니다.&#10;향후엔 Prompt Caching(90%↓), 전역 상태 리팩토링 + 비동기 Batch(1,000장, 50%↓), 유사 컷 클러스터링·개인화 가중치, 로컬 RAW/XMP로 확장할 계획입니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">05</span> · Lessons &amp; Roadmap</span>
+          <span>권장 1분</span>
+        </div>
+        <h1 class="headline">배운 것과 <em>다음 단계</em></h1>
+
+        <div class="body">
+          <div class="lessons-row">
+            <div class="lesson-col">
+              <b>프롬프트 + 코드 2중 가드</b>
+              <span>말로 시키는 것만으론 스키마가 깨진다. 정제 코드와 재검증이 짝이어야 한다.</span>
+            </div>
+            <div class="lesson-col">
+              <b>Mock 통과 ≠ 실전 안전</b>
+              <span>EXIF 회전·촬영일 누락·400 오류는 실데이터 리허설에서야 드러났다.</span>
+            </div>
+            <div class="lesson-col">
+              <b>계약 분리 &amp; Scope Lock</b>
+              <span>백엔드를 고정하고 덜어낸 덕분에 대규모 UI 개선도 안전하게 마쳤다.</span>
+            </div>
+          </div>
+
+          <div class="horizon">
+            <div class="h-item now">
+              <div class="h-stage">NOW</div>
+              <b>웹 MVP (5장)</b>
+              <span>의도 기준 대표샷 · C컷 CSV · Q&amp;A</span>
+            </div>
+            <div class="h-item">
+              <div class="h-stage">NEXT</div>
+              <b>Prompt Caching</b>
+              <span>29종 계약·루브릭 캐싱 → 입력 단가 90%↓</span>
+            </div>
+            <div class="h-item scale">
+              <div class="h-stage">SCALE</div>
+              <b>Batch 1,000장</b>
+              <span>전역 상태 리팩토링 + 비동기 Batch (50%↓)</span>
+            </div>
+            <div class="h-item future">
+              <div class="h-stage">FUTURE</div>
+              <b>개인화 · 로컬</b>
+              <span>유사 컷 클러스터링 · 가중치 · RAW/XMP</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>12 / 13</span></div>
+      </section>
+
+      <!-- ==================== 12. CLOSING (DARK) ==================== -->
+      <section class="slide dark closing" data-notes="[12:45–13:30 · 김도혁]&#10;팀원 5명의 최종 역할 요약입니다. 하정윤(LLM·장르 UI·리디자인), 류시향(전처리·세션 묶기·Vision 브릿지), 신비(응답 검증·3탭 E2E UI·오류 UX), 박상현(정제·LIVE 검증·토큰 리포트), 김도혁(배포·Secrets·보안 감사).&#10;AI에게 일을 시키고 결과에 책임지는 과정을 기록했습니다. 감사합니다. 질문해 주세요!">
+        <div class="meta-row">
+          <span>THANK YOU</span>
+          <span class="kicker-accent">Q&amp;A · 5 MIN</span>
+        </div>
+
+        <div>
+          <h1 class="qa-big">감사합니다.<br /><span>질문</span>해 주세요.</h1>
+          <p class="lead">AI에게 일을 시키고, 결과에 책임지는 과정을 기록했습니다.</p>
+        </div>
+
+        <div>
+          <div class="team-strip">
+            <div class="tm"><b>하정윤</b><span>LLM · 장르 UI · 리디자인</span></div>
+            <div class="tm"><b>류시향</b><span>전처리 · 세션 묶기 · Vision 브릿지</span></div>
+            <div class="tm"><b>신비</b><span>응답 검증 · 3탭 E2E UI · 오류 UX</span></div>
+            <div class="tm"><b>김도혁</b><span>Cloud 배포 · Secrets · 보안 감사</span></div>
+            <div class="tm"><b>박상현</b><span>정제 · LIVE 검증 · 토큰 리포트</span></div>
+          </div>
+          <div class="close-links" style="margin-top:20px;">
+            <div>🌐 <code>photo-grader.streamlit.app</code></div>
+            <div>📦 <code>github.com/ai-ocst-team/ai-studio-week09</code></div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- Minimal Controls -->
+  <div class="controls">
+    <button onclick="prev()" title="이전 (←)">◀</button>
+    <span class="counter" id="counter">1 / 13</span>
+    <button onclick="next()" title="다음 (→ / Space)">▶</button>
+    <button onclick="toggleOverview()" title="목록 (G)">⊞</button>
+    <button onclick="toggleNotes()" title="메모 (P)">메모</button>
+    <button onclick="toggleFS()" title="전체화면 (F)">⛶</button>
+    <button class="timer" id="timerBtn" onclick="toggleTimer()" ondblclick="resetTimer()" title="클릭: 시작/정지 · 더블클릭: 초기화">00:00</button>
+  </div>
+
+  <div class="notes" id="notes">
+    <strong>SPEAKER NOTES (P)</strong>
+    <div id="notesBody"></div>
+  </div>
+
+  <div class="lightbox" id="lightbox" onclick="closeLightbox()">
+    <img id="lbImg" src="" alt="확대" />
+  </div>
+
+  <script>
+    const slides = Array.from(document.querySelectorAll('.slide'));
+    const counter = document.getElementById('counter');
+    const progress = document.getElementById('progress');
+    const notes = document.getElementById('notes');
+    const notesBody = document.getElementById('notesBody');
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lbImg');
+    const timerBtn = document.getElementById('timerBtn');
+    let cur = 0;
+
+    function fit() {
+      if (document.body.classList.contains('overview')) {
+        document.documentElement.style.setProperty('--scale', '1');
+        return;
+      }
+      const s = Math.min((window.innerWidth - 20) / 1280, (window.innerHeight - 20) / 720);
+      document.documentElement.style.setProperty('--scale', s.toFixed(4));
+    }
+
+    function show(i) {
+      cur = Math.max(0, Math.min(slides.length - 1, i));
+      slides.forEach((sl, idx) => {
+        sl.classList.toggle('active', idx === cur);
+        sl.classList.toggle('cur-ov', idx === cur);
+      });
+      counter.textContent = `${cur + 1} / ${slides.length}`;
+      progress.style.width = `${((cur + 1) / slides.length) * 100}%`;
+      notesBody.textContent = slides[cur].dataset.notes || '';
+    }
+
+    function next() { show(cur + 1); }
+    function prev() { show(cur - 1); }
+    function toggleOverview() { document.body.classList.toggle('overview'); fit(); }
+    function toggleNotes() { notes.classList.toggle('open'); }
+    function toggleFS() {
+      if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+      else document.exitFullscreen?.();
+    }
+    function openLightbox(src) { lbImg.src = src; lb.classList.add('open'); }
+    function closeLightbox() { lb.classList.remove('open'); }
+
+    // Timer (15:00)
+    let sec = 0, tid = null;
+    function drawTimer() {
+      timerBtn.textContent = `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
+      timerBtn.classList.toggle('over', sec >= 900);
+    }
+    function toggleTimer() {
+      if (tid) { clearInterval(tid); tid = null; }
+      else { tid = setInterval(() => { sec++; drawTimer(); }, 1000); }
+    }
+    function resetTimer() { clearInterval(tid); tid = null; sec = 0; drawTimer(); }
+
+    // Slide 8: Story Switcher (safe static data)
+    const STORIES = [
+      {
+        headline: '장르 기준을 넣었더니,<br /><em>태그 환각</em>이 터졌다.',
+        file: 'llm_service.py',
+        commit: 'commit 59864b6',
+        steps: [
+          ['bad', 'FAIL', '허용 어휘 이탈 & 응답 절단', '랜드마크·인생샷 단어가 태그로 혼입돼 검증 탈락, 1024 토큰 절단 위험'],
+          ['', 'RULE', '프롬프트만 믿지 않는다', '시스템 지시문 금지 가드 + 코드 후처리 정제 2중 방어 적용'],
+          ['ok', 'PASS', '회귀 테스트로 재발 차단', 'test_llm_service.py 2건 추가 · 전체 276 passed']
+        ],
+        code: [
+          ['c-bad', '- max_tokens=1024   # Thinking 시 JSON 절단'],
+          ['c-bad', '- return cleaned_json_text   # 환각 태그 방치'],
+          ['c-gap', ''],
+          ['c-good', '+ max_tokens=4096   # 3개 경로 여유 확보'],
+          ['c-good', '+ if stop_reason == "max_tokens":'],
+          ['c-good', '+     raise ValueError("응답 절단")'],
+          ['c-good', '+ parsed = _sanitize_vision_payload(parsed)'],
+          ['c-dim', '  # 29종 외 태그 제거 · 범주별 최대 2개 정규화']
+        ]
+      },
+      {
+        headline: 'Mock은 통과했는데,<br /><em>실전 API</em>가 터질 뻔했다.',
+        file: 'llm_service.py',
+        commit: 'commit e5d7adc · PR #26',
+        steps: [
+          ['bad', 'FAIL', '끝단 경계 결함 4종 발견', '연속 role HTTP 400 · Mock 전환 시 토큰 잔존 · NaN 직렬화 · 예외 혼용'],
+          ['', 'RULE', '파일 손상 vs 서비스 장애 분리', '키 누락은 RuntimeError로 즉시 중단, 재시도만 1→2→4초 제어'],
+          ['ok', 'PASS', '회귀 테스트 5건 추가', '집중 88 passed · 전체 228 passed · LIVE 배포 실측']
+        ],
+        code: [
+          ['c-bad', '- if not key: raise ValueError(...)   # 삼켜짐'],
+          ['c-bad', '- msgs = strip_leading_assistant(messages)'],
+          ['c-gap', ''],
+          ['c-good', '+ if not key: raise RuntimeError("키 누락")'],
+          ['c-good', '+ msgs = _normalize_chat_messages(messages)'],
+          ['c-good', '+ reset_last_vision_usage()   # Mock 시 0'],
+          ['c-good', '+ safe_ctx = _sanitize_for_json(summary)'],
+          ['c-dim', '  # NaN · date · numpy 스칼라 안전 변환']
+        ]
+      },
+      {
+        headline: '테스트용 <em>임시 수정</em>을<br />버리고 계약을 지켰다.',
+        file: 'app.py',
+        commit: 'commit 93bc0b8 · cb114b6',
+        steps: [
+          ['bad', 'FAIL', 'MAX_PHOTOS=50 잔존 & UI 버그', '미커밋 상향분, captured_at 누락 예외, 927px 겹침, C컷 대표샷 중복'],
+          ['', 'RULE', '즉시 롤백 & 계층 격리', 'git restore app.py 폐기 후 백엔드 0줄 수정 · UI 헬퍼로만 해결'],
+          ['ok', 'PASS', 'AppTest & 시각 점검 완료', 'UI 회귀 4 passed · 전체 279 passed · 브라우저 확인']
+        ],
+        code: [
+          ['c-bad', '- MAX_PHOTOS = 50   # 로컬 임시분 → 롤백'],
+          ['c-bad', '- graded = assign_cut_grades(vision_df)'],
+          ['c-gap', ''],
+          ['c-good', '+ MAX_PHOTOS = 5    # Scope Lock 계약 복원'],
+          ['c-good', '+ norm = prepare_uploaded_dataframe('],
+          ['c-good', '+     format_vision_results_for_csv(df))'],
+          ['c-good', '+ best = _filter_representative_shots(graded)'],
+          ['c-good', '+ safe = html.escape(label)  # XSS 차단']
+        ]
+      }
+    ];
+
+    function showStory(idx, btn) {
+      document.querySelectorAll('.story-btn').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const s = STORIES[idx];
+      document.getElementById('storyHeadline').innerHTML = s.headline;
+      document.getElementById('storyFile').textContent = s.file;
+      document.getElementById('storyCommit').textContent = s.commit;
+
+      const stepsEl = document.getElementById('storySteps');
+      stepsEl.replaceChildren();
+      s.steps.forEach(([cls, tag, title, desc]) => {
+        const row = document.createElement('div');
+        row.className = `s-row ${cls}`.trim();
+        const t = document.createElement('div');
+        t.className = 's-tag';
+        t.textContent = tag;
+        const body = document.createElement('div');
+        const b = document.createElement('b');
+        b.textContent = title;
+        const sp = document.createElement('span');
+        sp.textContent = desc;
+        body.append(b, sp);
+        row.append(t, body);
+        stepsEl.append(row);
+      });
+
+      const codeEl = document.getElementById('storyCode');
+      codeEl.replaceChildren();
+      s.code.forEach(([cls, line]) => {
+        const sp = document.createElement('span');
+        sp.className = cls;
+        sp.textContent = line || ' ';
+        codeEl.append(sp);
+      });
+    }
+
+    // Slide 7: Benchmark SVG Renderer (Zero fake data — shows honest empty axes until summary.json loaded)
+    const SVG_NS = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs = {}, text = null) {
+      const n = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v));
+      if (text !== null) n.textContent = text;
+      return n;
+    }
+
+    function drawPlaceholderCharts() {
+      const configs = [
+        { id: 'svgSpread', yLabel: '점수 (0~10)', labels: ['V1 기본', 'V2 현재', 'V3 루브릭'] },
+        { id: 'svgSchema', yLabel: '통과율 (%)', labels: ['V1 기본', 'V2 현재', 'V3 루브릭'] },
+        { id: 'svgCost', yLabel: '평균 토큰', labels: ['V1 기본', 'V2 현재', 'V3 루브릭'] },
+      ];
+      configs.forEach(({ id, yLabel, labels }) => {
+        const svg = document.getElementById(id);
+        svg.replaceChildren();
+        // axes
+        svg.append(el('line', { x1: 28, y1: 186, x2: 304, y2: 186, stroke: '#cbd5e1', 'stroke-width': 1.5 }));
+        [36, 86, 136].forEach((y) => {
+          svg.append(el('line', { x1: 28, y1: y, x2: 304, y2: y, stroke: '#e2e8f0', 'stroke-dasharray': '4 4' }));
+        });
+        svg.append(el('text', { x: 28, y: 20, 'font-size': 11, fill: '#94a3b8', 'font-weight': 700 }, yLabel));
+        labels.forEach((lbl, i) => {
+          const x = 78 + i * 88;
+          svg.append(el('rect', { x: x - 24, y: 50, width: 48, height: 136, rx: 8, fill: 'none', stroke: '#cbd5e1', 'stroke-dasharray': '5 5' }));
+          svg.append(el('text', { x, y: 122, 'text-anchor': 'middle', 'font-size': 12, fill: '#94a3b8' }, '대기'));
+          svg.append(el('text', { x, y: 210, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#5b6370' }, lbl));
+        });
+      });
+    }
+
+    function shortLabel(s) {
+      if (s.label) return s.label;
+      const m = s.model.includes('sonnet') ? 'S' : (s.model.includes('haiku') ? 'H' : s.model);
+      const p = s.prompt_version
+        .replace('v1_basic', 'V1')
+        .replace('v2_current', 'V2')
+        .replace('v3_rubric', 'V3')
+        .replace('v7_sweetspot', 'V7');
+      return `${m}-${p}`;
+    }
+
+    const DEFAULT_BENCH_SUMMARIES = [
+      { label: 'V1', model: 'claude-haiku-5-5', prompt_version: 'v1_basic', score_min: 6.5, score_max: 8.4, score_mean: 7.56, a_minus_c_gap: 1.00, raw_schema_pass_rate: 0.0, hallucinated_tag_total: 335, avg_input_tokens: 5031, avg_output_tokens: 967, avg_latency_s: 6.09 },
+      { label: 'V2', model: 'claude-haiku-5-5', prompt_version: 'v2_current', score_min: 6.5, score_max: 8.5, score_mean: 7.58, a_minus_c_gap: 0.97, raw_schema_pass_rate: 1.0, hallucinated_tag_total: 0, avg_input_tokens: 5837, avg_output_tokens: 1051, avg_latency_s: 5.75 },
+      { label: 'S-V7', model: 'claude-sonnet-5-5', prompt_version: 'v7_sweetspot', score_min: 5.7, score_max: 8.9, score_mean: 7.85, a_minus_c_gap: 1.74, raw_schema_pass_rate: 1.0, hallucinated_tag_total: 0, avg_input_tokens: 3939, avg_output_tokens: 307, avg_latency_s: 3.50 },
+      { label: 'V7-3K', model: 'claude-haiku-5-5', prompt_version: 'v7_sweetspot', score_min: 5.2, score_max: 8.7, score_mean: 7.50, a_minus_c_gap: 2.59, raw_schema_pass_rate: 1.0, hallucinated_tag_total: 0, avg_input_tokens: 6431, avg_output_tokens: 1431, avg_latency_s: 7.19 },
+      { label: 'V7★', model: 'claude-haiku-5-5', prompt_version: 'v7_sweetspot', score_min: 5.2, score_max: 8.7, score_mean: 7.57, a_minus_c_gap: 2.30, raw_schema_pass_rate: 1.0, hallucinated_tag_total: 0, avg_input_tokens: 3939, avg_output_tokens: 757, avg_latency_s: 4.13 },
+    ];
+
+    function drawRealCharts(summaries) {
+      const data = summaries.slice(0, 6);
+      const n = data.length;
+      if (!n) return;
+      const gap = 250 / n;
+      const startX = 46 + gap / 2;
+      const colors = ['#94a3b8', '#0369a1', '#b45309', '#047857', '#7c3aed', '#be123c'];
+
+      // 1. Score Spread (min~max + mean + A-C gap)
+      const s1 = document.getElementById('svgSpread');
+      s1.replaceChildren();
+      [0, 5, 10].forEach((v) => {
+        const y = 180 - (v / 10) * 140;
+        s1.append(el('line', { x1: 38, y1: y, x2: 302, y2: y, stroke: v === 0 ? '#cbd5e1' : '#e2e8f0', 'stroke-dasharray': v === 0 ? '' : '4 4' }));
+        s1.append(el('text', { x: 30, y: y + 4, 'text-anchor': 'end', 'font-size': 10.5, fill: '#64748b' }, String(v)));
+      });
+      data.forEach((d, i) => {
+        const x = startX + i * gap;
+        const c = colors[i % colors.length];
+        if (d.score_min !== null && d.score_max !== null) {
+          const yMin = 180 - (d.score_min / 10) * 140;
+          const yMax = 180 - (d.score_max / 10) * 140;
+          const yAvg = 180 - (d.score_mean / 10) * 140;
+          s1.append(el('line', { x1: x, y1: yMin, x2: x, y2: yMax, stroke: c, 'stroke-width': 8, 'stroke-linecap': 'round', opacity: 0.35 }));
+          s1.append(el('circle', { cx: x, cy: yAvg, r: 7, fill: c }));
+          s1.append(el('text', { x, y: Math.max(18, yMax - 10), 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 800, fill: '#111318' }, `${d.score_min}~${d.score_max}`));
+          if (d.a_minus_c_gap !== null && d.a_minus_c_gap !== undefined) {
+            s1.append(el('text', { x, y: 218, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#b45309', 'font-weight': 700 }, `Δ${d.a_minus_c_gap >= 0 ? '+' : ''}${Number(d.a_minus_c_gap).toFixed(2)}`));
+          }
+        }
+        s1.append(el('text', { x, y: 202, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#334155' }, shortLabel(d)));
+      });
+
+      // 2. Schema Pass Rate (%) & Hallucinations
+      const s2 = document.getElementById('svgSchema');
+      s2.replaceChildren();
+      [0, 50, 100].forEach((v) => {
+        const y = 180 - (v / 100) * 140;
+        s2.append(el('line', { x1: 38, y1: y, x2: 302, y2: y, stroke: v === 0 ? '#cbd5e1' : '#e2e8f0', 'stroke-dasharray': v === 0 ? '' : '4 4' }));
+        s2.append(el('text', { x: 30, y: y + 4, 'text-anchor': 'end', 'font-size': 10.5, fill: '#64748b' }, `${v}%`));
+      });
+      data.forEach((d, i) => {
+        const x = startX + i * gap;
+        const pct = Math.round((d.raw_schema_pass_rate || 0) * 100);
+        const h = (pct / 100) * 140;
+        const bw = Math.min(44, gap * 0.56);
+        const fill = pct >= 95 ? '#047857' : (pct >= 70 ? '#b45309' : '#be123c');
+        s2.append(el('rect', { x: x - bw / 2, y: 180 - h, width: bw, height: Math.max(2, h), rx: 5, fill }));
+        s2.append(el('text', { x, y: Math.max(18, 174 - h), 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#111318' }, `${pct}%`));
+        s2.append(el('text', { x, y: 202, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#334155' }, shortLabel(d)));
+        s2.append(el('text', { x, y: 218, 'text-anchor': 'middle', 'font-size': 9.5, fill: d.hallucinated_tag_total > 0 ? '#be123c' : '#047857', 'font-weight': 700 }, `환각 ${d.hallucinated_tag_total}`));
+      });
+
+      // 3. Avg Total Tokens & Latency
+      const s3 = document.getElementById('svgCost');
+      s3.replaceChildren();
+      const maxTok = Math.max(1000, ...data.map((d) => (d.avg_input_tokens || 0) + (d.avg_output_tokens || 0))) * 1.15;
+      s3.append(el('line', { x1: 38, y1: 180, x2: 302, y2: 180, stroke: '#cbd5e1' }));
+      s3.append(el('text', { x: 38, y: 22, 'font-size': 10.5, fill: '#64748b', 'font-weight': 700 }, `max ${Math.round(maxTok)} tok`));
+      data.forEach((d, i) => {
+        const x = startX + i * gap;
+        const tok = Math.round((d.avg_input_tokens || 0) + (d.avg_output_tokens || 0));
+        const h = (tok / maxTok) * 140;
+        const bw = Math.min(44, gap * 0.56);
+        s3.append(el('rect', { x: x - bw / 2, y: 180 - h, width: bw, height: Math.max(2, h), rx: 5, fill: '#0369a1' }));
+        s3.append(el('text', { x, y: Math.max(20, 174 - h), 'text-anchor': 'middle', 'font-size': 10.5, 'font-weight': 800, fill: '#111318' }, `${tok}`));
+        s3.append(el('text', { x, y: 202, 'text-anchor': 'middle', 'font-size': 11, 'font-weight': 800, fill: '#334155' }, shortLabel(d)));
+        s3.append(el('text', { x, y: 218, 'text-anchor': 'middle', 'font-size': 9.5, fill: '#5b6370', 'font-weight': 700 }, `${d.avg_latency_s ?? '-'}s`));
+      });
+    }
+
+    function loadBenchFile(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(String(reader.result));
+          if (!Array.isArray(parsed.summaries) || !parsed.summaries.length) {
+            throw new Error('summaries 배열이 비어 있습니다.');
+          }
+          drawRealCharts(parsed.summaries);
+          const badge = document.getElementById('benchBadge');
+          badge.textContent = `✓ 실측 로드 완료 (${parsed.rows?.length || 0}회 호출)`;
+          badge.classList.add('live');
+          const models = [...new Set(parsed.summaries.map((s) => s.model))].join(', ');
+          document.getElementById('benchNote').textContent = `파일: ${file.name} · 모델: ${models}`;
+        } catch (err) {
+          document.getElementById('benchBadge').textContent = `오류: ${err.message}`;
+        }
+      };
+      reader.readAsText(file, 'utf-8');
+    }
+
+    slides.forEach((sl, idx) => {
+      sl.addEventListener('click', (e) => {
+        if (document.body.classList.contains('overview')) {
+          e.stopPropagation();
+          document.body.classList.remove('overview');
+          show(idx);
+          fit();
+        }
+      });
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (lb.classList.contains('open')) {
+        if (e.key === 'Escape') closeLightbox();
+        return;
+      }
+      if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') {
+        e.preventDefault();
+        if (!document.body.classList.contains('overview')) next();
+      } else if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
+        e.preventDefault();
+        if (!document.body.classList.contains('overview')) prev();
+      } else if (e.key === 'Home') show(0);
+      else if (e.key === 'End') show(slides.length - 1);
+      else if (e.key === 'g' || e.key === 'G') toggleOverview();
+      else if (e.key === 'p' || e.key === 'P') toggleNotes();
+      else if (e.key === 'f' || e.key === 'F') toggleFS();
+      else if (e.key === 'Escape' && document.body.classList.contains('overview')) toggleOverview();
+    });
+
+    window.addEventListener('resize', fit);
+    drawRealCharts(DEFAULT_BENCH_SUMMARIES);
+    fit();
+    show(0);
+  </script>
+</body>
+</html>

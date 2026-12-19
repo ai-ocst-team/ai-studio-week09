@@ -41,7 +41,7 @@ def sample_jpg(tmp_path):
 def test_t01_jpeg_with_exif(sample_jpg):
     r = prepare_photo(sample_jpg)
     assert len(r["sha256"]) == 64
-    assert max(r["width"], r["height"]) <= 3072
+    assert max(r["width"], r["height"]) <= 1568
     assert r["safe_exif"]["camera_model"] == "TestCam"
     assert r["safe_exif"]["lens_model"] == "TestLens"
     assert r["safe_exif"]["iso"] == 100
@@ -76,7 +76,7 @@ def test_t03_huge_image(tmp_path):
     small.putdata([(rnd.randrange(256), rnd.randrange(256), rnd.randrange(256)) for _ in range(80 * 60)])
     small.resize((8000, 6000), Image.Resampling.BICUBIC).save(p, "JPEG", quality=95)
     r = prepare_photo(p)
-    assert max(r["width"], r["height"]) <= 3072
+    assert max(r["width"], r["height"]) <= 1568
     assert len(r["upload_bytes"]) <= 4 * 1024 * 1024
 
 
@@ -108,9 +108,9 @@ def test_truncated_jpeg(sample_jpg, tmp_path):
 
 def test_no_upscale_small_image(tmp_path):
     p = tmp_path / "small.jpg"
-    Image.new("RGB", (3072, 1000)).save(p, "JPEG")
+    Image.new("RGB", (1568, 1000)).save(p, "JPEG")
     r = prepare_photo(p)
-    assert (r["width"], r["height"]) == (3072, 1000)
+    assert (r["width"], r["height"]) == (1568, 1000)
 
 
 def test_extract_safe_exif_without_exif():
