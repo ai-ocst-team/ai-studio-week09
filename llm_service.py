@@ -37,6 +37,8 @@ _CODE_FENCE_RE = re.compile(r"```(?:[a-zA-Z0-9_-]+)?\s*\n?(.*?)\n?```", re.DOTAL
 _LAST_VISION_USAGE: dict[str, int | str] = {
     "input_tokens": 0,
     "output_tokens": 0,
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 0,
     "model": "mock",
 }
 
@@ -91,7 +93,13 @@ def _get_setting(name: str, default: str | None = None) -> str | None:
 
 def _mock_usage() -> dict[str, int | str]:
     """Mock 모드 호출 시 반환하는 고정 토큰 사용량 딕셔너리."""
-    return {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+    return {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "mock",
+    }
 
 
 def is_mock_mode() -> bool:
@@ -164,14 +172,18 @@ def _extract_text(response: Any) -> str:
 
 
 def _extract_usage(response: Any, fallback_model: str) -> dict[str, int | str]:
-    """Anthropic 응답 객체에서 input/output 토큰과 모델명을 추출한다."""
+    """Anthropic 응답 객체에서 입력/출력/캐시 토큰과 모델명을 추출한다."""
     usage = getattr(response, "usage", None)
     input_tokens = int(getattr(usage, "input_tokens", 0) or 0)
     output_tokens = int(getattr(usage, "output_tokens", 0) or 0)
+    cache_creation_input_tokens = int(getattr(usage, "cache_creation_input_tokens", 0) or 0)
+    cache_read_input_tokens = int(getattr(usage, "cache_read_input_tokens", 0) or 0)
     model_name = getattr(response, "model", None) or fallback_model
     return {
         "input_tokens": input_tokens,
         "output_tokens": output_tokens,
+        "cache_creation_input_tokens": cache_creation_input_tokens,
+        "cache_read_input_tokens": cache_read_input_tokens,
         "model": str(model_name),
     }
 
@@ -416,7 +428,13 @@ def generate_chat_reply(
     if not normalized or normalized[-1]["role"] != "user":
         return (
             "사진 선별 기준이나 감성 태그에 대해 질문을 입력해 주세요.",
-            {"input_tokens": 0, "output_tokens": 0, "model": model},
+            {
+                "input_tokens": 0,
+                "output_tokens": 0,
+                "cache_creation_input_tokens": 0,
+                "cache_read_input_tokens": 0,
+                "model": model,
+            },
         )
 
     client = _create_client()
@@ -546,7 +564,13 @@ def analyze_photo_with_claude(
     request_kwargs: dict[str, Any] = {
         "model": resolved_model,
         "max_tokens": 4096,
-        "system": system_prompt,
+        "system": [
+            {
+                "type": "text",
+                "text": system_prompt,
+                "cache_control": {"type": "ephemeral"},
+            }
+        ],
         "messages": [
             {
                 "role": "user",

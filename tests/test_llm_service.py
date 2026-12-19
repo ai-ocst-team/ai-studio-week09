@@ -21,10 +21,23 @@ except ImportError:
     import httpx as _httpx
 
 
-def _make_response(blocks, *, input_tokens=100, output_tokens=50, model="claude-haiku-4-5"):
+def _make_response(
+    blocks,
+    *,
+    input_tokens=100,
+    output_tokens=50,
+    cache_creation_input_tokens=0,
+    cache_read_input_tokens=0,
+    model="claude-haiku-4-5",
+):
     return SimpleNamespace(
         content=blocks,
-        usage=SimpleNamespace(input_tokens=input_tokens, output_tokens=output_tokens),
+        usage=SimpleNamespace(
+            input_tokens=input_tokens,
+            output_tokens=output_tokens,
+            cache_creation_input_tokens=cache_creation_input_tokens,
+            cache_read_input_tokens=cache_read_input_tokens,
+        ),
         model=model,
     )
 
@@ -64,7 +77,13 @@ def isolated_env(monkeypatch, tmp_path):
     monkeypatch.setattr(
         llm_service,
         "_LAST_VISION_USAGE",
-        {"input_tokens": 0, "output_tokens": 0, "model": "mock"},
+        {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "model": "mock",
+        },
     )
 
 
@@ -115,7 +134,13 @@ def test_mock_mode_report_chat_and_last_vision_usage():
     )
     assert set(report) == {"headline", "best_shot_summary", "cleanup_advice", "findings", "risk_level"}
     assert report["risk_level"] == "low"
-    assert usage == {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+    assert usage == {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "mock",
+    }
 
     reply_empty, _ = llm_service.generate_chat_reply([{"role": "user", "content": "  "}])
     assert "질문을 입력" in reply_empty
@@ -132,8 +157,20 @@ def test_mock_mode_report_chat_and_last_vision_usage():
     )
     assert reply_tag.startswith("[MOCK]")
     assert "사진 4장" in reply_tag and "골든아워" in reply_tag
-    assert chat_usage == {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
-    assert llm_service.get_last_vision_usage() == {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+    assert chat_usage == {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "mock",
+    }
+    assert llm_service.get_last_vision_usage() == {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "mock",
+    }
 
 
 def test_real_culling_report_handles_code_fence_and_thinking_block(monkeypatch):
@@ -160,7 +197,13 @@ def test_real_culling_report_handles_code_fence_and_thinking_block(monkeypatch):
         report, usage = llm_service.generate_culling_report({"total_photos": 4})
 
     assert report == valid_payload
-    assert usage == {"input_tokens": 210, "output_tokens": 95, "model": "claude-haiku-4-5"}
+    assert usage == {
+        "input_tokens": 210,
+        "output_tokens": 95,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "claude-haiku-4-5",
+    }
 
 
 @pytest.mark.parametrize(
@@ -226,7 +269,13 @@ def test_real_chat_reply_strips_leading_assistant_and_injects_context(monkeypatc
         reply, usage = llm_service.generate_chat_reply(messages, summary_context={"total_photos": 5})
 
     assert reply == "A컷 2장을 우선 유지하세요."
-    assert usage == {"input_tokens": 150, "output_tokens": 40, "model": "claude-haiku-4-5"}
+    assert usage == {
+        "input_tokens": 150,
+        "output_tokens": 40,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "claude-haiku-4-5",
+    }
     assert recorded["messages"][0]["role"] == "user"
     assert len(recorded["messages"]) == 3
     assert '"total_photos": 5' in recorded["system"]
@@ -268,6 +317,8 @@ def test_analyze_photo_with_claude_vision_and_model_fallback(monkeypatch, raw_by
             [_thinking_block(), _text_block("```json\n" + json.dumps(vision_json, ensure_ascii=False) + "\n```")],
             input_tokens=512,
             output_tokens=88,
+            cache_creation_input_tokens=1349,
+            cache_read_input_tokens=0,
             model="claude-haiku-4-5",
         )
 
@@ -284,7 +335,13 @@ def test_analyze_photo_with_claude_vision_and_model_fallback(monkeypatch, raw_by
     assert content_blocks[0]["source"]["media_type"] == expected_mime
     assert content_blocks[0]["source"]["data"] == base64.standard_b64encode(raw_bytes).decode("ascii")
     assert json.loads(out_text)["final_score"] == 8.8
-    assert usage == {"input_tokens": 512, "output_tokens": 88, "model": "claude-haiku-4-5"}
+    assert usage == {
+        "input_tokens": 512,
+        "output_tokens": 88,
+        "cache_creation_input_tokens": 1349,
+        "cache_read_input_tokens": 0,
+        "model": "claude-haiku-4-5",
+    }
     assert llm_service.get_last_vision_usage() == usage
 
 
@@ -525,7 +582,9 @@ def test_vision_sanitizes_hallucinated_tags_and_guides_genre_criteria(monkeypatc
     validate_vlm_response = run_path(str(llm_service._VALIDATOR_PATH))["validate_vlm_response"]
 
     validated = validate_vlm_response(out_text)
-    assert "[장르별 선별 기준]" in recorded["system"]
+    assert isinstance(recorded["system"], list)
+    assert recorded["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert "[장르별 선별 기준]" in recorded["system"][0]["text"]
     assert validated["aesthetic_tags"]["피사체 장르"] == ["자연풍경", "건축도시"]
     assert validated["aesthetic_tags"]["빛의 조건"] == ["골든아워"]
     assert set(validated["aesthetic_tags"]) == set(llm_service._VISION_TAG_VOCABULARY)
@@ -596,8 +655,8 @@ def test_vision_sanitizes_optional_subject_summary_and_score_reason(monkeypatch)
         out_text, _ = llm_service.analyze_photo_with_claude(b"\xff\xd8\xff", "prompt")
 
     parsed = json.loads(out_text)
-    assert "subject_summary" in recorded["system"]
-    assert "score_reason" in recorded["system"]
+    assert "subject_summary" in recorded["system"][0]["text"]
+    assert "score_reason" in recorded["system"][0]["text"]
     assert "\n" not in parsed["subject_summary"]
     assert len(parsed["subject_summary"]) <= 60
     assert "\n" not in parsed["score_reason"]
@@ -664,7 +723,9 @@ def test_vision_uses_v7_prompt_and_low_effort_for_haiku_55(monkeypatch):
     haiku_call, sonnet_call = captured_calls
     assert haiku_call["output_config"] == {"effort": "low"}
     assert "output_config" not in sonnet_call
-    sys_prompt = haiku_call["system"]
+    assert haiku_call["system"][0]["cache_control"] == {"type": "ephemeral"}
+    assert sonnet_call["system"][0]["cache_control"] == {"type": "ephemeral"}
+    sys_prompt = haiku_call["system"][0]["text"]
     assert "[감점 기준" in sys_prompt
     assert "[사용자 촬영 의도(hint) 가중 규칙]" in sys_prompt
     assert "90자 이내 엄수" in sys_prompt

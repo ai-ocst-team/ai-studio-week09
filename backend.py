@@ -546,7 +546,13 @@ def request_ai_reply(
     """
     if llm_service.is_mock_mode():
         reply_text = _build_mock_ai_reply(messages, summary_context)
-        usage = {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+        usage = {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "model": "mock",
+        }
         return reply_text, usage
     return llm_service.generate_chat_reply(messages, summary_context)
 
@@ -605,7 +611,13 @@ def evaluate_uploaded_photos(
     max_photos: int = 5,
 ) -> tuple[pd.DataFrame, list[dict[str, str]], dict[str, int | str]]:
     if not uploaded_items:
-        return pd.DataFrame(), [], {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+        return pd.DataFrame(), [], {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "model": "mock",
+        }
 
     if len(uploaded_items) > max_photos:
         raise ValueError(f"사진은 최대 {max_photos}장까지 업로드할 수 있습니다.")
@@ -616,6 +628,8 @@ def evaluate_uploaded_photos(
     active_model = "mock" if mock_mode else llm_service.get_active_model()
     total_input = 0
     total_output = 0
+    total_cache_creation = 0
+    total_cache_read = 0
     used_models: list[str] = []
 
     with tempfile.TemporaryDirectory() as tmp_dir:
@@ -675,6 +689,8 @@ def evaluate_uploaded_photos(
                     photo_usage = llm_service.get_last_vision_usage()
                     total_input += int(photo_usage.get("input_tokens", 0) or 0)
                     total_output += int(photo_usage.get("output_tokens", 0) or 0)
+                    total_cache_creation += int(photo_usage.get("cache_creation_input_tokens", 0) or 0)
+                    total_cache_read += int(photo_usage.get("cache_read_input_tokens", 0) or 0)
                     if photo_usage.get("model"):
                         used_models.append(str(photo_usage["model"]))
                 results.append(analysis)
@@ -685,12 +701,20 @@ def evaluate_uploaded_photos(
             # APITimeoutError/RuntimeError는 전파됨 (except하지 않음)
 
     if mock_mode:
-        usage: dict[str, int | str] = {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+        usage: dict[str, int | str] = {
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "model": "mock",
+        }
     else:
         unique_models = list(dict.fromkeys(used_models))
         usage = {
             "input_tokens": total_input,
             "output_tokens": total_output,
+            "cache_creation_input_tokens": total_cache_creation,
+            "cache_read_input_tokens": total_cache_read,
             "model": ", ".join(unique_models) if unique_models else active_model,
         }
     return pd.DataFrame(results), errors, usage

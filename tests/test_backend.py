@@ -853,7 +853,13 @@ def test_evaluate_uploaded_photos_success_flattens_tags_and_date(monkeypatch, re
     assert df.iloc[0]["id"] == "photo1.jpg"                     # 계약 컬럼 id
     assert df.iloc[0]["captured_at"] == "2026-01-10"
     assert df.iloc[0]["filename"] == "photo1.jpg"
-    assert usage == {"input_tokens": 100, "output_tokens": 20, "model": "claude-haiku-4-5"}
+    assert usage == {
+        "input_tokens": 100,
+        "output_tokens": 20,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "claude-haiku-4-5",
+    }
 
 
 def test_evaluate_uploaded_photos_corrupted_image_recorded_as_error(monkeypatch):
@@ -912,9 +918,27 @@ def test_evaluate_uploaded_photos_propagates_api_errors(monkeypatch, real_mode):
 
 def test_evaluate_uploaded_photos_sums_tokens_and_handles_missing_date(monkeypatch, real_mode):
     usages = iter([
-        {"input_tokens": 100, "output_tokens": 10, "model": "claude-haiku-4-5"},
-        {"input_tokens": 200, "output_tokens": 20, "model": "claude-haiku-4-5"},
-        {"input_tokens": 300, "output_tokens": 30, "model": "claude-haiku-4-5"},
+        {
+            "input_tokens": 100,
+            "output_tokens": 10,
+            "cache_creation_input_tokens": 1349,
+            "cache_read_input_tokens": 0,
+            "model": "claude-haiku-4-5",
+        },
+        {
+            "input_tokens": 200,
+            "output_tokens": 20,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1349,
+            "model": "claude-haiku-4-5",
+        },
+        {
+            "input_tokens": 300,
+            "output_tokens": 30,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 1349,
+            "model": "claude-haiku-4-5",
+        },
     ])
 
     monkeypatch.setattr(backend, "prepare_photo", lambda path: path)
@@ -929,7 +953,13 @@ def test_evaluate_uploaded_photos_sums_tokens_and_handles_missing_date(monkeypat
 
     assert len(df) == 3 and errors == []
     assert df["captured_at"].isna().all()                      # EXIF 날짜 없음도 정상
-    assert usage == {"input_tokens": 600, "output_tokens": 60, "model": "claude-haiku-4-5"}
+    assert usage == {
+        "input_tokens": 600,
+        "output_tokens": 60,
+        "cache_creation_input_tokens": 1349,
+        "cache_read_input_tokens": 2698,
+        "model": "claude-haiku-4-5",
+    }
 
 
 def test_evaluate_uploaded_photos_mock_mode_reports_zero_usage(monkeypatch):
@@ -947,7 +977,13 @@ def test_evaluate_uploaded_photos_mock_mode_reports_zero_usage(monkeypatch):
 
     df, errors, usage = backend.evaluate_uploaded_photos([("a.jpg", b"1")])
 
-    assert usage == {"input_tokens": 0, "output_tokens": 0, "model": "mock"}
+    assert usage == {
+        "input_tokens": 0,
+        "output_tokens": 0,
+        "cache_creation_input_tokens": 0,
+        "cache_read_input_tokens": 0,
+        "model": "mock",
+    }
 
 
 def test_build_culling_summary_supports_id_tags_csv_schema():

@@ -902,6 +902,8 @@ def _record_usage(feature: str, usage: dict[str, Any]) -> None:
         "feature": feature,
         "model": str(usage["model"]),
         "input_tokens": int(usage["input_tokens"]),
+        "cache_creation_input_tokens": int(usage.get("cache_creation_input_tokens", 0) or 0),
+        "cache_read_input_tokens": int(usage.get("cache_read_input_tokens", 0) or 0),
         "output_tokens": int(usage["output_tokens"]),
     })
 
@@ -912,9 +914,18 @@ def _render_token_monitor(mode_label: str) -> None:
     with st.sidebar.expander(f"세션 토큰 모니터 ({len(logs)}회 호출)", expanded=False):
         st.caption(mode_label)
         st.metric("사용량이 반환된 기능 호출 수", len(logs))
-        st.metric("누적 입력 토큰", sum(row["input_tokens"] for row in logs))
+        st.metric("누적 입력 토큰 (비캐시)", sum(row["input_tokens"] for row in logs))
+        st.metric(
+            "누적 캐시 쓰기 토큰",
+            sum(row.get("cache_creation_input_tokens", 0) for row in logs),
+        )
+        st.metric(
+            "누적 캐시 읽기 토큰",
+            sum(row.get("cache_read_input_tokens", 0) for row in logs),
+        )
         st.metric("누적 출력 토큰", sum(row["output_tokens"] for row in logs))
         st.caption("Vision은 여러 장의 합산 usage를 1건으로 기록합니다. "
+                   "프롬프트 캐싱 적용 시 input_tokens에는 캐시 미적용 토큰만 포함됩니다. "
                    "실패·내부 재시도 등 usage가 반환되지 않은 API 호출은 집계할 수 없습니다.")
         if logs:
             st.markdown("**기능별 토큰 사용 기록**")
