@@ -554,7 +554,146 @@
     }
     .bench-badge.live { background: rgba(16, 185, 129, 0.14); color: var(--emerald-deep); }
 
-    /* ===== SLIDE 8: AI CONTROL STORY (Giant Code Spotlight) ===== */
+    /* ===== SLIDE 8: HAIKU vs SONNET HYBRID STRATEGY (DARK) ===== */
+    .vs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 22px;
+      margin-top: 4px;
+    }
+    .vs-card {
+      background: var(--dark-surface);
+      border: 1px solid var(--dark-line);
+      border-radius: 16px;
+      padding: 20px 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .vs-card.haiku { border-top: 3px solid var(--emerald); }
+    .vs-card.sonnet { border-top: 3px solid var(--sky); }
+    .vs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .vs-head h3 {
+      font-size: 21px;
+      font-weight: 900;
+      letter-spacing: -0.02em;
+      color: var(--dark-ink);
+    }
+    .vs-role {
+      font-size: 11.5px;
+      font-weight: 800;
+      padding: 4px 10px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .vs-card.haiku .vs-role { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
+    .vs-card.sonnet .vs-role { background: rgba(56, 189, 248, 0.16); color: var(--sky); }
+    .vs-kpis {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .vs-kpi {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+    .vs-kpi b {
+      display: block;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--dark-ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .vs-card.haiku .vs-kpi b.hi { color: var(--emerald); }
+    .vs-card.sonnet .vs-kpi b.hi { color: var(--sky); }
+    .vs-kpi span {
+      font-size: 11px;
+      color: var(--dark-muted);
+    }
+    .vs-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13.5px;
+      line-height: 1.42;
+      color: var(--dark-muted);
+    }
+    .vs-list li strong { color: var(--dark-ink); font-weight: 700; }
+    .vs-list .tag-ok { color: var(--emerald); font-weight: 800; margin-right: 4px; }
+    .vs-list .tag-warn { color: var(--amber); font-weight: 800; margin-right: 4px; }
+    .route-box {
+      margin-top: 16px;
+      background: rgba(245, 158, 11, 0.07);
+      border: 1px solid rgba(245, 158, 11, 0.28);
+      border-radius: 16px;
+      padding: 16px 22px;
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 22px;
+      align-items: center;
+    }
+    .route-title {
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--amber);
+      margin-bottom: 10px;
+    }
+    .route-flow {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .route-step {
+      flex: 1;
+      background: var(--dark-surface);
+      border: 1px solid var(--dark-line);
+      border-radius: 10px;
+      padding: 10px 12px;
+      min-width: 0;
+    }
+    .route-step b {
+      display: block;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--dark-ink);
+      margin-bottom: 2px;
+      white-space: nowrap;
+    }
+    .route-step span {
+      font-size: 11px;
+      color: var(--dark-muted);
+      line-height: 1.3;
+      display: block;
+    }
+    .route-arrow { color: var(--amber); font-weight: 900; font-size: 18px; flex: none; }
+    .cost-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .cb-row {
+      display: grid;
+      grid-template-columns: 98px 1fr 68px;
+      align-items: center;
+      gap: 10px;
+      font-size: 12px;
+    }
+    .cb-label { color: var(--dark-muted); font-weight: 700; white-space: nowrap; }
+    .cb-track { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .cb-fill { height: 100%; border-radius: 999px; }
+    .cb-val { text-align: right; font-weight: 800; color: var(--dark-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+    /* ===== SLIDE 9: AI CONTROL STORY (Giant Code Spotlight) ===== */
     .story-switch { display: flex; gap: 6px; }
     .story-btn {
       background: transparent;
@@ -936,7 +1075,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>2 / 12</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>2 / 13</span></div>
       </section>
 
       <!-- ==================== 3. MOSCOW (LIGHT) ==================== -->
@@ -979,7 +1118,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>Could: 다중 CSV · 유사 컷 · 개인화 · Batch</span><span>3 / 12</span></div>
+        <div class="foot"><span>Could: 다중 CSV · 유사 컷 · 개인화 · Batch</span><span>3 / 13</span></div>
       </section>
 
       <!-- ==================== 4. ARCHITECTURE (DARK) ==================== -->
@@ -1040,7 +1179,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>4 / 12</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>4 / 13</span></div>
       </section>
 
       <!-- ==================== 5. DESIGN EVOLUTION (LIGHT) ==================== -->
@@ -1102,7 +1241,7 @@
           </table>
         </div>
 
-        <div class="foot"><span>비교: 설계문서_V1 · final_design_spec.md</span><span>5 / 12</span></div>
+        <div class="foot"><span>비교: 설계문서_V1 · final_design_spec.md</span><span>5 / 13</span></div>
       </section>
 
       <!-- ==================== 6. WHY THIS MODEL & COST (DARK) ==================== -->
@@ -1151,11 +1290,11 @@
           </div>
         </div>
 
-        <div class="foot"><span>단가: claude-haiku-5-5 (1,400원/$) · 실측: 13주차 8,693 tok</span><span>6 / 12</span></div>
+        <div class="foot"><span>단가: claude-haiku-5-5 (1,400원/$) · 실측: 13주차 8,693 tok</span><span>6 / 13</span></div>
       </section>
 
       <!-- ==================== 7. PROMPT SWEET-SPOT (LIGHT · LIVE BENCHMARK RESULTS) ==================== -->
-      <section class="slide light" data-notes="[05:00–05:55 · 박상현]&#10;V7 프롬프트는 Zero-shot 기반으로 5가지 기법(①Role ②Reason-first JSON CoT + effort=low ③명시적 감점 Rubric ④9키·29종·90자 Schema 제약 ⑤hint JSON 격리·PII 차단)을 조합했습니다. 핵심은 점수를 먼저 찍고 합리화하지 못하게 근거를 먼저 출력하는 외부 CoT + 내부 Thinking 이중 구조입니다.&#10;직접 촬영 19장(A7/B5/C7) + AI 생성 인물 5장(동일 인물 카페 세트)으로 23개 조건·379회 실제 API 호출(총 $1.40)을 수행했습니다.&#10;• 변별력(19장): V1(6.5~8.4, Δ+1.00)·V2 현재(6.5~8.5, Δ+0.97, C컷 0%) → V7 최적(5.2~8.7, Δ+2.30, A>C 100%, 49/49쌍)&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건&#10;• Haiku vs Sonnet (균형 해석): 피규어 19장(배경·플레어)에선 Haiku 5.5(Δ+2.30, $0.0147)가 Sonnet adaptive(Δ+1.99, $0.2081)보다 가성비·변별력 우세. 반면 인물 5장 모션 블러(흔들림.png)에선 Sonnet 5.5(4.6~5.0 C컷, 초점 이탈)가 Haiku 5.5(6.3~6.9 B컷)보다 엄격함.&#10;• hint 역전(5장, $0.0039): '전신 코디 우선' 입력 시 전신.png가 8.4→8.7로 1등 A컷 역전, 흔들림.png는 6.9→5.8 C컷 적발.&#10;• 반복 변동성: 피규어 σ=0.10, 인물 σ=0.18 (A컷 ±0.05 고정, 흔들림.png만 6.3~7.2).&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 지연 7.15→4.13s, 장당 약 1.1원).&#10;→ 하정윤 님이 실제 AI 오류·통제 사례를 말씀드리겠습니다.">
+      <section class="slide light" data-notes="[05:00–05:55 · 박상현]&#10;V7 프롬프트는 Zero-shot 기반으로 5가지 기법(①Role ②Reason-first JSON CoT + effort=low ③명시적 감점 Rubric ④9키·29종·90자 Schema 제약 ⑤hint JSON 격리·PII 차단)을 조합했습니다. 핵심은 점수를 먼저 찍고 합리화하지 못하게 근거를 먼저 출력하는 외부 CoT + 내부 Thinking 이중 구조입니다.&#10;직접 촬영 19장(A7/B5/C7) + AI 생성 인물 5장(동일 인물 카페 세트)으로 23개 조건·379회 실제 API 호출(총 $1.40)을 수행했습니다.&#10;• 변별력(19장): V1(6.5~8.4, Δ+1.00)·V2 현재(6.5~8.5, Δ+0.97, C컷 0%) → V7 최적(5.2~8.7, Δ+2.30, A>C 100%, 49/49쌍)&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건&#10;• Haiku vs Sonnet (균형 해석): 피규어 19장(배경·플레어)에선 Haiku 5.5(Δ+2.30, $0.0147)가 Sonnet adaptive(Δ+1.99, $0.2081)보다 가성비·변별력 우세. 반면 인물 5장 모션 블러(흔들림.png)에선 Sonnet 5.5(4.6~5.0 C컷, 초점 이탈)가 Haiku 5.5(6.3~6.9 B컷)보다 엄격함.&#10;• hint 역전(5장, $0.0039): '전신 코디 우선' 입력 시 전신.png가 8.4→8.7로 1등 A컷 역전, 흔들림.png는 6.9→5.8 C컷 적발.&#10;• 반복 변동성: 피규어 σ=0.10, 인물 σ=0.18 (A컷 ±0.05 고정, 흔들림.png만 6.3~7.2).&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 지연 7.15→4.13s, 장당 약 1.1원).&#10;→ 이어서 두 모델의 실서비스 배치 전략(Slide 8)을 말씀드리겠습니다.">
         <div class="bench-head">
           <div>
             <div class="meta-row" style="margin-bottom:10px;">
@@ -1216,10 +1355,99 @@
           <span class="bench-badge live" id="benchBadge">✓ 실측 완료 (379회 · $1.40)</span>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI (scripts/benchmark_results/ · 반복 변동성 ±0.10점)</span><span>7 / 12</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI (scripts/benchmark_results/ · 반복 변동성 ±0.10점)</span><span>7 / 13</span></div>
       </section>
 
-      <!-- ==================== 8. AI ORCHESTRATION CASE (DARK) ==================== -->
+      <!-- ==================== 8. HAIKU vs SONNET HYBRID STRATEGY (DARK) ==================== -->
+      <section class="slide dark" data-notes="[05:55–06:35 · 박상현]&#10;벤치마크 결과 두 모델의 강점이 뚜렷하게 갈렸습니다.&#10;• Haiku 5.5(기본 적용): 피규어 19장(배경·유리반사·역광 플레어)에서 Δ+2.30, A>C 100%, 장당 약 1.1원으로 압도적 가성비. 단, 인물 모션 블러(흔들림.png)는 3회 반복 시 6.3~7.2(B, 판별 불가)로 감점이 약했습니다.&#10;• Sonnet 5.5(확장 후보): 인물 모션 블러를 4.6~5.0(C, 초점 이탈)로 정확히 적발했지만, 역광 플레어를 감성으로 과평가했고 전체 적용 시 14배 비용(장당 약 15.3원)이 듭니다.&#10;• 따라서 실서비스에서는 ① 전체 1차 평가(Haiku) → ② 판별 불가·경계 점수·인물 정밀 모드 20%만 → ③ 2차 재평가(Sonnet)하는 하이브리드 전략이 이상적입니다. 출사 100장 기준 Sonnet 단독(~1,533원) 대비 73% 절감(~415원)하면서 양쪽 장점을 모두 챙길 수 있습니다.&#10;→ 하정윤 님이 실제 AI 오류·통제 사례를 말씀드리겠습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">03</span> · Model Routing Strategy</span>
+          <span>권장 40초</span>
+        </div>
+        <h1 class="headline" style="margin-bottom:8px;"><em>Haiku</em> vs <em>Sonnet</em> — 하이브리드로 쓰는 법</h1>
+        <p class="lead" style="font-size:17px; margin-bottom:14px;">“누가 더 똑똑한가?”가 아니라 <strong>강점이 다른 두 모델을 어디에 배치할까</strong> (동일 <span class="mono">V7 · 1568px</span> 실측 기준)</p>
+
+        <div class="vs-grid">
+          <div class="vs-card haiku">
+            <div class="vs-head">
+              <h3>Claude Haiku 5.5</h3>
+              <span class="vs-role">✓ 기본 1차 엔진 (현재 앱 적용)</span>
+            </div>
+            <div class="vs-kpis">
+              <div class="vs-kpi"><b class="hi">~1.1원</b><span>장당 비용 ($0.00077)</span></div>
+              <div class="vs-kpi"><b>4.1초</b><span>effort=low 평균 지연</span></div>
+              <div class="vs-kpi"><b class="hi">Δ+2.30</b><span>피규어 19장 격차</span></div>
+            </div>
+            <ul class="vs-list">
+              <li><span class="tag-ok">강점</span><strong>잡배경·유리반사·역광 플레어</strong> 엄격 적발 (A&gt;C 100%, 49/49쌍)</li>
+              <li><span class="tag-ok">강점</span><strong>자유 <span class="mono">hint</span> 역전</strong> 즉시 반영 (<span class="mono">전신.png</span> 8.4→8.7, 1등)</li>
+              <li><span class="tag-warn">한계</span><strong>인물 모션 블러</strong>는 <span class="mono">판별 불가</span> · 6.3~7.2(B)로 감점 약함 (σ=0.37)</li>
+            </ul>
+          </div>
+
+          <div class="vs-card sonnet">
+            <div class="vs-head">
+              <h3>Claude Sonnet 5.5</h3>
+              <span class="vs-role">확장 후보 · 2차 정밀 엔진</span>
+            </div>
+            <div class="vs-kpis">
+              <div class="vs-kpi"><b class="hi">~15.3원</b><span>장당 비용 (Haiku 14배)</span></div>
+              <div class="vs-kpi"><b>3.6초</b><span>기본/adaptive 평균</span></div>
+              <div class="vs-kpi"><b class="hi">Δ+3.85</b><span>인물 5장 격차</span></div>
+            </div>
+            <ul class="vs-list">
+              <li><span class="tag-ok">강점</span><strong>인물 모션 블러</strong>(<span class="mono">흔들림.png</span>) <strong>4.6~5.0(C · 초점 이탈)</strong> 칼적발</li>
+              <li><span class="tag-ok">강점</span>기울어진 구도·얼굴 선예도 저하까지 정밀 감점 (C컷 100%)</li>
+              <li><span class="tag-warn">한계</span>역광 플레어(<span class="mono">20260922</span>)를 8.0~8.3(A)로 미화 · <strong>단독 시 비용 부담</strong></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="route-box">
+          <div>
+            <div class="route-title">권장 2단 하이브리드 라우팅 (향후 확장)</div>
+            <div class="route-flow">
+              <div class="route-step">
+                <b>① 1차 전체 평가</b>
+                <span>Haiku 5.5 · V7 · low<br />대표샷·잡배경·hint 즉시 선별</span>
+              </div>
+              <span class="route-arrow">→</span>
+              <div class="route-step">
+                <b>② 경계컷 필터 (~20%)</b>
+                <span><span class="mono">focus=판별 불가</span> · 6.0~7.8점<br />또는 ‘인물 정밀 모드’ 선택 시</span>
+              </div>
+              <span class="route-arrow">→</span>
+              <div class="route-step">
+                <b>③ 2차 정밀 재평가</b>
+                <span>Sonnet 5.5 호출<br />모션 블러·초점 이탈 최종 판정</span>
+              </div>
+            </div>
+          </div>
+          <div class="cost-bars" aria-label="출사 100장 추정 비용 비교">
+            <div class="route-title" style="margin-bottom:4px;">출사 100장 추정 비용 (1,400원/$)</div>
+            <div class="cb-row">
+              <span class="cb-label">Haiku 단독</span>
+              <div class="cb-track"><div class="cb-fill" style="width:7%; background:var(--emerald);"></div></div>
+              <span class="cb-val" style="color:var(--emerald);">~108원</span>
+            </div>
+            <div class="cb-row">
+              <span class="cb-label">하이브리드 20%</span>
+              <div class="cb-track"><div class="cb-fill" style="width:27%; background:var(--amber);"></div></div>
+              <span class="cb-val" style="color:var(--amber);">~415원</span>
+            </div>
+            <div class="cb-row">
+              <span class="cb-label">Sonnet 단독</span>
+              <div class="cb-track"><div class="cb-fill" style="width:100%; background:var(--sky);"></div></div>
+              <span class="cb-val">~1,533원</span>
+            </div>
+            <div style="font-size:11px; color:var(--dark-muted); text-align:right;">Sonnet 단독 대비 <strong style="color:var(--amber);">73% 절감</strong> · 양쪽 강점 결합</div>
+          </div>
+        </div>
+
+        <div class="foot"><span>실측: docs/vision_benchmark_report.md (피규어 19장 + 인물 5장 · 총 379회)</span><span>8 / 13</span></div>
+      </section>
+
+      <!-- ==================== 9. AI ORCHESTRATION CASE (DARK) ==================== -->
       <section class="slide dark" data-notes="[05:55–07:15 · 하정윤]&#10;실제 AI 오류 사례(커밋 59864b6)입니다. 장르 기준을 hint로 넣었더니 Claude가 허용 어휘 29종 대신 '랜드마크·인생샷'을 태그에 섞어 반환해 검증에서 탈락했고, max_tokens=1024 절단 위험도 있었습니다.&#10;원칙은 '프롬프트만 믿지 않는다'입니다. max_tokens 4096 상향, stop_reason 절단 감지, 지시문 금지 가드 + _sanitize_vision_payload() 이중 정제 후 회귀 테스트 2건 추가(276 passed)로 막았습니다.&#10;(Q&A 시 상단 버튼으로 사례 2·3 전환 가능) → 신비 님이 라이브 시연하겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · AI Orchestration — Failure &amp; Control</span>
@@ -1258,7 +1486,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md</span><span>8 / 12</span></div>
+        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md</span><span>9 / 13</span></div>
       </section>
 
       <!-- ==================== 9. LIVE DEMO (DARK · GALLERY) ==================== -->
@@ -1293,7 +1521,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>입력: NASA 공개 사진 3장 · sample_photos.csv (PII 0건)</span><span>9 / 12</span></div>
+        <div class="foot"><span>입력: NASA 공개 사진 3장 · sample_photos.csv (PII 0건)</span><span>10 / 13</span></div>
       </section>
 
       <!-- ==================== 10. VERIFICATION (LIGHT · BIG NUMBERS) ==================== -->
@@ -1344,7 +1572,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>근거: SECURITY_CHECKLIST.md · ai_log/15주차</span><span>10 / 12</span></div>
+        <div class="foot"><span>근거: SECURITY_CHECKLIST.md · ai_log/15주차</span><span>11 / 13</span></div>
       </section>
 
       <!-- ==================== 11. LESSONS & ROADMAP (DARK) ==================== -->
@@ -1395,7 +1623,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>11 / 12</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>12 / 13</span></div>
       </section>
 
       <!-- ==================== 12. CLOSING (DARK) ==================== -->
@@ -1431,7 +1659,7 @@
   <!-- Minimal Controls -->
   <div class="controls">
     <button onclick="prev()" title="이전 (←)">◀</button>
-    <span class="counter" id="counter">1 / 12</span>
+    <span class="counter" id="counter">1 / 13</span>
     <button onclick="next()" title="다음 (→ / Space)">▶</button>
     <button onclick="toggleOverview()" title="목록 (G)">⊞</button>
     <button onclick="toggleNotes()" title="메모 (P)">메모</button>
