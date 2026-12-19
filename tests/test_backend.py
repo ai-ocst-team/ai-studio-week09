@@ -743,6 +743,33 @@ def test_build_culling_summary_does_not_leak_pii_columns():
     assert "user@example.com" not in result_str
 
 
+def test_build_culling_summary_includes_optional_detail_fields_when_present():
+    df = pd.DataFrame([
+        {
+            "id": "ball.jpg",
+            "final_score": 8.9,
+            "composition_score": 9.1,
+            "lighting_score": 8.7,
+            "color_score": 8.8,
+            "technique_score": 9.0,
+            "tags": ["사물정물"],
+            "cut_grade": "A컷",
+            "subject_summary": "초록색 축구공 클로즈업",
+            "score_reason": "주 피사체가 선명하고 구도가 안정적임",
+        }
+    ])
+    ctx = backend.build_culling_summary(df, {"avg_score": 8.9}, {"A컷": 1, "B컷": 0, "보류": 0})
+    shot = ctx["best_shots"][0]
+    assert shot["cut_grade"] == "A컷"
+    assert shot["composition_score"] == 9.1
+    assert shot["lighting_score"] == 8.7
+    assert shot["color_score"] == 8.8
+    assert shot["technique_score"] == 9.0
+    assert shot["subject_summary"] == "초록색 축구공 클로즈업"
+    assert shot["score_reason"] == "주 피사체가 선명하고 구도가 안정적임"
+
+
+
 # ---------- request_culling_report ----------
 
 

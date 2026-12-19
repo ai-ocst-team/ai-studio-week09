@@ -473,11 +473,27 @@ def build_culling_summary(
     top3 = get_best_shots(df_graded, top_n=3)
     best_shots = []
     for index, row in top3.iterrows():
-        best_shots.append({
+        shot: dict[str, Any] = {
             "id": _row_photo_id(row, index),
             "final_score": row.get("final_score"),
             "tags": _row_tags(row),
-        })
+        }
+        # #58/#53/#50: 세부 점수·등급·피사체 요약·평가 이유가 있으면 함께 전달(없으면 생략해 하위 호환 유지)
+        for key in (
+            "cut_grade",
+            "composition_score",
+            "lighting_score",
+            "color_score",
+            "technique_score",
+        ):
+            val = row.get(key)
+            if val is not None and not (not isinstance(val, str) and pd.isna(val)):
+                shot[key] = val
+        for text_key in ("subject_summary", "score_reason"):
+            val = row.get(text_key)
+            if isinstance(val, str) and val.strip():
+                shot[text_key] = val.strip()
+        best_shots.append(shot)
 
     # 태그 빈도 집계 (PII 없는 감성 태그만 사용; tags 우선, 없으면 aesthetic_tags)
     tag_counter: dict[str, int] = {}
