@@ -365,4 +365,201 @@ def test_vision_summary_and_reason_display_helpers_and_tab_render(monkeypatch):
         assert tab2_blob.count("배경이 산만하고 빛이 약함") >= 2
 
 
+def test_tab1_apply_overrides_existing_csv_and_reset_clears_linked_state(monkeypatch):
+    """🔴 높음 1·3 회귀: 기존 CSV가 있어도 탭 1 적용 시 덮어쓰기 되고, 외부 전체 삭제 시 하위 상태가 모두 정리된다."""
+    monkeypatch.setenv("USE_MOCK", "true")
+    sample_csv_bytes = (Path(__file__).resolve().parents[1] / "sample_data" / "sample_photos.csv").read_bytes()
+    csv_file = _FakeUploadedImage(sample_csv_bytes, "sample_photos.csv")
+    img_a = _FakeUploadedImage(_sample_jpeg_bytes(), "a.jpg")
+    img_b = _FakeUploadedImage(_sample_jpeg_bytes(), "b.jpg")
+
+    def fake_evaluate(uploaded_items, hint="", max_photos=5):
+        df = pd.DataFrame([
+            {
+                "id": "a.jpg",
+                "filename": "a.jpg",
+                "final_score": 8.7,
+                "composition_score": 9.0,
+                "lighting_score": 8.6,
+                "color_score": 8.5,
+                "technique_score": 8.7,
+                "tags": ["자연풍경"],
+                "focus_status": "완벽 칼초점",
+                "captured_at": "2026-12-05",
+            },
+            {
+                "id": "b.jpg",
+                "filename": "b.jpg",
+                "final_score": 4.3,
+                "composition_score": 4.0,
+                "lighting_score": 4.5,
+                "color_score": 4.2,
+                "technique_score": 4.4,
+                "tags": ["거리스냅"],
+                "focus_status": "초점 이탈",
+                "captured_at": None,
+            },
+        ])
+        return df, [], {"input_tokens": 120, "output_tokens": 45, "model": "mock"}
+
+    def fake_uploader(label, *args, **kwargs):
+        key = kwargs.get("key", "")
+        if kwargs.get("accept_multiple_files"):
+            # nonce 0일 때만 업로드된 상태(전체 삭제 후 nonce 1이 되면 비워짐)
+            return [img_a, img_b] if key == "vision_uploader_0" else []
+        # 탭 2 CSV 업로더: nonce 0일 때만 기존 CSV 존재, nonce 1 이후에는 비워짐
+        return csv_file if key == "csv_uploader_0" else None
+
+    with patch("streamlit.file_uploader", side_effect=fake_uploader), patch(
+        "backend.evaluate_uploaded_photos", side_effect=fake_evaluate
+    ):
+        at = AppTest.from_file(APP_PATH, default_timeout=15)
+        at.run()
+        assert not at.exception
+        # 초기 상태: 탭 2는 기존 CSV(14장)를 로드한 상태
+        assert at.session_state["data_source"] == "csv"
+        assert len(at.session_state["prepared_df"]) == 14
+
+        at.text_input[0].set_value("여행 풍경 중심").run()
+        run_btn = next(b for b in at.button if b.label == "AI 대표샷 평가 실행")
+        run_btn.click().run()
+        assert not at.exception
+
+        # 탭 1 결과를 탭 2에 적용하면 기존 CSV가 비워지고 Vision 결과(2장)로 실제 교체되어야 함
+        apply_btn = next(b for b in at.button if b.label == "📊 이 결과를 대시보드 & AI 리포트(탭 2)에 적용")
+        apply_btn.click().run()
+        assert not at.exception
+        assert at.session_state["csv_uploader_nonce"] == 1
+        assert at.session_state["data_source"] == "vision"
+        assert len(at.session_state["prepared_df"]) == 2
+        assert any("탭 1 평가 결과(2장)" in s.value for s in at.success)
+
+        # 평가 결과 영역 바깥의 전체 삭제 버튼 클릭 시 촬영 의도·탭 1·탭 2 연동 상태 모두 정리되어야 함
+        reset_btn = next(b for b in at.button if b.label == "🗑️ 전체 삭제 / 새로 평가")
+        reset_btn.click().run()
+        assert not at.exception
+        assert at.session_state["vision_eval_df"] is None
+        assert at.session_state["vision_custom_hint"] == ""
+        assert at.session_state["data_source"] == "none"
+        assert at.session_state["prepared_df"] is None
+        assert at.session_state["linked_vision_thumbnails"] == {}
+
+
+def test_static_expander_labels_and_disabled_run_button_when_empty(monkeypatch):
+    """🔴 높음 2 & 🟡 실행 버튼 상시 노출 회귀: 동적 카운트 변경에도 expander 라벨이 고정되고 빈 상태에서 비활성 실행 버튼이 표시된다."""
+    monkeypatch.setenv("USE_MOCK", "true")
+
+    with patch("streamlit.file_uploader", return_value=None):
+        at = AppTest.from_file(APP_PATH, default_timeout=15)
+        at.run()
+        assert not at.exception
+
+        # 0장일 때도 실행 버튼이 disabled 상태로 존재해야 함
+        run_btn = next(b for b in at.button if b.label == "AI 대표샷 평가 실행")
+        assert run_btn.disabled is True
+
+        initial_labels = [e.label for e in at.expander]
+        assert "⚙️ 장르별 선별 기준 (선택 · 혼합 앨범 대응)" in initial_labels
+        assert "📊 세션 토큰 모니터" in initial_labels
+
+        # 장르 기준 2개 선택 + 토큰 로그 1건 추가 후에도 expander 라벨이 변하지 않아야 함
+        at.session_state["genre_criteria_person"] = ["인생샷(정석)", "인스타 감성"]
+        at.session_state["token_usage_log"] = [
+            {
+                "feature": "Vision",
+                "model": "claude-haiku-5-5",
+                "input_tokens": 500,
+                "cache_creation_input_tokens": 200,
+                "cache_read_input_tokens": 0,
+                "output_tokens": 120,
+            }
+        ]
+        at.run()
+        assert not at.exception
+
+        updated_labels = [e.label for e in at.expander]
+        assert "⚙️ 장르별 선별 기준 (선택 · 혼합 앨범 대응)" in updated_labels
+        assert "📊 세션 토큰 모니터" in updated_labels
+        sidebar_md = "\n".join(m.value for m in at.sidebar.markdown)
+        assert "Vision" in sidebar_md
+        assert "입력 500 · 출력 120" in sidebar_md
+
+
+def test_best_shot_reason_branches_and_display_table_column_priority():
+    """🟠 중간 1·4 회귀: 기준/촬영 의도 문구 분기 및 상세 표 핵심 컬럼 우선 정렬 검증."""
+    import app as photo_app
+
+    row = pd.Series({
+        "id": "sunset.jpg",
+        "cut_grade": "A컷",
+        "final_score": 8.6,
+        "composition_score": 9.0,
+        "lighting_score": 8.5,
+        "color_score": 8.6,
+        "technique_score": 8.3,
+        "focus_status": "완벽 칼초점",
+    })
+
+    none_reason = photo_app._build_best_shot_reason(row, 3, criteria_summary="", custom_hint="")
+    assert "장르별 선별 기준" not in none_reason
+    assert "촬영 의도" not in none_reason
+
+    hint_only = photo_app._build_best_shot_reason(row, 3, criteria_summary="", custom_hint="여행 풍경")
+    assert "입력하신 촬영 의도가" in hint_only
+    assert "장르별 선별 기준" not in hint_only
+
+    criteria_only = photo_app._build_best_shot_reason(row, 3, criteria_summary="[장르별 선별 기준] 풍경: 선명/수평", custom_hint="")
+    assert "선택하신 장르별 선별 기준이" in criteria_only
+    assert "입력하신 촬영 의도" not in criteria_only
+
+    both = photo_app._build_best_shot_reason(row, 3, criteria_summary="[장르별 선별 기준] 풍경: 선명/수평", custom_hint="여행 풍경")
+    assert "선택하신 장르별 선별 기준과 입력하신 촬영 의도가" in both
+
+    # Vision JSON 키 순서(subject_summary, score_reason 선두)로 들어와도 핵심 열이 먼저 배치되어야 함
+    vision_df = pd.DataFrame([{
+        "subject_summary": "노을 바다",
+        "score_reason": "수평 안정",
+        "composition_score": 9.0,
+        "lighting_score": 8.5,
+        "color_score": 8.6,
+        "technique_score": 8.3,
+        "final_score": 8.6,
+        "tags": ["자연풍경"],
+        "focus_status": "완벽 칼초점",
+        "captured_at": "2026-12-05",
+        "id": "sunset.jpg",
+        "cut_grade": "A컷",
+    }])
+    full_view = photo_app._format_table_for_display(vision_df)
+    assert list(full_view.columns[:3]) == ["사진 ID", "등급", "점수"]
+    assert full_view.columns[-2:].tolist() == ["피사체 요약", "평가 이유"]
+
+    compact_view = photo_app._format_table_for_display(vision_df, columns=photo_app.COMPACT_DASHBOARD_COLUMNS)
+    assert list(compact_view.columns) == ["사진 ID", "등급", "점수", "촬영일", "감성 태그"]
+
+
+def test_tab2_sample_csv_load_and_clear(monkeypatch):
+    """🟠 중간 3 회귀: 탭 2에서 샘플 CSV 바로 불러오기 및 해제 동작 검증."""
+    monkeypatch.setenv("USE_MOCK", "true")
+
+    with patch("streamlit.file_uploader", return_value=None):
+        at = AppTest.from_file(APP_PATH, default_timeout=15)
+        at.run()
+        assert not at.exception
+        assert at.session_state["data_source"] == "none"
+
+        load_sample_btn = next(b for b in at.button if b.label == "📂 샘플 CSV 바로 불러오기 (14장)")
+        load_sample_btn.click().run()
+        assert not at.exception
+        assert at.session_state["data_source"] == "sample_csv"
+        assert len(at.session_state["prepared_df"]) == 14
+
+        clear_sample_btn = next(b for b in at.button if b.label == "샘플 해제")
+        clear_sample_btn.click().run()
+        assert not at.exception
+        assert at.session_state["data_source"] == "none"
+        assert at.session_state["prepared_df"] is None
+
+
+
 

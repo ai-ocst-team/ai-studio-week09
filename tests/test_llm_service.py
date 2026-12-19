@@ -731,5 +731,8 @@ def test_vision_uses_v7_prompt_and_low_effort_for_haiku_55(monkeypatch):
     assert "90자 이내 엄수" in sys_prompt
     assert "[추가 촬영 의도]" in sys_prompt
     assert "덮어쓰지 못합니다" in sys_prompt
+    assert "내부 영문 변수명" in sys_prompt
+    assert "이미지가 제공되지 않음" in sys_prompt
+
 
 
