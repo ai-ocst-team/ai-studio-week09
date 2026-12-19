@@ -66,6 +66,8 @@ DISPLAY_COLUMN_LABELS: dict[str, str] = {
     "focus_status": "초점 상태",
     "captured_at": "촬영일",
     "tags": "감성 태그",
+    "subject_summary": "피사체 요약",
+    "score_reason": "평가 이유",
     "session_label": "날짜 묶음",
     "session_id": "묶음 ID",
 }
@@ -436,6 +438,41 @@ def _format_table_for_display(df: pd.DataFrame) -> pd.DataFrame:
     return view.rename(columns=rename_map)
 
 
+def _optional_row_text(row: pd.Series, key: str) -> str:
+    """선택 문자열 컬럼이 비어 있지 않으면 앞뒤 공백을 제거해 반환한다."""
+    val = row.get(key)
+    if val is None or (not isinstance(val, str) and pd.isna(val)):
+        return ""
+    text = str(val).strip()
+    return "" if text in ("", "None", "nan", "NaT") else text
+
+
+def _vision_note_html(row: pd.Series) -> str:
+    """피사체 요약·평가 이유가 있을 때만 XSS-safe 보조 설명 HTML을 반환한다."""
+    subject = _optional_row_text(row, "subject_summary")
+    reason = _optional_row_text(row, "score_reason")
+    if not subject and not reason:
+        return ""
+    lines: list[str] = []
+    if subject:
+        lines.append(
+            f'<div style="font-size:0.8rem;color:#334155;line-height:1.4;overflow-wrap:anywhere;">'
+            f'<strong>피사체:</strong> {html.escape(subject)}</div>'
+        )
+    if reason:
+        margin = 'margin-top:0.18rem;' if subject else ''
+        lines.append(
+            f'<div style="font-size:0.8rem;color:#475569;line-height:1.4;overflow-wrap:anywhere;{margin}">'
+            f'<strong>평가 이유:</strong> {html.escape(reason)}</div>'
+        )
+    return (
+        '<div style="margin-top:0.42rem;padding:0.45rem 0.6rem;background:#F8FAFC;'
+        'border-left:3px solid #93C5FD;border-radius:6px;">'
+        + "".join(lines)
+        + "</div>"
+    )
+
+
 def _build_best_shot_reason(row: pd.Series, total_count: int, criteria_summary: str) -> str:
     """실제 수치·초점·태그만으로 1등 대표샷(또는 최고점 사진) 한 줄 요약을 생성한다."""
     grade = str(row.get("cut_grade", "-"))
@@ -712,6 +749,7 @@ def _render_thumbnail_card_list(
                     f'<div style="font-size:0.8rem;color:#334155;font-weight:600;margin-top:0.2rem;'
                     f'overflow-wrap:anywhere;">{html.escape(row_id)}</div>'
                     f'<div style="font-size:0.76rem;color:#64748B;margin-top:0.1rem;">{html.escape(date_txt)}</div>'
+                    f'{_vision_note_html(row)}'
                     f'{_tags_chips_html(row.get("tags", []))}',
                     unsafe_allow_html=True,
                 )
@@ -948,7 +986,8 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
             )
             reason_text = _build_best_shot_reason(best, len(ranked), combined_hint)
             st.markdown(
-                f'<div class="pg-summary-box">{html.escape(reason_text)}</div>',
+                f'<div class="pg-summary-box">{html.escape(reason_text)}</div>'
+                f'{_vision_note_html(best)}',
                 unsafe_allow_html=True,
             )
             st.markdown(_score_bars_html(best), unsafe_allow_html=True)
@@ -998,6 +1037,9 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
                         f"색 {row.get('color_score', '-')} · "
                         f"기술 {row.get('technique_score', '-')}"
                     )
+                    note_html = _vision_note_html(row)
+                    if note_html:
+                        st.markdown(note_html, unsafe_allow_html=True)
                     st.markdown(_tags_chips_html(row.get("tags", [])), unsafe_allow_html=True)
 
     with st.expander("📋 상세 점수 표 보기", expanded=False):
