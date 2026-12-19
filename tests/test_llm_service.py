@@ -568,3 +568,43 @@ def test_real_calls_provide_headroom_for_thinking_and_report_truncation(monkeypa
 
     assert len(max_tokens_seen) == 3
     assert all(tokens >= 4096 for tokens in max_tokens_seen)
+
+
+def test_vision_sanitizes_optional_subject_summary_and_score_reason(monkeypatch):
+    monkeypatch.setenv("USE_MOCK", "false")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-key")
+
+    payload = {
+        "final_score": 8.4,
+        "composition_score": 8.5,
+        "lighting_score": 8.8,
+        "color_score": 8.2,
+        "technique_score": 8.1,
+        "aesthetic_tags": {cat: [] for cat in llm_service._VISION_TAG_VOCABULARY},
+        "focus_status": "완벽 칼초점",
+        "subject_summary": "초록색\n축구공   클로즈업 " + ("가" * 80),
+        "score_reason": "빛 대비가\n좋음 " + ("나" * 140),
+    }
+    recorded: dict = {}
+
+    def fake_create(**kwargs):
+        recorded.update(kwargs)
+        return _make_response([_text_block(json.dumps(payload, ensure_ascii=False))])
+
+    fake_client = SimpleNamespace(messages=SimpleNamespace(create=fake_create))
+    with patch("anthropic.Anthropic", return_value=fake_client):
+        out_text, _ = llm_service.analyze_photo_with_claude(b"\xff\xd8\xff", "prompt")
+
+    parsed = json.loads(out_text)
+    assert "subject_summary" in recorded["system"]
+    assert "score_reason" in recorded["system"]
+    assert "\n" not in parsed["subject_summary"]
+    assert len(parsed["subject_summary"]) <= 60
+    assert "\n" not in parsed["score_reason"]
+    assert len(parsed["score_reason"]) <= 120
+
+    bad_payload = dict(payload, subject_summary=["bad"], score_reason=999)
+    sanitized = llm_service._sanitize_vision_payload(bad_payload)
+    assert sanitized["subject_summary"] == ""
+    assert sanitized["score_reason"] == ""
+

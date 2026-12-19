@@ -24,6 +24,12 @@ _REQUIRED_FIELDS = {
 }
 
 
+_OPTIONAL_TEXT_LIMITS = {
+	"subject_summary": 60,
+	"score_reason": 120,
+}
+
+
 def validate_vlm_response(raw_text: str) -> PhotoAnalysis:
 	"""Parse and validate a VLM photo-analysis JSON response."""
 	fenced_match = re.fullmatch(
@@ -71,5 +77,13 @@ def validate_vlm_response(raw_text: str) -> PhotoAnalysis:
 
 	if not isinstance(focus_status, str) or focus_status not in _FOCUS_STATUSES:
 		raise ValueError("focus_status가 허용된 값이 아닙니다.")
+
+	for field, max_len in _OPTIONAL_TEXT_LIMITS.items():
+		if field in data:
+			val = data[field]
+			if not isinstance(val, str):
+				raise ValueError(f"{field}는 문자열이어야 합니다.")
+			if len(val.strip()) > max_len:
+				raise ValueError(f"{field}는 최대 {max_len}자까지 허용됩니다.")
 
 	return data

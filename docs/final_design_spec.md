@@ -150,7 +150,7 @@ ai-studio-week09/
 | **백엔드** | `get_c_cut_candidates(df_graded: pd.DataFrame) -> pd.DataFrame` | 등급 DataFrame / `cut_grade == "보류"` 행 복사본 | 빈 결과 시 빈 DataFrame 반환(UI 다운로드 버튼 비활성화) |
 | **백엔드** | `build_genre_criteria_hint(genre_criteria=None, custom_hint="", max_custom_chars=300) -> str` | 장르별 선택 기준 `dict`, 자유 의도 `str`, 최대 글자 수 / 결합된 프롬프트 의도 문자열(`str`) | `GENRE_CRITERIA_OPTIONS` 화이트리스트 외 항목 필터링·중복 제거; `custom_hint` 공백 제거 및 300자 절단; 둘 다 비면 `""` 반환 |
 | **백엔드** | `format_vision_results_for_csv(df_eval: pd.DataFrame) -> pd.DataFrame` | Vision 평가 DataFrame / `REQUIRED_COLUMNS` 호환 DataFrame 복사본 | 빈 입력 시 `REQUIRED_COLUMNS` 빈 DF 반환; `tags` JSON 직렬화 및 중복 `aesthetic_tags` 컬럼 제거로 탭 2 `prepare_uploaded_dataframe()` 왕복 호환 |
-| **백엔드** | `build_culling_summary(df_graded, summary, cut_counts, session_label="전체 묶음", culling_criteria="") -> dict[str, Any]` | 등급 DataFrame, 요약, 등급 수, 세션, 장르 기준 문자열 / PII 제외 요약 `dict` | `culling_criteria`가 비어 있지 않을 때만 요약에 포함; **`[15주차 보완]`** `anonymize_ids=True` 인자를 추가해 `best_shots.id`를 `"photo_#1"` 등으로 마스킹 |
+| **백엔드** | `build_culling_summary(df_graded, summary, cut_counts, session_label="전체 묶음", culling_criteria="") -> dict[str, Any]` | 등급 DataFrame, 요약, 등급 수, 세션, 장르 기준 문자열 / PII 제외 요약 `dict` | `culling_criteria`가 비어 있지 않을 때만 요약에 포함; `best_shots`는 `id/final_score/tags` 외에 컬럼이 존재할 경우 `cut_grade`, 세부 점수 4종, `subject_summary`, `score_reason`을 조건부 포함(`#58/#53/#50/#41` 하위 호환 확장); **`[15주차 보완]`** `anonymize_ids=True` 인자 검토 |
 | **백엔드** | `evaluate_uploaded_photos(uploaded_items, hint="", max_photos=5) -> tuple[pd.DataFrame, list[dict[str, str]], dict[str, int \| str]]` | `(filename, bytes)` 리스트, 의도, 최대 장수 / `(평가 df, 실패 건 errors, 합산 usage)` | 빈 입력 시 `(빈 df, [], mock_usage)`; `len > max_photos` 시 `ValueError`; 손상 이미지(`ValueError`, `OSError`)는 `errors` 기록 후 계속 처리; LLM `captured_at` 누락 시 `safe_exif["captured_at"]` fallback(`YYYY-MM-DD`); API 예외는 상위로 전파 |
 | **백엔드** | `prepare_photo(image_path: str \| Path) -> dict[str, Any]` | 이미지 경로 / `{"upload_bytes", "sha256", "dhash", "safe_exif", "width", "height"}` | 미존재 시 `FileNotFoundError`, 손상/미지원 포맷 시 `ValueError`; GPS 및 개인 식별 IFD 완전 배제 |
 | **백엔드** | `validate_vlm_response(raw_text: str) -> dict[str, Any]` | VLM JSON 텍스트 / 검증된 분석 `dict` | 코드펜스 자동 제거; 깨진 JSON·필수 7키 누락·0~10 범위 위반·미허용 태그/범주/초점 상태 시 `ValueError` |
@@ -183,10 +183,12 @@ ai-studio-week09/
     "공간 구성": ["단일피사체 집중"],
     "색채 조화": ["자연스런 뉴트럴"]
   },
-  "focus_status": "완벽 칼초점"
+  "focus_status": "완벽 칼초점",
+  "subject_summary": "노을빛 바다 수평선과 방파제 풍경",
+  "score_reason": "수평이 안정적이고 황금빛 역광 대비가 좋으나 하단 그림자가 다소 어두움"
 }
 ```
-- **허용값 제약**: 5개 점수는 `0.0 ~ 10.0` 유한 숫자(`bool` 금지), `aesthetic_tags`는 6개 범주 키 필수·범주당 허용 어휘(29종) 최대 2개(`[]` 허용), `focus_status`는 5종(`완벽 칼초점`, `미세 앞핀`, `미세 뒤핀`, `초점 이탈`, `판별 불가`) 중 하나.
+- **허용값 제약**: 필수 7키의 5개 점수는 `0.0 ~ 10.0` 유한 숫자(`bool` 금지), `aesthetic_tags`는 6개 범주 키 필수·범주당 허용 어휘(29종) 최대 2개(`[]` 허용), `focus_status`는 5종(`완벽 칼초점`, `미세 앞핀`, `미세 뒤핀`, `초점 이탈`, `판별 불가`) 중 하나. 선택 키 `subject_summary`(문자열, 최대 60자)·`score_reason`(문자열, 최대 120자)은 누락·빈 문자열을 허용해 기존 응답/CSV와 하위 호환되며 개인식별 정보(실명·번호판·주소·연락처) 기재를 금지한다(`#58/#53/#50/#41` 교차 테스트 반영).
 - **방어 동작**: ① `ThinkingBlock` 건너뛰고 `type == "text"`만 추출 → ② 정규식 `_CODE_FENCE_RE`로 마크다운 코드펜스 제거 → ③ `json.loads` (`stop_reason == "max_tokens"` 절단 감지) → ④ `_sanitize_vision_payload()`로 장르 기준 단어 등 미허용 태그·누락 범주·2개 초과 태그 정제 → ⑤ `validate_vlm_response()` 2중 검증 → ⑥ 실패 시 해당 사진만 `errors`로 격리(`st.warning`에 사유 병기)하고 나머지 정상 사진은 계속 표시; `RateLimitError`/`APITimeoutError`는 1→2→4초 최대 3회 재시도 후 최종 실패 시 UI `st.error` + **`[다시 시도 (사진 평가)]`** 버튼 노출.
 
 #### (2) `generate_culling_report` (묶음 정리 리포트 JSON 계약)

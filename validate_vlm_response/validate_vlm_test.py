@@ -74,3 +74,28 @@ def test_invalid_focus_type(valid_data):
     raw = json.dumps(valid_data, ensure_ascii=False)
     with pytest.raises(ValueError):
         validate_vlm_response(raw)
+
+
+# 정상: 선택 필드 subject_summary / score_reason 포함
+def test_valid_optional_summary_and_reason(valid_data):
+    valid_data["subject_summary"] = "노을빛 바다 수평선"
+    valid_data["score_reason"] = "수평이 안정적이고 빛 대비가 좋음"
+    result = validate_vlm_response(json.dumps(valid_data, ensure_ascii=False))
+    assert result["subject_summary"] == "노을빛 바다 수평선"
+    assert result["score_reason"] == "수평이 안정적이고 빛 대비가 좋음"
+
+
+# 예외: 선택 필드 자료형·길이 위반
+def test_invalid_optional_text_type_and_length(valid_data):
+    bad_type = dict(valid_data, subject_summary=123)
+    with pytest.raises(ValueError, match="문자열"):
+        validate_vlm_response(json.dumps(bad_type, ensure_ascii=False))
+
+    too_long_summary = dict(valid_data, subject_summary="가" * 61)
+    with pytest.raises(ValueError, match="60자"):
+        validate_vlm_response(json.dumps(too_long_summary, ensure_ascii=False))
+
+    too_long_reason = dict(valid_data, score_reason="나" * 121)
+    with pytest.raises(ValueError, match="120자"):
+        validate_vlm_response(json.dumps(too_long_reason, ensure_ascii=False))
+
