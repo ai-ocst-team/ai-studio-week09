@@ -1,12 +1,14 @@
 # -*- coding: utf-8 -*-
-"""13주차 사진 Culling 대시보드: UI, 상태 관리 및 API 오류 방어.
+"""15주차 사진 Culling AI 대시보드: UI/UX 리디자인, 상태 관리 및 교차 테스트 피드백 반영.
 
 실행: python -m streamlit run app.py
 데이터 정제, 등급 계산, 세션 분할 및 LLM 호출은 backend에 위임한다.
 """
 from __future__ import annotations
 
+import base64
 import hashlib
+import html
 import io
 import json
 from typing import Any
@@ -46,14 +48,444 @@ GENRE_WIDGET_KEYS: dict[str, str] = {
     "반려동물": "genre_criteria_pet",
     "기록/기타": "genre_criteria_record",
 }
+DETAIL_SCORE_FIELDS: list[tuple[str, str]] = [
+    ("구도", "composition_score"),
+    ("빛", "lighting_score"),
+    ("색", "color_score"),
+    ("기술", "technique_score"),
+]
+DISPLAY_COLUMN_LABELS: dict[str, str] = {
+    "id": "사진 ID",
+    "filename": "파일명",
+    "cut_grade": "등급",
+    "final_score": "점수",
+    "composition_score": "구도",
+    "lighting_score": "빛",
+    "color_score": "색",
+    "technique_score": "기술",
+    "focus_status": "초점 상태",
+    "captured_at": "촬영일",
+    "tags": "감성 태그",
+    "session_label": "날짜 묶음",
+    "session_id": "묶음 ID",
+}
+CHAT_STARTER_PROMPTS: list[str] = [
+    "A컷 대표샷이 선정된 이유는?",
+    "C컷 중 삭제해도 될 사진 기준 알려줘",
+    "구도·빛 점수를 올리는 촬영 팁은?",
+]
 INITIAL_ASSISTANT_MESSAGE = (
     "안녕하세요! 사진 선별 기준이나 감성 태그, C컷 정리 방법을 질문해 주세요. "
-    "CSV를 업로드하면 선택된 출사/여행 묶음의 집계를 바탕으로 답변합니다."
+    "사진을 평가했거나 CSV를 업로드하면 해당 요약 데이터(점수·등급·태그)를 바탕으로 답변합니다."
 )
 
 
+def _inject_custom_css() -> None:
+    """스튜디오 라이트 톤의 전역 카드·배지·헤더 스타일을 주입한다."""
+    st.markdown(
+        """
+        <style>
+        .block-container {
+            padding-top: 1.6rem;
+            padding-bottom: 3rem;
+            max-width: 1220px;
+        }
+        [data-testid="stSidebar"] {
+            border-right: 1px solid #E2E8F0;
+        }
+        .pg-hero {
+            background: linear-gradient(135deg, #FFFFFF 0%, #EFF6FF 100%);
+            border: 1px solid #DBEAFE;
+            border-radius: 16px;
+            padding: 1.35rem 1.6rem;
+            margin-bottom: 1rem;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 0.75rem;
+            box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+        }
+        .pg-hero-title {
+            font-size: 1.65rem;
+            font-weight: 800;
+            color: #0F172A;
+            letter-spacing: -0.02em;
+            margin: 0 0 0.25rem 0;
+            line-height: 1.25;
+        }
+        .pg-hero-sub {
+            font-size: 0.94rem;
+            color: #475569;
+            margin: 0;
+        }
+        .pg-mode-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.35rem;
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 0.38rem 0.8rem;
+            border-radius: 999px;
+            border: 1px solid #CBD5E1;
+            background: #FFFFFF;
+            color: #1E293B;
+            white-space: nowrap;
+        }
+        .pg-mode-live {
+            background: #ECFDF5;
+            border-color: #A7F3D0;
+            color: #065F46;
+        }
+        .pg-mode-mock {
+            background: #FFFBEB;
+            border-color: #FDE68A;
+            color: #92400E;
+        }
+        .pg-mode-err {
+            background: #FEF2F2;
+            border-color: #FECACA;
+            color: #991B1B;
+        }
+        .pg-step-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 1.1rem 1.2rem;
+            height: 100%;
+            box-shadow: 0 1px 4px rgba(15, 23, 42, 0.03);
+        }
+        .pg-step-num {
+            display: inline-block;
+            font-size: 0.72rem;
+            font-weight: 700;
+            color: #1D4ED8;
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            padding: 0.15rem 0.55rem;
+            border-radius: 999px;
+            margin-bottom: 0.55rem;
+        }
+        .pg-step-title {
+            font-size: 1rem;
+            font-weight: 700;
+            color: #0F172A;
+            margin: 0 0 0.35rem 0;
+        }
+        .pg-step-desc {
+            font-size: 0.86rem;
+            color: #475569;
+            margin: 0;
+            line-height: 1.5;
+        }
+        .pg-badge {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 0.22rem 0.65rem;
+            border-radius: 999px;
+            line-height: 1.2;
+        }
+        .pg-grade-a {
+            background: #DCFCE7;
+            color: #166534;
+            border: 1px solid #86EFAC;
+        }
+        .pg-grade-b {
+            background: #DBEAFE;
+            color: #1E40AF;
+            border: 1px solid #93C5FD;
+        }
+        .pg-grade-c {
+            background: #FEF3C7;
+            color: #92400E;
+            border: 1px solid #FCD34D;
+        }
+        .pg-grade-risk-high {
+            background: #FEE2E2;
+            color: #991B1B;
+            border: 1px solid #FCA5A5;
+        }
+        .pg-chip-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.35rem;
+            margin-top: 0.35rem;
+            margin-bottom: 0.25rem;
+        }
+        .pg-chip {
+            display: inline-block;
+            font-size: 0.78rem;
+            font-weight: 500;
+            color: #334155;
+            background: #F1F5F9;
+            border: 1px solid #E2E8F0;
+            padding: 0.18rem 0.58rem;
+            border-radius: 999px;
+        }
+        .pg-summary-box {
+            background: #F8FAFC;
+            border-left: 4px solid #1D4ED8;
+            border-radius: 0 10px 10px 0;
+            padding: 0.65rem 0.9rem;
+            margin: 0.65rem 0 0.75rem 0;
+            font-size: 0.9rem;
+            color: #1E293B;
+            line-height: 1.45;
+        }
+        .pg-score-bar-row {
+            margin: 0.3rem 0 0.45rem 0;
+        }
+        .pg-score-bar-head {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.82rem;
+            color: #334155;
+            font-weight: 600;
+            margin-bottom: 0.16rem;
+        }
+        .pg-score-bar-track {
+            width: 100%;
+            height: 7px;
+            background: #E2E8F0;
+            border-radius: 999px;
+            overflow: hidden;
+        }
+        .pg-score-bar-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #2563EB, #3B82F6);
+        }
+        .pg-kpi-card {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            margin-bottom: 0.5rem;
+        }
+        .pg-kpi-label {
+            font-size: 0.78rem;
+            color: #64748B;
+            font-weight: 600;
+            margin-bottom: 0.2rem;
+        }
+        .pg-kpi-value {
+            font-size: 1.35rem;
+            font-weight: 800;
+            color: #0F172A;
+            letter-spacing: -0.02em;
+        }
+        .pg-upload-counter {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.84rem;
+            font-weight: 600;
+            color: #1E293B;
+            background: #FFFFFF;
+            border: 1px solid #CBD5E1;
+            border-radius: 999px;
+            padding: 0.25rem 0.75rem;
+        }
+        .pg-upload-counter-over {
+            background: #FEF2F2;
+            border-color: #FCA5A5;
+            color: #991B1B;
+        }
+        .pg-context-pill {
+            display: inline-flex;
+            align-items: center;
+            font-size: 0.8rem;
+            font-weight: 600;
+            color: #1E40AF;
+            background: #EFF6FF;
+            border: 1px solid #BFDBFE;
+            padding: 0.25rem 0.7rem;
+            border-radius: 999px;
+            margin-bottom: 0.4rem;
+        }
+        div[data-testid="stMetric"] {
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 12px;
+            padding: 0.75rem 0.9rem;
+        }
+        div[data-testid="stTabs"] button[role="tab"] {
+            font-weight: 600;
+            padding: 0.55rem 0.9rem;
+        }
+        div[data-testid="stTabs"] button[aria-selected="true"] {
+            color: #1D4ED8;
+        }
+        div[data-testid="stVerticalBlockBorderWrapper"] {
+            border-radius: 14px;
+            background: #FFFFFF;
+        }
+        div[data-testid="stImage"] img {
+            border-radius: 10px;
+            max-width: 100%;
+            height: auto;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def _grade_badge_html(grade_raw: Any) -> str:
+    grade = str(grade_raw or "-")
+    if grade == "A컷":
+        return '<span class="pg-badge pg-grade-a">A컷 · 대표샷</span>'
+    if grade == "B컷":
+        return '<span class="pg-badge pg-grade-b">B컷 · 무난함</span>'
+    if grade == "보류":
+        return '<span class="pg-badge pg-grade-c">C컷 · 보류</span>'
+    return f'<span class="pg-badge">{html.escape(grade)}</span>'
+
+
+def _tags_chips_html(tags: Any) -> str:
+    items = [str(tag).strip() for tag in (tags or []) if str(tag).strip()]
+    if not items:
+        return '<span class="pg-chip">태그 없음</span>'
+    chips = "".join(f'<span class="pg-chip">#{html.escape(tag)}</span>' for tag in items)
+    return f'<div class="pg-chip-row">{chips}</div>'
+
+
+def _score_bars_html(row: pd.Series) -> str:
+    blocks: list[str] = []
+    for label, key in DETAIL_SCORE_FIELDS:
+        val = row.get(key)
+        if val is None or pd.isna(val):
+            text = "-"
+            pct = 0.0
+        else:
+            num = float(val)
+            text = f"{num:.2f} / 10"
+            pct = max(0.0, min(100.0, num * 10.0))
+        blocks.append(
+            f'<div class="pg-score-bar-row">'
+            f'  <div class="pg-score-bar-head"><span>{html.escape(label)}</span><span>{text}</span></div>'
+            f'  <div class="pg-score-bar-track"><div class="pg-score-bar-fill" style="width:{pct:.1f}%"></div></div>'
+            f'</div>'
+        )
+    return "".join(blocks)
+
+
+def _render_onboarding_cards() -> None:
+    """업로드 전 초기 화면에 3단계 사용 흐름 안내 카드를 렌더링한다."""
+    steps = [
+        ("STEP 1", "사진 또는 CSV 업로드", "최대 5장의 사진(JPG/PNG/WEBP)을 바로 올리거나, 대량의 사진 분석 결과 CSV를 업로드합니다."),
+        ("STEP 2", "A/B/C컷 자동 선별", "구도·빛·색·기술 점수와 감성 태그, 초점 상태를 분석해 대표샷과 정리 후보를 한눈에 구분합니다."),
+        ("STEP 3", "AI 리포트 & Q&A", "날짜별 출사 묶음 통계와 AI 정리 리포트를 확인하고, 챗봇에게 선정 이유와 촬영 팁을 물어봅니다."),
+    ]
+    for col, (num, title, desc) in zip(st.columns(3), steps):
+        with col:
+            st.markdown(
+                f'<div class="pg-step-card">'
+                f'  <span class="pg-step-num">{num}</span>'
+                f'  <div class="pg-step-title">{html.escape(title)}</div>'
+                f'  <p class="pg-step-desc">{html.escape(desc)}</p>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+
+def _filter_representative_shots(df_graded: pd.DataFrame, top_n: int = 3) -> pd.DataFrame:
+    """추천 대표샷 선정 시 C컷(보류)을 제외해 정리 후보와 중복 표시되지 않도록 한다."""
+    if df_graded.empty:
+        return df_graded.copy()
+    eligible = df_graded
+    if "cut_grade" in df_graded.columns:
+        eligible = df_graded[df_graded["cut_grade"] != "보류"]
+    if eligible.empty:
+        return eligible.copy()
+    return get_best_shots(eligible, top_n=top_n)
+
+
+def _format_table_for_display(df: pd.DataFrame) -> pd.DataFrame:
+    """다운로드 원본은 보존하면서 화면 표의 영문 키를 한글화하고 중복 열을 정리한다."""
+    if df.empty:
+        return df.copy()
+    view = df.copy()
+    # id와 filename에 동일한 값이 들어 있을 때 중복 열을 숨긴다.
+    if "id" in view.columns and "filename" in view.columns:
+        if view["id"].astype(str).tolist() == view["filename"].astype(str).tolist():
+            view = view.drop(columns=["filename"])
+    if "tags" in view.columns and "aesthetic_tags" in view.columns:
+        view = view.drop(columns=["aesthetic_tags"])
+    if "tags" in view.columns:
+        view["tags"] = [
+            ", ".join(str(t) for t in val) if isinstance(val, (list, tuple)) else ("" if pd.isna(val) else str(val))
+            for val in view["tags"].tolist()
+        ]
+    if "captured_at" in view.columns:
+        formatted_dates: list[str] = []
+        for val in view["captured_at"].tolist():
+            if val is None or (not isinstance(val, str) and pd.isna(val)) or str(val).strip() in ("", "None", "NaT"):
+                formatted_dates.append("날짜 미상")
+            else:
+                text = str(val).strip()
+                formatted_dates.append(text[:10] if len(text) >= 10 else text)
+        view["captured_at"] = formatted_dates
+    if "cut_grade" in view.columns:
+        view["cut_grade"] = [
+            "C컷(보류)" if str(val) == "보류" else str(val)
+            for val in view["cut_grade"].tolist()
+        ]
+    rename_map = {col: DISPLAY_COLUMN_LABELS[col] for col in view.columns if col in DISPLAY_COLUMN_LABELS}
+    return view.rename(columns=rename_map)
+
+
+def _build_best_shot_reason(row: pd.Series, total_count: int, criteria_summary: str) -> str:
+    """실제 수치·초점·태그만으로 1등 대표샷(또는 최고점 사진) 한 줄 요약을 생성한다."""
+    grade = str(row.get("cut_grade", "-"))
+    score = row.get("final_score")
+    score_txt = f"{float(score):.2f}점" if score is not None and not pd.isna(score) else "-"
+
+    detail_vals: list[tuple[str, float]] = []
+    for label, key in DETAIL_SCORE_FIELDS:
+        val = row.get(key)
+        if val is not None and not pd.isna(val):
+            detail_vals.append((label, float(val)))
+
+    parts: list[str] = []
+    if grade == "보류":
+        parts.append(f"업로드한 {total_count}장 중 가장 높은 점수({score_txt})이나, 기준 미달로 C컷(보류)에 해당합니다.")
+    else:
+        parts.append(f"총 {total_count}장 중 {score_txt}({grade})으로 가장 높은 평가를 받았습니다.")
+
+    if detail_vals:
+        best_label, best_val = max(detail_vals, key=lambda x: x[1])
+        low_label, low_val = min(detail_vals, key=lambda x: x[1])
+        if best_val > low_val:
+            parts.append(f"강점은 {best_label}({best_val:.1f}점), 상대적으로 아쉬운 항목은 {low_label}({low_val:.1f}점)입니다.")
+        else:
+            parts.append(f"4개 세부 항목이 모두 {best_val:.1f}점으로 고르게 평가되었습니다.")
+
+    focus = str(row.get("focus_status") or "").strip()
+    if focus and focus != "-":
+        parts.append(f"초점 상태는 '{focus}'입니다.")
+    if criteria_summary:
+        parts.append("선택하신 장르별 선별 기준이 종합 점수에 함께 반영되었습니다.")
+    return " ".join(parts)
+
+
+def _collect_present_tags(df: pd.DataFrame) -> list[str]:
+    """현재 DataFrame에 실제로 등장한 감성 태그 목록을 정렬해 반환한다."""
+    seen: list[str] = []
+    if "tags" not in df.columns or df.empty:
+        return seen
+    for cell in df["tags"].tolist():
+        if isinstance(cell, (list, tuple)):
+            for item in cell:
+                tag = str(item).strip()
+                if tag and tag not in seen:
+                    seen.append(tag)
+    return seen
+
+
 def _init_session_state() -> None:
-    """기존 9개 및 13주차 필수 키, 오류 복구용 상태를 최초 1회 초기화한다."""
+    """기존 필수 키 및 오류 복구·UI 편의 상태를 최초 1회 초기화한다."""
     if "prepared_df" not in st.session_state:
         st.session_state.prepared_df = None
     if "uploaded_file_sig" not in st.session_state:
@@ -89,6 +521,8 @@ def _init_session_state() -> None:
         st.session_state.vision_errors = []
     if "vision_error" not in st.session_state:
         st.session_state.vision_error = None
+    if "vision_uploader_nonce" not in st.session_state:
+        st.session_state.vision_uploader_nonce = 0
     if "report_signature" not in st.session_state:
         st.session_state.report_signature = None
     if "report_error" not in st.session_state:
@@ -97,8 +531,14 @@ def _init_session_state() -> None:
         st.session_state.chat_error = None
     if "chat_context_signature" not in st.session_state:
         st.session_state.chat_context_signature = None
+    if "chat_context_changed" not in st.session_state:
+        st.session_state.chat_context_changed = False
+    if "pending_chat_prompt" not in st.session_state:
+        st.session_state.pending_chat_prompt = None
     if "data_source" not in st.session_state:
         st.session_state.data_source = "none"
+    if "linked_vision_thumbnails" not in st.session_state:
+        st.session_state.linked_vision_thumbnails = {}
     for widget_key in GENRE_WIDGET_KEYS.values():
         if widget_key not in st.session_state:
             st.session_state[widget_key] = []
@@ -108,6 +548,16 @@ def _reset_genre_criteria() -> None:
     """장르별 선별 기준 선택 상태를 초기화한다."""
     for widget_key in GENRE_WIDGET_KEYS.values():
         st.session_state[widget_key] = []
+
+
+def _clear_vision_uploads() -> None:
+    """탭 1 업로드 사진과 평가 결과를 한 번에 비운다."""
+    s = st.session_state
+    s.vision_uploader_nonce += 1
+    s.vision_signature = None
+    s.vision_eval_df = None
+    s.vision_errors = []
+    s.vision_error = None
 
 
 def _get_selected_genre_criteria() -> dict[str, list[str]]:
@@ -151,6 +601,8 @@ def _render_genre_criteria_panel() -> tuple[dict[str, list[str]], str]:
 def _reset_chat_messages() -> None:
     st.session_state.messages = [{"role": "assistant", "content": INITIAL_ASSISTANT_MESSAGE}]
     st.session_state.chat_error = None
+    st.session_state.chat_context_changed = False
+    st.session_state.pending_chat_prompt = None
 
 
 def _reset_session_data() -> None:
@@ -170,6 +622,99 @@ def _reset_session_data() -> None:
     s.report_signature = None
     s.report_error = None
     s.data_source = "none"
+    s.linked_vision_thumbnails = {}
+
+
+def _make_thumbnail_data_url(raw_bytes: bytes, max_side: int = 240) -> str | None:
+    """업로드 이미지를 EXIF 회전 보정 후 작은 JPEG data URL 썸네일로 축소한다."""
+    try:
+        img = _orient_preview_image(raw_bytes)
+        if img.mode not in ("RGB", "L"):
+            img = img.convert("RGB")
+        elif img.mode == "L":
+            img = img.convert("RGB")
+        img.thumbnail((max_side, max_side))
+        buf = io.BytesIO()
+        img.save(buf, format="JPEG", quality=78, optimize=True)
+        encoded = base64.b64encode(buf.getvalue()).decode("ascii")
+        return f"data:image/jpeg;base64,{encoded}"
+    except (ValueError, OSError, RuntimeError):
+        return None
+
+
+def _build_thumbnail_map(items: list[tuple[str, bytes]], df_rows: pd.DataFrame) -> dict[str, str]:
+    """평가 결과 각 행의 id 기준으로 작은 썸네일 data URL 딕셔너리를 구성한다."""
+    thumbs: dict[str, str] = {}
+    for _, row in df_rows.iterrows():
+        row_id = str(row.get("id", "")).strip()
+        if not row_id or row_id in thumbs:
+            continue
+        matched = _match_uploaded_image(items, row)
+        if matched is None:
+            continue
+        data_url = _make_thumbnail_data_url(matched[1])
+        if data_url:
+            thumbs[row_id] = data_url
+    return thumbs
+
+
+def _format_single_date(val: Any) -> str:
+    if val is None or (not isinstance(val, str) and pd.isna(val)) or str(val).strip() in ("", "None", "NaT"):
+        return "날짜 미상"
+    text = str(val).strip()
+    return text[:10] if len(text) >= 10 else text
+
+
+def _attach_thumbnail_column(
+    display_df: pd.DataFrame,
+    source_df: pd.DataFrame,
+    thumbnails: dict[str, str],
+) -> pd.DataFrame:
+    """화면 표시용 표 복사본의 맨 앞에 ImageColumn용 미리보기 열을 추가한다."""
+    view = display_df.copy()
+    ids = source_df["id"].astype(str).tolist() if "id" in source_df.columns else [""] * len(view)
+    view.insert(0, "미리보기", [thumbnails.get(pid) for pid in ids])
+    return view
+
+
+def _render_thumbnail_card_list(
+    df_rows: pd.DataFrame,
+    thumbnails: dict[str, str],
+    show_rank: bool = False,
+) -> None:
+    """탭 1 연동 시 TOP 3 / C컷 정리 후보를 세로형 썸네일 미니 카드로 렌더링한다."""
+    for idx, (_, row) in enumerate(df_rows.iterrows()):
+        row_id = str(row.get("id", "-"))
+        thumb = thumbnails.get(row_id)
+        score_val = row.get("final_score")
+        score_txt = "-" if score_val is None or pd.isna(score_val) else f"{float(score_val):.2f}점"
+        rank_prefix = f"#{idx + 1} · " if show_rank else ""
+        date_txt = _format_single_date(row.get("captured_at"))
+        grade_raw = row.get("cut_grade", "-")
+        with st.container(border=True):
+            img_col, info_col = st.columns([1, 2.3], gap="small")
+            with img_col:
+                if thumb:
+                    st.image(thumb, width="stretch")
+                else:
+                    st.markdown(
+                        '<div style="background:#F1F5F9;border:1px dashed #CBD5E1;border-radius:8px;'
+                        'padding:0.9rem 0.25rem;text-align:center;font-size:0.72rem;color:#64748B;">'
+                        '썸네일<br>없음</div>',
+                        unsafe_allow_html=True,
+                    )
+            with info_col:
+                st.markdown(
+                    f'<div style="display:flex;align-items:center;justify-content:space-between;gap:0.35rem;flex-wrap:wrap;">'
+                    f'<span style="font-weight:800;font-size:0.95rem;color:#0F172A;">{html.escape(rank_prefix + score_txt)}</span>'
+                    f'{_grade_badge_html(grade_raw)}'
+                    f'</div>'
+                    f'<div style="font-size:0.8rem;color:#334155;font-weight:600;margin-top:0.2rem;'
+                    f'overflow-wrap:anywhere;">{html.escape(row_id)}</div>'
+                    f'<div style="font-size:0.76rem;color:#64748B;margin-top:0.1rem;">{html.escape(date_txt)}</div>'
+                    f'{_tags_chips_html(row.get("tags", []))}',
+                    unsafe_allow_html=True,
+                )
 
 
 def _orient_preview_image(raw_bytes: bytes) -> Image.Image:
@@ -219,18 +764,18 @@ def _record_usage(feature: str, usage: dict[str, Any]) -> None:
 
 
 def _render_token_monitor(mode_label: str) -> None:
-    st.sidebar.divider()
-    st.sidebar.subheader("세션 토큰 모니터")
-    st.sidebar.caption(mode_label)
     logs = st.session_state.token_usage_log
-    st.sidebar.metric("사용량이 반환된 기능 호출 수", len(logs))
-    st.sidebar.metric("누적 입력 토큰", sum(row["input_tokens"] for row in logs))
-    st.sidebar.metric("누적 출력 토큰", sum(row["output_tokens"] for row in logs))
-    st.sidebar.caption("Vision은 여러 장의 합산 usage를 1건으로 기록합니다. "
-                       "실패·내부 재시도 등 usage가 반환되지 않은 API 호출은 집계할 수 없습니다.")
-    if logs:
-        with st.sidebar.expander("기능별 토큰 사용 기록"):
-            st.dataframe(logs, hide_index=True)
+    st.sidebar.divider()
+    with st.sidebar.expander(f"세션 토큰 모니터 ({len(logs)}회 호출)", expanded=False):
+        st.caption(mode_label)
+        st.metric("사용량이 반환된 기능 호출 수", len(logs))
+        st.metric("누적 입력 토큰", sum(row["input_tokens"] for row in logs))
+        st.metric("누적 출력 토큰", sum(row["output_tokens"] for row in logs))
+        st.caption("Vision은 여러 장의 합산 usage를 1건으로 기록합니다. "
+                   "실패·내부 재시도 등 usage가 반환되지 않은 API 호출은 집계할 수 없습니다.")
+        if logs:
+            st.markdown("**기능별 토큰 사용 기록**")
+            st.dataframe(logs, hide_index=True, width="stretch")
 
 
 def _match_uploaded_image(
@@ -250,39 +795,92 @@ def _match_uploaded_image(
     return None
 
 
+def _build_vision_chat_context(criteria_summary: str) -> tuple[dict[str, Any] | None, Any]:
+    """탭 2 데이터가 비어 있을 때 탭 1 Vision 평가 결과를 탭 3 맥락으로 fallback 변환한다."""
+    s = st.session_state
+    df = s.vision_eval_df
+    if df is None or df.empty:
+        return None, None
+    normalized = prepare_uploaded_dataframe(format_vision_results_for_csv(df))
+    if normalized.empty:
+        return None, None
+    graded = assign_cut_grades(normalized, a_cutoff=DEFAULT_A_CUTOFF, b_cutoff=DEFAULT_B_CUTOFF)
+    counts = summarize_cut_counts(graded)
+    summary = summarize_photo_dashboard(graded)
+    context = build_culling_summary(
+        graded, summary, counts, session_label="탭 1 Vision 평가", culling_criteria=criteria_summary,
+    )
+    signature = ("vision_fallback", s.vision_signature, criteria_summary)
+    return context, signature
+
+
 def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
     s = st.session_state
     st.subheader("사진에서 바로 대표샷 찾기")
-    st.caption("최대 5장까지 평가합니다. LIVE 모드에서는 사진과 촬영 의도가 외부 AI 서비스로 전송됩니다.")
-    uploaded = st.file_uploader(
-        "사진 파일 업로드 (최대 5장, JPG/PNG/WEBP)",
-        type=["jpg", "jpeg", "png", "webp"], accept_multiple_files=True,
-    )
-    hint = st.text_input("촬영 의도 (선택)", placeholder="예: 자연스러운 인물 표정, 여행 기록", max_chars=500)
-    combined_hint = build_genre_criteria_hint(selected_criteria, custom_hint=hint)
-    if len(uploaded) > MAX_PHOTOS:
-        s.vision_signature = None
-        s.vision_eval_df = None
-        s.vision_errors = []
-        s.vision_error = None
-        st.warning(f"한 번에 최대 {MAX_PHOTOS}장까지 평가할 수 있습니다.")
-        return
+    st.caption(f"최대 {MAX_PHOTOS}장까지 평가합니다. LIVE 모드에서는 사진과 촬영 의도가 외부 AI 서비스로 전송됩니다.")
 
-    items = [(file.name, file.getvalue()) for file in uploaded]
-    signature = (tuple((name, hashlib.sha256(raw).hexdigest()) for name, raw in items), combined_hint)
-    if signature != s.vision_signature:
-        s.vision_signature = signature
-        s.vision_eval_df = None
-        s.vision_errors = []
-        s.vision_error = None
+    has_results = s.vision_eval_df is not None and not s.vision_eval_df.empty
+    if has_results:
+        uploader_label = f"📎 업로드된 사진 & 촬영 의도 ({len(s.vision_eval_df)}장 평가 완료 · 클릭하여 사진 변경)"
+    else:
+        uploader_label = f"📎 사진 업로드 & 촬영 의도 (최대 {MAX_PHOTOS}장)"
+
+    with st.expander(uploader_label, expanded=not has_results):
+        uploaded = st.file_uploader(
+            f"사진 파일 업로드 (최대 {MAX_PHOTOS}장, JPG/PNG/WEBP)",
+            type=["jpg", "jpeg", "png", "webp"],
+            accept_multiple_files=True,
+            key=f"vision_uploader_{s.vision_uploader_nonce}",
+        )
+
+        upload_count = len(uploaded) if uploaded else 0
+        counter_cls = "pg-upload-counter pg-upload-counter-over" if upload_count > MAX_PHOTOS else "pg-upload-counter"
+        cnt_col, clear_col = st.columns([5, 1.4])
+        with cnt_col:
+            st.markdown(
+                f'<span class="{counter_cls}">선택된 사진: {upload_count} / 최대 {MAX_PHOTOS}장</span>',
+                unsafe_allow_html=True,
+            )
+        with clear_col:
+            st.button(
+                "전체 삭제",
+                on_click=_clear_vision_uploads,
+                disabled=upload_count == 0,
+                width="stretch",
+            )
+
+        hint = st.text_input("촬영 의도 (선택)", placeholder="예: 자연스러운 인물 표정, 여행 기록", max_chars=500)
+        combined_hint = build_genre_criteria_hint(selected_criteria, custom_hint=hint)
+        if upload_count > MAX_PHOTOS:
+            s.vision_signature = None
+            s.vision_eval_df = None
+            s.vision_errors = []
+            s.vision_error = None
+            items: list[tuple[str, bytes]] = []
+            over_limit = True
+            run = False
+            retry = False
+        else:
+            over_limit = False
+            items = [(file.name, file.getvalue()) for file in uploaded]
+            signature = (tuple((name, hashlib.sha256(raw).hexdigest()) for name, raw in items), combined_hint)
+            if signature != s.vision_signature:
+                s.vision_signature = signature
+                s.vision_eval_df = None
+                s.vision_errors = []
+                s.vision_error = None
+            run = bool(items) and st.button("AI 대표샷 평가 실행", type="primary")
+            retry = bool(items and s.vision_error) and st.button("다시 시도 (사진 평가)")
+
+    if over_limit:
+        st.warning(f"한 번에 최대 {MAX_PHOTOS}장까지 평가할 수 있습니다. ({upload_count}장 선택됨 — 일부 파일을 제거하거나 '전체 삭제'를 눌러 주세요.)")
+        return
     if not items:
-        st.info("사진을 업로드하면 AI 대표샷 평가를 실행할 수 있습니다.")
+        st.write("")
+        _render_onboarding_cards()
+        st.caption("사진을 업로드한 뒤 `AI 대표샷 평가 실행` 버튼을 눌러 주세요.")
         return
 
-    run = st.button("AI 대표샷 평가 실행")
-    retry = False
-    if s.vision_error:
-        retry = st.button("다시 시도 (사진 평가)")
     if run or retry:
         s.vision_error = None
         s.vision_eval_df = None
@@ -293,6 +891,8 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
                 _record_usage("Vision", usage)
                 s.vision_eval_df = df
                 s.vision_errors = errors
+            if df is not None and not df.empty:
+                st.rerun()
         except Exception as exc:
             # 외부 호출 경계: 예상 외 오류도 앱 전체를 중단시키지 않는다.
             s.vision_error = _api_error_message(exc)
@@ -315,28 +915,56 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
     graded = assign_cut_grades(df, a_cutoff=DEFAULT_A_CUTOFF, b_cutoff=DEFAULT_B_CUTOFF)
     ranked = get_best_shots(graded, top_n=len(graded))
     best = ranked.iloc[0]
-    st.subheader("⭐ 1등 대표샷 하이라이트")
-    left, right = st.columns([1, 2])
-    with left:
-        matched_best = _match_uploaded_image(items, best)
-        if matched_best is not None:
-            try:
-                st.image(_orient_preview_image(matched_best[1]), caption=matched_best[0], width=300)
-            except (ValueError, OSError, RuntimeError):
-                st.warning("대표샷 미리보기를 표시할 수 없습니다.")
-        else:
-            st.info("대표샷 ID와 원본 파일을 일치시킬 수 없어 썸네일을 생략했습니다.")
-    with right:
-        for cols, fields in [
-            (st.columns(3), [("종합", "final_score"), ("구도", "composition_score"), ("빛", "lighting_score")]),
-            (st.columns(2), [("색", "color_score"), ("기술", "technique_score")]),
-        ]:
-            for col, (label, key) in zip(cols, fields):
-                value = best.get(key)
-                col.metric(label, "-" if value is None or pd.isna(value) else f"{value:.2f}점")
-        st.write("초점 상태:", best.get("focus_status", "-"))
-        st.write("감성 태그:", ", ".join(best.get("tags", [])) or "-")
-    st.caption("A컷: 8점 이상 / B컷: 6점 이상 8점 미만 / C컷(보류): 6점 미만")
+    best_grade = str(best.get("cut_grade", "-"))
+    all_hold = best_grade == "보류"
+
+    if all_hold:
+        st.subheader("🗂️ 평가 최고점 사진 (모두 C컷·보류)")
+        st.warning(
+            f"A/B컷 기준({DEFAULT_B_CUTOFF:.1f}점 이상)을 통과한 대표샷이 없습니다. "
+            "아래는 업로드한 사진 중 상대적으로 가장 높은 점수를 받은 사진입니다."
+        )
+    else:
+        st.subheader("⭐ 1등 대표샷 하이라이트")
+
+    with st.container(border=True):
+        left, right = st.columns([1.15, 1.85], gap="large")
+        with left:
+            matched_best = _match_uploaded_image(items, best)
+            if matched_best is not None:
+                try:
+                    st.image(_orient_preview_image(matched_best[1]), caption=matched_best[0], width="stretch")
+                except (ValueError, OSError, RuntimeError):
+                    st.warning("대표샷 미리보기를 표시할 수 없습니다.")
+            else:
+                st.info("대표샷 ID와 원본 파일을 일치시킬 수 없어 썸네일을 생략했습니다.")
+        with right:
+            final_val = best.get("final_score")
+            final_txt = "-" if final_val is None or pd.isna(final_val) else f"{float(final_val):.2f}점"
+            st.markdown(
+                f'{_grade_badge_html(best_grade)}'
+                f'<div style="font-size:2rem;font-weight:800;color:#0F172A;margin-top:0.35rem;line-height:1.15;">{final_txt}</div>',
+                unsafe_allow_html=True,
+            )
+            reason_text = _build_best_shot_reason(best, len(ranked), combined_hint)
+            st.markdown(
+                f'<div class="pg-summary-box">{html.escape(reason_text)}</div>',
+                unsafe_allow_html=True,
+            )
+            st.markdown(_score_bars_html(best), unsafe_allow_html=True)
+            st.markdown(
+                f'<div style="font-size:0.84rem;color:#475569;margin-top:0.55rem;">'
+                f'<strong>초점 상태:</strong> {html.escape(str(best.get("focus_status", "-")))}'
+                f'</div>'
+                f'<div style="font-size:0.84rem;color:#475569;margin-top:0.35rem;"><strong>감성 태그</strong></div>'
+                f'{_tags_chips_html(best.get("tags", []))}',
+                unsafe_allow_html=True,
+            )
+
+    st.caption(
+        "종합 점수는 구도·빛·색·기술 4개 점수의 단순 평균이 아니라, 촬영 의도·초점 상태를 반영한 AI 상대 평가 점수입니다. "
+        f"· A컷: {DEFAULT_A_CUTOFF:.1f}점 이상 / B컷: {DEFAULT_B_CUTOFF:.1f}~{DEFAULT_A_CUTOFF:.1f}점 미만 / C컷(보류): {DEFAULT_B_CUTOFF:.1f}점 미만"
+    )
     counts = summarize_cut_counts(graded)
     for col, grade in zip(st.columns(3), ("A컷", "B컷", "보류")):
         col.metric("C컷(보류)" if grade == "보류" else grade, f"{counts[grade]}장")
@@ -346,16 +974,21 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
         cols = st.columns(min(3, len(ranked)))
         for rank_idx, (_, row) in enumerate(ranked.iterrows()):
             grade_raw = str(row.get("cut_grade", "-"))
-            grade_label = "C컷(보류)" if grade_raw == "보류" else grade_raw
             score_val = row.get("final_score")
             score_text = "-" if score_val is None or pd.isna(score_val) else f"{float(score_val):.2f}점"
             with cols[rank_idx % len(cols)]:
                 with st.container(border=True):
-                    st.markdown(f"**#{rank_idx + 1} · {grade_label} ({score_text})**")
+                    st.markdown(
+                        f'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.45rem;">'
+                        f'<span style="font-weight:800;color:#0F172A;">#{rank_idx + 1} · {score_text}</span>'
+                        f'{_grade_badge_html(grade_raw)}'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
                     matched = _match_uploaded_image(items, row)
                     if matched is not None:
                         try:
-                            st.image(_orient_preview_image(matched[1]), caption=str(row.get("id", matched[0])), width=260)
+                            st.image(_orient_preview_image(matched[1]), caption=str(row.get("id", matched[0])), width="stretch")
                         except (ValueError, OSError, RuntimeError):
                             st.caption("미리보기를 표시할 수 없습니다.")
                     st.caption(
@@ -365,9 +998,10 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
                         f"색 {row.get('color_score', '-')} · "
                         f"기술 {row.get('technique_score', '-')}"
                     )
-                    st.caption(f"태그: {', '.join(row.get('tags', [])) or '-'}")
+                    st.markdown(_tags_chips_html(row.get("tags", [])), unsafe_allow_html=True)
 
-    st.dataframe(ranked, hide_index=True)
+    with st.expander("📋 상세 점수 표 보기", expanded=False):
+        st.dataframe(_format_table_for_display(ranked), hide_index=True, width="stretch")
 
     csv_df = format_vision_results_for_csv(graded)
     col_dl, col_send = st.columns(2)
@@ -377,17 +1011,22 @@ def _render_vision_tab(selected_criteria: dict[str, list[str]]) -> None:
             csv_df.to_csv(index=False).encode("utf-8-sig"),
             file_name="vision_eval_results.csv",
             mime="text/csv",
+            width="stretch",
         )
+        st.caption("평가 결과를 백업하거나, 탭 2에서 나중에 다시 불러와 통계·AI 리포트를 볼 때 사용하세요.")
     with col_send:
-        if st.button("📊 이 결과를 출사 묶음 & AI 리포트(탭 2)에 적용"):
+        if st.button("📊 이 결과를 대시보드 & AI 리포트(탭 2)에 적용", width="stretch"):
             clean_vision = prepare_uploaded_dataframe(csv_df)
+            thumbnails = _build_thumbnail_map(items, clean_vision)
             _reset_session_data()
             s.prepared_df = clean_vision
             s.uploaded_file_sig = ("vision_eval", s.vision_signature)
             s.dropped_row_count = count_dropped_rows(csv_df, clean_vision)
             s.encoding_used = "utf-8"
             s.data_source = "vision"
-            st.success("탭 2('📊 출사/여행 묶음 & AI 리포트')에 적용되었습니다! 상단 탭 2를 눌러 확인하세요.")
+            s.linked_vision_thumbnails = thumbnails
+            st.success("탭 2('📊 대시보드 & AI 리포트')에 적용되었습니다! 상단 탭 2를 눌러 확인하세요.")
+        st.caption("방금 평가한 결과를 날짜별 묶음 통계와 AI 정리 리포트로 바로 넘깁니다. (탭 3 Q&A는 연동 없이도 바로 인식합니다.)")
 
 
 def _load_csv(uploaded) -> pd.DataFrame | None:
@@ -395,18 +1034,19 @@ def _load_csv(uploaded) -> pd.DataFrame | None:
     s = st.session_state
     if uploaded is None:
         if s.data_source == "vision" and s.prepared_df is not None:
-            info_col, clear_col = st.columns([5, 1])
+            info_col, clear_col = st.columns([5, 1.2])
             info_col.info(
                 f"📷 탭 1에서 평가한 사진 결과({len(s.prepared_df)}장)를 분석 중입니다. "
                 "다른 CSV를 업로드하면 자동으로 교체됩니다."
             )
-            if clear_col.button("연동 해제"):
+            if clear_col.button("연동 해제", width="stretch"):
                 _reset_session_data()
                 st.rerun()
             return s.prepared_df
         if s.uploaded_file_sig is not None or s.prepared_df is not None:
             _reset_session_data()
-        st.info("CSV를 업로드하면 출사/여행 묶음 분석이 시작됩니다.")
+        _render_onboarding_cards()
+        st.caption("CSV를 업로드하거나 탭 1에서 평가를 마친 뒤 결과를 적용하면 분석이 시작됩니다.")
         return None
     signature = (uploaded.name, hashlib.sha256(uploaded.getvalue()).hexdigest())
     if s.uploaded_file_sig == signature and s.prepared_df is not None:
@@ -436,28 +1076,46 @@ def _load_csv(uploaded) -> pd.DataFrame | None:
 
 
 def _render_report(report: dict[str, Any]) -> None:
-    st.subheader("✨ AI 대표샷·C컷 정리 리포트")
-    st.write(report["headline"])
-    c1, c2 = st.columns(2)
-    with c1:
-        st.markdown("**대표샷 선정 근거 및 활용 추천**")
-        st.write(report["best_shot_summary"])
-    with c2:
-        st.markdown("**B컷/C컷 정리 가이드**")
-        st.write(report["cleanup_advice"])
-    st.markdown("**핵심 발견**")
-    for item in report["findings"]:
-        st.write("•", item)
     level = report["risk_level"]
     label = {"low": "낮음", "medium": "보통", "high": "높음"}.get(level, "미확인")
-    if level == "high":
-        st.warning(f"정리 위험 수준: {label} — 삭제 전 직접 확인해 주세요.")
-    else:
-        st.info(f"정리 위험 수준: {label} — AI 조언은 참고용입니다.")
+    badge_cls = "pg-grade-risk-high" if level == "high" else ("pg-grade-c" if level == "medium" else "pg-grade-a")
+    with st.container(border=True):
+        h_col, b_col = st.columns([4, 1.4])
+        with h_col:
+            st.subheader("✨ AI 대표샷·C컷 정리 리포트")
+        with b_col:
+            st.markdown(
+                f'<div style="text-align:right;margin-top:0.5rem;">'
+                f'<span class="pg-badge {badge_cls}">정리 위험: {html.escape(label)}</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+        st.markdown(
+            f'<div class="pg-summary-box">{html.escape(str(report["headline"]))}</div>',
+            unsafe_allow_html=True,
+        )
+        c1, c2 = st.columns(2)
+        with c1:
+            with st.container(border=True):
+                st.markdown("**대표샷 선정 근거 및 활용 추천**")
+                st.write(report["best_shot_summary"])
+        with c2:
+            with st.container(border=True):
+                st.markdown("**B컷/C컷 정리 가이드**")
+                st.write(report["cleanup_advice"])
+        st.markdown("**핵심 발견**")
+        for item in report["findings"]:
+            st.write("•", item)
+        if level == "high":
+            st.warning(f"정리 위험 수준: {label} — 삭제 전 직접 확인해 주세요.")
+        else:
+            st.caption("AI 조언은 참고용이며, 사진은 자동으로 삭제되지 않습니다.")
 
 
 def _render_dashboard_tab(criteria_summary: str = "") -> dict[str, Any] | None:
     s = st.session_state
+    st.subheader("대시보드 & AI 리포트")
+    st.caption("사진 분석 CSV 또는 탭 1 평가 결과를 날짜별 묶음으로 정리하고, A/B/C컷 통계와 AI 정리 리포트를 확인하세요.")
     uploaded = st.file_uploader("사진 분석 CSV 파일을 드래그 앤 드롭하세요", type=["csv"])
     clean = _load_csv(uploaded)
     if clean is None:
@@ -470,29 +1128,30 @@ def _render_dashboard_tab(criteria_summary: str = "") -> dict[str, Any] | None:
         st.warning("유효한 점수 데이터가 없습니다. final_score 값을 확인해 주세요.")
         return None
 
-    st.sidebar.header("출사/여행 묶음")
-    gap = st.sidebar.slider("묶음 기준 간격(일)", 1, 14, key="gap_days_filter")
-    sessions_df = group_photo_sessions(clean, gap_days=gap)
-    options = get_available_sessions(sessions_df)
-    if s.session_filter not in options:
-        s.session_filter = ALL_SESSIONS
-    session = st.sidebar.selectbox("출사/여행 묶음 선택", options=options, key="session_filter")
-    session_df = filter_by_session(sessions_df, selected_session=session)
+    with st.sidebar.expander("📅 날짜별 묶음 설정", expanded=True):
+        gap = st.slider("묶음 기준 간격(일)", 1, 14, key="gap_days_filter")
+        sessions_df = group_photo_sessions(clean, gap_days=gap)
+        options = get_available_sessions(sessions_df)
+        if s.session_filter not in options:
+            s.session_filter = ALL_SESSIONS
+        session = st.selectbox("날짜 묶음 선택", options=options, key="session_filter")
+        session_df = filter_by_session(sessions_df, selected_session=session)
 
-    st.sidebar.header("A컷/B컷 선별 기준")
-    a = st.sidebar.slider("A컷 기준 점수 (이상)", 0.0, 10.0, step=0.5, key="a_cutoff_filter")
-    b = st.sidebar.slider("B컷 기준 점수 (이상)", 0.0, 10.0, step=0.5, key="b_cutoff_filter")
-    if a <= b:
-        st.sidebar.warning("A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)을 적용합니다.")
-        a, b = DEFAULT_A_CUTOFF, DEFAULT_B_CUTOFF
-    st.sidebar.header("분석 필터")
-    min_score = st.sidebar.slider("최소 종합 점수", 0.0, 10.0, step=0.5, key="min_score_filter")
-    tags = get_available_tags(session_df)
-    if s.tag_filter not in tags:
-        s.tag_filter = ALL_TAGS
-    selected_tag = st.sidebar.pills("감성 태그 선택", options=tags, selection_mode="single", key="tag_filter") or ALL_TAGS
-    if selected_tag in TAG_GLOSSARY:
-        st.sidebar.caption(f"선택 태그 의미: {TAG_GLOSSARY[selected_tag]}")
+    with st.sidebar.expander("✂️ A컷/B컷 선별 기준", expanded=True):
+        a = st.slider("A컷 기준 점수 (이상)", 0.0, 10.0, step=0.5, key="a_cutoff_filter")
+        b = st.slider("B컷 기준 점수 (이상)", 0.0, 10.0, step=0.5, key="b_cutoff_filter")
+        if a <= b:
+            st.warning("A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)을 적용합니다.")
+            a, b = DEFAULT_A_CUTOFF, DEFAULT_B_CUTOFF
+
+    with st.sidebar.expander("🔎 분석 필터", expanded=True):
+        min_score = st.slider("최소 종합 점수", 0.0, 10.0, step=0.5, key="min_score_filter")
+        tags = get_available_tags(session_df)
+        if s.tag_filter not in tags:
+            s.tag_filter = ALL_TAGS
+        selected_tag = st.pills("감성 태그 선택", options=tags, selection_mode="single", key="tag_filter") or ALL_TAGS
+        if selected_tag in TAG_GLOSSARY:
+            st.caption(f"선택 태그 의미: {TAG_GLOSSARY[selected_tag]}")
 
     filtered = filter_analyses(session_df, min_score=min_score, selected_tag=selected_tag)
     graded = assign_cut_grades(filtered, a_cutoff=a, b_cutoff=b)
@@ -503,39 +1162,83 @@ def _render_dashboard_tab(criteria_summary: str = "") -> dict[str, Any] | None:
         s.report_signature = signature
         s.culling_report = None
         s.report_error = None
-    st.caption(f"{session} | A컷: {a:.1f}점 이상 · B컷: {b:.1f}~{a:.1f}점 미만 · C컷: {b:.1f}점 미만")
+    st.caption(
+        f"{session} | A컷: {a:.1f}점 이상 · B컷: {b:.1f}~{a:.1f}점 미만 · C컷(보류): {b:.1f}점 미만 "
+        "· 왼쪽 상단 `>>` 버튼으로 사이드바를 열어 기준·필터를 조절할 수 있습니다."
+    )
+    if summary["total_photos"] > 0 and summary["valid_date_count"] < summary["total_photos"]:
+        missing_dates = summary["total_photos"] - summary["valid_date_count"]
+        st.caption(
+            f"ℹ️ EXIF 촬영일이 없는 사진 {missing_dates}장은 '날짜 미상'으로 분류됩니다. "
+            "날짜별 묶음이 필요하면 CSV의 `captured_at` 열에 촬영일을 직접 입력해 주세요."
+        )
+
     avg = "-" if not summary["total_photos"] else f"{summary['avg_score']:.2f}점"
-    for col, (label, value) in zip(st.columns(6), [
-        ("필터링된 사진 수", f"{summary['total_photos']:,}장"), ("평균 종합 점수", avg),
-        ("A컷 수", f"{counts['A컷']:,}장"), ("B컷 수", f"{counts['B컷']:,}장"),
-        ("C컷(보류) 수", f"{counts['보류']:,}장"), ("촬영일 유효 건수", f"{summary['valid_date_count']:,}건"),
-    ]):
-        col.metric(label, value)
+    kpi_items = [
+        ("필터링된 사진 수", f"{summary['total_photos']:,}장"),
+        ("평균 종합 점수", avg),
+        ("촬영일 유효 건수", f"{summary['valid_date_count']:,}건"),
+        ("A컷 (대표샷)", f"{counts['A컷']:,}장"),
+        ("B컷 (무난함)", f"{counts['B컷']:,}장"),
+        ("C컷 (보류·정리 후보)", f"{counts['보류']:,}장"),
+    ]
+    for row_items in (kpi_items[:3], kpi_items[3:]):
+        for col, (label, value) in zip(st.columns(3), row_items):
+            col.markdown(
+                f'<div class="pg-kpi-card">'
+                f'  <div class="pg-kpi-label">{html.escape(label)}</div>'
+                f'  <div class="pg-kpi-value">{html.escape(value)}</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
     if graded.empty:
         st.warning("현재 필터 조건에 해당하는 사진이 없습니다. 필터 범위를 넓혀 주세요.")
         return None
 
-    best = get_best_shots(graded, top_n=3)
+    best = _filter_representative_shots(graded, top_n=3)
     candidates = get_c_cut_candidates(graded)
+    vision_thumbs: dict[str, str] = s.linked_vision_thumbnails if s.data_source == "vision" else {}
+    show_vision_thumbs = bool(vision_thumbs)
     left, right = st.columns(2)
     with left:
-        st.subheader("⭐ 추천 대표샷 TOP 3")
-        st.dataframe(best, hide_index=True)
-        st.download_button("대표샷 CSV 다운로드", best.to_csv(index=False).encode("utf-8-sig"),
-                           "best_shots.csv", "text/csv")
+        with st.container(border=True):
+            st.subheader("⭐ 추천 대표샷 TOP 3")
+            if best.empty:
+                st.info("현재 조건에서 A/B컷 기준을 통과한 대표샷이 없습니다.")
+            elif show_vision_thumbs:
+                _render_thumbnail_card_list(best, vision_thumbs, show_rank=True)
+            else:
+                st.dataframe(_format_table_for_display(best), hide_index=True, width="stretch")
+            st.download_button(
+                "대표샷 CSV 다운로드",
+                best.to_csv(index=False).encode("utf-8-sig"),
+                "best_shots.csv",
+                "text/csv",
+                disabled=best.empty,
+            )
     with right:
-        st.subheader("C컷 정리 후보")
-        st.write(f"정리 후보 {len(candidates)}장 (자동 삭제하지 않습니다.)")
-        st.dataframe(candidates, hide_index=True)
-        st.download_button("C컷 정리 후보 CSV 다운로드", candidates.to_csv(index=False).encode("utf-8-sig"),
-                           "c_cut_candidates.csv", "text/csv", disabled=candidates.empty)
+        with st.container(border=True):
+            st.subheader("C컷 정리 후보")
+            st.caption(f"정리 후보 {len(candidates)}장 (자동 삭제하지 않습니다.)")
+            if candidates.empty:
+                st.info("현재 조건에 해당하는 C컷(보류) 사진이 없습니다.")
+            elif show_vision_thumbs:
+                _render_thumbnail_card_list(candidates, vision_thumbs, show_rank=False)
+            else:
+                st.dataframe(_format_table_for_display(candidates), hide_index=True, width="stretch")
+            st.download_button(
+                "C컷 정리 후보 CSV 다운로드",
+                candidates.to_csv(index=False).encode("utf-8-sig"),
+                "c_cut_candidates.csv",
+                "text/csv",
+                disabled=candidates.empty,
+            )
 
     context = build_culling_summary(
         graded, summary, counts, session_label=session, culling_criteria=criteria_summary,
     )
-    with st.expander("LLM 전송 내용 확인 (PII 제외 집계 요약)"):
-        st.json(context)
-    run = st.button("✨ AI 대표샷·C컷 정리 리포트 생성")
+    run = st.button("✨ AI 대표샷·C컷 정리 리포트 생성", type="primary")
     retry = False
     if s.report_error:
         retry = st.button("다시 시도 (AI 리포트)")
@@ -557,55 +1260,127 @@ def _render_dashboard_tab(criteria_summary: str = "") -> dict[str, Any] | None:
 
     c1, c2 = st.columns(2)
     with c1:
-        st.subheader("월별 평균 점수 추이")
-        monthly = summary["monthly_df"]
-        if monthly.empty:
-            st.info("표시할 월별 추이 데이터가 없습니다.")
-        else:
-            st.line_chart(monthly, x="year_month", y="avg_score")
+        with st.container(border=True):
+            st.subheader("월별 평균 점수 추이")
+            monthly = summary["monthly_df"]
+            if monthly.empty:
+                st.info("표시할 월별 추이 데이터가 없습니다.")
+            else:
+                st.line_chart(monthly, x="year_month", y="avg_score", x_label="촬영 월", y_label="평균 점수")
     with c2:
-        st.subheader("상위 감성 태그 평균 점수 (최대 5개, 2회 이상)")
-        tag_data = summary["tags_df"]
-        if tag_data.empty:
-            st.info("2회 이상 등장한 태그가 없습니다.")
-        else:
-            st.bar_chart(tag_data, x="tag", y="avg_score")
+        with st.container(border=True):
+            st.subheader("상위 감성 태그 평균 점수 (최대 5개, 2회 이상)")
+            tag_data = summary["tags_df"]
+            if tag_data.empty:
+                st.info("2회 이상 등장한 태그가 없습니다.")
+            else:
+                st.bar_chart(tag_data, x="tag", y="avg_score", x_label="감성 태그", y_label="평균 점수")
+            st.caption("나의 강점 분석 — 최소 2회 이상 등장한 감성 태그의 평균 점수 TOP 5입니다.")
+
+    present_tags = _collect_present_tags(graded)
     with st.expander("감성 태그 의미 가이드"):
-        for tag, description in TAG_GLOSSARY.items():
-            st.markdown(f"**{tag}**: {description}")
+        tab_mine, tab_all = st.tabs(["내 사진에 등장한 태그", "전체 태그 사전"])
+        with tab_mine:
+            matched_glossary = [(t, TAG_GLOSSARY[t]) for t in present_tags if t in TAG_GLOSSARY]
+            if not matched_glossary:
+                st.caption("현재 사진에 기본 사전으로 설명할 감성 태그가 없습니다.")
+            else:
+                for tag, description in matched_glossary:
+                    st.markdown(f"**{tag}**: {description}")
+        with tab_all:
+            for tag, description in TAG_GLOSSARY.items():
+                st.markdown(f"**{tag}**: {description}")
+
     st.subheader("상세 분석 및 A/B/C컷 판정 목록")
-    st.dataframe(graded, hide_index=True)
+    detailed_view = _format_table_for_display(graded)
+    if show_vision_thumbs:
+        detailed_view = _attach_thumbnail_column(detailed_view, graded, vision_thumbs)
+        st.caption("썸네일을 더블클릭하면 크게 확대해서 볼 수 있습니다. (다운로드 CSV에는 이미지 데이터가 포함되지 않습니다.)")
+        st.dataframe(
+            detailed_view,
+            hide_index=True,
+            width="stretch",
+            row_height=56,
+            column_config={
+                "미리보기": st.column_config.ImageColumn(
+                    "미리보기",
+                    width="small",
+                    help="더블클릭하면 크게 확대됩니다.",
+                ),
+            },
+        )
+    else:
+        st.dataframe(detailed_view, hide_index=True, width="stretch")
+    with st.expander("🔍 LLM 전송 내용 확인 (개발·보안 점검용, PII 제외 집계 요약)", expanded=False):
+        st.json(context)
     return context
 
 
-def _render_chat_tab(context: dict[str, Any] | None) -> None:
+def _render_chat_tab(context: dict[str, Any] | None, signature: Any) -> None:
     s = st.session_state
-    # 필터/CSV 변경 시 이전 분석 맥락이나 실패한 질문을 재전송하지 않는다.
-    signature = s.report_signature if context is not None else None
+    # 파일·필터 변경 시 기존 대화를 말없이 지우지 않고 사용자에게 선택권을 준다 (#54).
     if signature != s.chat_context_signature:
-        _reset_chat_messages()
+        if len(s.messages) > 1:
+            s.chat_context_changed = True
+        else:
+            s.chat_context_changed = False
         s.chat_context_signature = signature
-    title, reset = st.columns([5, 1])
+
+    title, reset = st.columns([5, 1.3])
     title.subheader("AI Culling Q&A 어시스턴트")
-    reset.button("대화 초기화", on_click=_reset_chat_messages)
+    reset.button("대화 초기화", on_click=_reset_chat_messages, width="stretch")
+
     if context is None:
-        st.caption("CSV 없이 일반적인 사진 선별 질문에 답변합니다.")
+        st.markdown('<span class="pg-context-pill">현재 분석 맥락: 없음 (일반 사진 선별 Q&A)</span>', unsafe_allow_html=True)
     else:
-        st.caption(f"현재 분석 맥락: {context['session_label']} · {context['total_photos']}장")
-    st.caption("LIVE 모드에서는 질문과 대화 내역이 외부 AI 서비스에 전달됩니다. 개인정보는 입력하지 마세요.")
+        st.markdown(
+            f'<span class="pg-context-pill">현재 분석 맥락: {html.escape(str(context["session_label"]))} · {int(context["total_photos"])}장</span>',
+            unsafe_allow_html=True,
+        )
+    st.info(
+        "이 어시스턴트는 원본 이미지 파일이 아니라 **평가 요약 데이터** (점수·등급·감성 태그)를 참고해 답변합니다. "
+        "사진을 다시 첨부하지 말고 바로 질문해 주세요. (LIVE 모드에서는 질문·대화 내역이 외부 AI로 전송되므로 개인정보는 입력하지 마세요.)"
+    )
+
+    if s.chat_context_changed:
+        warn_col, btn_col = st.columns([4.5, 1.5])
+        warn_col.warning("분석 대상(파일·필터·선별 기준)이 변경되었습니다. 이전 대화는 유지 중이며, 필요 시 새 맥락으로 초기화할 수 있습니다.")
+        if btn_col.button("새 맥락으로 초기화", width="stretch"):
+            _reset_chat_messages()
+            st.rerun()
+
+    if len(s.messages) <= 1 and not s.chat_error:
+        st.caption("추천 질문:")
+        for col, starter in zip(st.columns(len(CHAT_STARTER_PROMPTS)), CHAT_STARTER_PROMPTS):
+            if col.button(starter, width="stretch"):
+                s.pending_chat_prompt = starter
+                st.rerun()
+
     for message in s.messages:
         with st.chat_message(message["role"]):
             st.write(message["content"])
+
     retry = False
     if s.chat_error:
         st.error(s.chat_error)
         retry = st.button("다시 시도 (챗봇)")
-    prompt = st.chat_input("사진 선별 기준이나 감성 태그에 대해 질문해 보세요", disabled=bool(s.chat_error), max_chars=2000)
-    if prompt and prompt.strip():
-        s.messages.append({"role": "user", "content": prompt.strip()})
+
+    typed_prompt = st.chat_input(
+        "사진 선별 기준이나 감성 태그에 대해 질문해 보세요",
+        disabled=bool(s.chat_error),
+        max_chars=2000,
+    )
+    active_prompt = s.pending_chat_prompt
+    if active_prompt:
+        s.pending_chat_prompt = None
+    elif typed_prompt and typed_prompt.strip():
+        active_prompt = typed_prompt.strip()
+
+    if active_prompt:
+        s.messages.append({"role": "user", "content": active_prompt})
         with st.chat_message("user"):
-            st.write(prompt.strip())
-    if (prompt and prompt.strip()) or retry:
+            st.write(active_prompt)
+    if active_prompt or retry:
         try:
             # 초기 UI 안내 메시지는 실제 API 대화에 포함하지 않는다.
             with st.spinner("AI 답변을 생성하고 있습니다..."):
@@ -619,25 +1394,52 @@ def _render_chat_tab(context: dict[str, Any] | None) -> None:
 
 
 def main() -> None:
-    st.set_page_config(page_title="사진 Culling AI 대시보드", layout="wide")
+    st.set_page_config(
+        page_title="사진 Culling AI 대시보드",
+        layout="wide",
+        initial_sidebar_state="collapsed",
+    )
+    _inject_custom_css()
     _init_session_state()
-    st.title("사진 Culling AI 대시보드")
-    st.caption("여행·출사 사진의 대표샷을 찾고 정리 후보를 확인하세요.")
+
     try:
-        mode_label = "🟡 MOCK 모드" if is_mock_mode() else f"🟢 LIVE API 모드 ({get_active_model()})"
+        if is_mock_mode():
+            mode_label = "🟡 MOCK 모드"
+            mode_cls = "pg-mode-pill pg-mode-mock"
+        else:
+            mode_label = f"🟢 LIVE API · {get_active_model()}"
+            mode_cls = "pg-mode-pill pg-mode-live"
     except (ValueError, RuntimeError):
         mode_label = "⚠️ API 모드 설정 오류"
-    st.info(mode_label)
+        mode_cls = "pg-mode-pill pg-mode-err"
+
+    st.markdown(
+        f'<div class="pg-hero">'
+        f'  <div>'
+        f'    <h1 class="pg-hero-title">사진 Culling AI 대시보드</h1>'
+        f'    <p class="pg-hero-sub">여행·출사 사진의 대표샷을 빠르게 고르고, 정리 후보와 AI 해설을 한 번에 확인하세요.</p>'
+        f'  </div>'
+        f'  <span class="{mode_cls}">{html.escape(mode_label)}</span>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
     selected_criteria, criteria_summary = _render_genre_criteria_panel()
     vision, dashboard, chat = st.tabs([
-        "📷 사진 바로 대표샷 뽑기", "📊 출사/여행 묶음 & AI 리포트", "💬 AI Culling Q&A",
+        "📷 사진 바로 대표샷 뽑기",
+        "📊 대시보드 & AI 리포트",
+        "💬 AI Culling Q&A",
     ])
     with vision:
         _render_vision_tab(selected_criteria)
     with dashboard:
         context = _render_dashboard_tab(criteria_summary)
     with chat:
-        _render_chat_tab(context)
+        chat_context = context
+        chat_signature = st.session_state.report_signature if context is not None else None
+        if chat_context is None:
+            chat_context, chat_signature = _build_vision_chat_context(criteria_summary)
+        _render_chat_tab(chat_context, chat_signature)
     _render_token_monitor(mode_label)
 
 
