@@ -1256,7 +1256,7 @@
       </section>
 
       <!-- ==================== 6. WHY THIS MODEL & COST (DARK) ==================== -->
-      <section class="slide dark" data-notes="[04:10–05:00 · 박상현]&#10;13주차 실측 8,693토큰 중 82%가 Vision에서 나왔습니다. 여러 장 평가하는 앱이라 무거운 모델은 비용·지연 부담이 큽니다.&#10;.env 기준 claude-haiku-5-5 단가($0.10/$0.50 per 1M tok)로 환산하면 1회 완주 약 2원, 1장 약 0.44원, 100장도 약 45원입니다.&#10;29종 계약(996 tok)을 system 블록에 두면 캐시 기준(512 tok)을 넘어 2회차부터 입력이 90% 절감됩니다.">
+      <section class="slide dark" data-notes="[04:10–05:00 · 박상현]&#10;13주차 실측 8,693토큰 중 82%가 Vision에서 나왔습니다. 여러 장 평가하는 앱이라 무거운 모델은 비용·지연 부담이 큽니다.&#10;.env 기준 claude-haiku-5-5 단가($0.10/$0.50 per 1M tok)로 환산하면 1회 완주 약 2원, 1장 약 0.44원, 100장도 약 45원입니다.&#10;29종 계약이 포함된 system 블록에 Prompt Caching(cache_control: ephemeral)과 캐시 토큰 추적(9cd4092)을 적용 완료해, 2회차부터 입력 단가를 최대 90% 절감합니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · Model &amp; Cost Economics</span>
           <span>권장 1분</span>
@@ -1295,7 +1295,7 @@
                 <div class="cost-mini"><b class="green">약 45원</b><span>출사 100장 평가<br />(선형 추정)</span></div>
               </div>
               <div class="cache-note">
-                <strong>최종 앱 적용 (Slide 7 실측):</strong> <span class="mono">1568px + effort=low</span> 적용 시 장당 <strong>약 1.1원(4.1s)</strong> · system Prompt Caching 적용 시 2회차부터 입력 90% 추가 절감
+                <strong>최종 앱 적용 완료 (<span class="mono">9cd4092</span>):</strong> <span class="mono">1568px + effort=low</span>(장당 약 1.1원·4.1s) + <strong>system Prompt Caching</strong> &amp; 비캐시/캐시 쓰기·읽기 토큰 모니터 적용 완료
               </div>
             </div>
           </div>
@@ -1580,7 +1580,7 @@
       </section>
 
       <!-- ==================== 10. VERIFICATION (LIGHT · BIG NUMBERS) ==================== -->
-      <section class="slide light" data-notes="[11:15–11:45 · 김도혁]&#10;검증·보안 요약입니다. Mock 모드 pytest 279건, UI AppTest 4건 전원 통과, .env/시크릿 Git 이력 0건입니다.&#10;타 팀 교차 테스트 이슈 15건+(C컷 대표샷 중복 #40, 챗봇 맥락 단절 #57 등)를 해결했고, 남은 보완 과제(#5 ID 익명화, #58 판단 근거, #13 중복 태그 집계)는 투명하게 구분해 정리했습니다.">
+      <section class="slide light" data-notes="[11:55–12:25 · 김도혁]&#10;검증·보안 요약입니다. Mock 모드 pytest 287건, UI AppTest 4건 전원 통과, .env/시크릿 Git 이력 0건입니다.&#10;타 팀 교차 테스트 이슈(C컷 대표샷 중복 #40, 챗봇 맥락 단절 #57, 판단 근거 #58, 중복 태그 집계 #13)와 Vision Prompt Caching(9cd4092)까지 반영했고, 남은 보완 과제(#5 ID 익명화, 구버전 사본 정리)는 투명하게 구분해 정리했습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">05</span> · Verification &amp; Security</span>
           <span>권장 0.5분</span>
@@ -1590,7 +1590,7 @@
         <div class="body">
           <div class="big-kpis">
             <div class="big-kpi">
-              <div class="num" style="color:var(--emerald-deep);">279</div>
+              <div class="num" style="color:var(--emerald-deep);">287</div>
               <b>pytest 전체 통과</b>
               <span>Mock 모드 비용 0원 · 경고 13건</span>
             </div>
@@ -1617,12 +1617,14 @@
               <div class="v-line"><b>✓</b>C컷 대표샷 중복 제거(#40) · 챗봇 맥락 fallback(#57)</div>
               <div class="v-line"><b>✓</b>EXIF GPS 제거 · 프롬프트 인젝션 격리 · XSS <span class="mono">escape</span></div>
               <div class="v-line"><b>✓</b>927px 좁은 뷰포트 겹침 해소(#42) · 한글 컬럼(#43)</div>
+              <div class="v-line"><b>✓</b>판단 근거(<span class="mono">reason</span>, #58) · 중복 태그 집계 수정(#13)</div>
+              <div class="v-line"><b>✓</b>Vision Prompt Caching · 캐시 토큰 추적(<span class="mono">9cd4092</span>)</div>
             </div>
             <div>
               <div class="col-label" style="color:var(--amber-deep);">정직하게 남긴 보완 과제</div>
               <div class="v-line warn"><b>!</b>보안 감사 #5 · <span class="mono">best_shots.id</span> 익명화 적용 예정</div>
-              <div class="v-line warn"><b>!</b>Vision 한 줄 판단 근거(<span class="mono">reason</span>) 확장(#58)</div>
-              <div class="v-line warn"><b>!</b>중복 태그 2회 집계 방지(#13) · 구버전 파일 정리</div>
+              <div class="v-line warn"><b>!</b>구버전 사본 <span class="mono">validate_vlm.py</span> 정리 &amp; 보안 재점검</div>
+              <div class="v-line warn"><b>!</b>배포 URL E2E 8건 · 캐시 토큰 실측 증적 마감</div>
             </div>
           </div>
         </div>
@@ -1631,7 +1633,7 @@
       </section>
 
       <!-- ==================== 11. LESSONS & ROADMAP (DARK) ==================== -->
-      <section class="slide dark" data-notes="[11:45–12:45 · 김도혁]&#10;인간-AI 협업 교훈 3가지: ① 프롬프트+코드 2중 가드 필수 ② Mock 통과≠실전 안전(실데이터 리허설에서 버그 발견) ③ 계약 분리와 Scope Lock 덕분에 큰 UI 개편도 안전했습니다.&#10;향후엔 Prompt Caching(90%↓), 전역 상태 리팩토링 + 비동기 Batch(1,000장, 50%↓), 유사 컷 클러스터링·개인화 가중치, 로컬 RAW/XMP로 확장할 계획입니다.">
+      <section class="slide dark" data-notes="[12:25–13:25 · 김도혁]&#10;인간-AI 협업 교훈 3가지: ① 프롬프트+코드 2중 가드 필수 ② Mock 통과≠실전 안전(실데이터 리허설에서 버그 발견) ③ 계약 분리와 Scope Lock 덕분에 큰 UI 개편도 안전했습니다.&#10;Vision Prompt Caching(9cd4092)까지 반영한 뒤, 다음 단계로는 Haiku→Sonnet 2단 라우팅, 전역 상태 리팩토링 + 비동기 Batch(1,000장, 50%↓), 유사 컷 클러스터링·개인화 가중치, 로컬 RAW/XMP로 확장할 계획입니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">05</span> · Lessons &amp; Roadmap</span>
           <span>권장 1분</span>
@@ -1657,13 +1659,13 @@
           <div class="horizon">
             <div class="h-item now">
               <div class="h-stage">NOW</div>
-              <b>웹 MVP (5장)</b>
-              <span>의도 기준 대표샷 · C컷 CSV · Q&amp;A</span>
+              <b>웹 MVP · Prompt Caching</b>
+              <span>의도 기준 대표샷 · C컷 CSV · Q&amp;A · <span class="mono">9cd4092</span></span>
             </div>
             <div class="h-item">
               <div class="h-stage">NEXT</div>
-              <b>Prompt Caching</b>
-              <span>29종 계약·루브릭 캐싱 → 입력 단가 90%↓</span>
+              <b>2단 모델 라우팅</b>
+              <span>Haiku 기본 + 경계컷 20% Sonnet 재평가</span>
             </div>
             <div class="h-item scale">
               <div class="h-stage">SCALE</div>
