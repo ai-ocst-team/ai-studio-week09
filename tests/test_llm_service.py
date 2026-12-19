@@ -634,3 +634,41 @@ def test_chat_system_prompt_enforces_guardrails_and_escapes_xml_delimiter(monkey
     assert "<dashboard_summary>" in sys_prompt
     assert sys_prompt.count("</dashboard_summary>") == 1
 
+
+def test_vision_uses_v7_prompt_and_low_effort_for_haiku_55(monkeypatch):
+    monkeypatch.setenv("USE_MOCK", "false")
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-key")
+
+    payload = {
+        "subject_summary": "해질녘 호숫가 피규어",
+        "score_reason": "보케 분리와 색 대비가 우수해 A컷으로 선정",
+        "composition_score": 8.6,
+        "lighting_score": 8.5,
+        "color_score": 8.7,
+        "technique_score": 8.4,
+        "final_score": 8.6,
+        "aesthetic_tags": {cat: [] for cat in llm_service._VISION_TAG_VOCABULARY},
+        "focus_status": "완벽 칼초점",
+    }
+    captured_calls: list[dict] = []
+
+    def fake_create(**kwargs):
+        captured_calls.append(kwargs)
+        return _make_response([_text_block(json.dumps(payload, ensure_ascii=False))])
+
+    fake_client = SimpleNamespace(messages=SimpleNamespace(create=fake_create))
+    with patch("anthropic.Anthropic", return_value=fake_client):
+        llm_service.analyze_photo_with_claude(b"\xff\xd8\xff", "prompt", model="claude-haiku-5-5")
+        llm_service.analyze_photo_with_claude(b"\xff\xd8\xff", "prompt", model="claude-sonnet-5-5")
+
+    haiku_call, sonnet_call = captured_calls
+    assert haiku_call["output_config"] == {"effort": "low"}
+    assert "output_config" not in sonnet_call
+    sys_prompt = haiku_call["system"]
+    assert "[감점 기준" in sys_prompt
+    assert "[사용자 촬영 의도(hint) 가중 규칙]" in sys_prompt
+    assert "90자 이내 엄수" in sys_prompt
+    assert "[추가 촬영 의도]" in sys_prompt
+    assert "덮어쓰지 못합니다" in sys_prompt
+
+
