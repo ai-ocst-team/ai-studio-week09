@@ -1,0 +1,150 @@
+{
+  "timestamp": "2026-12-20T13:02:55.492871",
+  "est_cost_usd": 0.01836,
+  "rows": [
+    {
+      "filename": "SG_06366.jpg",
+      "hint_mode": "none",
+      "final_score": 7.6,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 중앙 피규어 선명하고 색감 좋은 전시 기록샷이나 전경 피규어 잘림과 유리 반사로 구도 아쉬움"
+    },
+    {
+      "filename": "SG_06366.jpg",
+      "hint_mode": "clean_mode",
+      "final_score": 5.6,
+      "tier": "C",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[정리C] 유리 반사와 흰 벽, 장식장 잡배경이 강해 촬영 의도인 깔끔한 배경 기준에 못 미치며 중앙 피규어 선예도는 양호함"
+    },
+    {
+      "filename": "SG_06366.jpg",
+      "hint_mode": "exhibit_mode",
+      "final_score": 7.6,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 중앙 피규어와 주요 인물의 초점과 색감은 선명하나 좌우 전경 피규어가 프레임 가장자리에서 잘려 구도가 아쉬움"
+    },
+    {
+      "filename": "SG_00384.jpg",
+      "hint_mode": "none",
+      "final_score": 8.1,
+      "tier": "A",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[추천A] 케이크 단면과 딸기가 선명하고 피규어와의 배치가 자연스러우며, 흐린 배경 분리와 부드러운 색감이 양호한 A컷입니다."
+    },
+    {
+      "filename": "SG_00384.jpg",
+      "hint_mode": "clean_mode",
+      "final_score": 5.6,
+      "tier": "C",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[정리C] 흐린 뒷배경의 화분·욕조 등 잡요소가 많아 감성 대표샷 선별 기준에 못 미침, 케이크 선명도는 양호"
+    },
+    {
+      "filename": "SG_00384.jpg",
+      "hint_mode": "exhibit_mode",
+      "final_score": 8.1,
+      "tier": "A",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[추천A] 딸기 단면과 크림 질감이 선명하고 확산광 아래 색감이 살아 있으나 배경 식물이 다소 산만함"
+    },
+    {
+      "filename": "20260908_170242.jpg",
+      "hint_mode": "none",
+      "final_score": 6.9,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 얼굴과 눈의 초점이 선명하고 색감도 밝지만, 어지러운 선반 배경이 피사체 분리를 방해함"
+    },
+    {
+      "filename": "20260908_170242.jpg",
+      "hint_mode": "clean_mode",
+      "final_score": 5.6,
+      "tier": "C",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[정리C] 선반과 다른 피규어·아크릴 스탠드가 배경을 어지럽혀 깔끔한 감성 대표샷 기준에서 감점, 주 피사체 초점은 선명함"
+    },
+    {
+      "filename": "20260908_170242.jpg",
+      "hint_mode": "exhibit_mode",
+      "final_score": 7.6,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 얼굴과 눈이 선명하고 배경 감점 없는 서코 굿즈 기록샷이며, 전경 가림이 적어 준A급이다."
+    },
+    {
+      "filename": "20260928_073939.jpg",
+      "hint_mode": "none",
+      "final_score": 7.1,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 얼굴과 눈은 선명하고 색감도 좋지만, 의자·책상·아크릴 소품 배경이 어수선해 아쉬움이 남음"
+    },
+    {
+      "filename": "20260928_073939.jpg",
+      "hint_mode": "clean_mode",
+      "final_score": 5.6,
+      "tier": "C",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[정리C] 인형 얼굴과 옷은 선명하지만 의자·아크릴 스탠드·나무 박스 등 잡배경이 많아 감성 대표샷 선별 기준에 맞지 않음"
+    },
+    {
+      "filename": "20260928_073939.jpg",
+      "hint_mode": "exhibit_mode",
+      "final_score": 7.3,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 얼굴과 눈이 선명한 서코 굿즈 기록샷으로, 장식장 배경은 감점 없이 정면 구도가 안정적이나 조명이 평탄함"
+    },
+    {
+      "filename": "20261112_182700.jpg",
+      "hint_mode": "none",
+      "final_score": 6.4,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 얼굴과 머리카락 선예도가 좋고 파스텔 색감이 살아 있지만, 뒤의 커튼·모니터·박스 등 잡배경이 많아 기록 사진에 가깝습니다."
+    },
+    {
+      "filename": "20261112_182700.jpg",
+      "hint_mode": "clean_mode",
+      "final_score": 5.4,
+      "tier": "C",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[정리C] 피규어 얼굴과 머리카락 초점은 선명하나 커튼·모니터·박스 등 잡배경이 많아 깔끔한 감성샷 의도와 맞지 않음"
+    },
+    {
+      "filename": "20261112_182700.jpg",
+      "hint_mode": "exhibit_mode",
+      "final_score": 7.7,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 얼굴과 손 디테일은 선명하고 파스텔 색감이 정돈됐으나, 하단 박스 문구와 어두운 배경이 구도상 아쉬움으로 남음"
+    },
+    {
+      "filename": "20261113_182246.jpg",
+      "hint_mode": "none",
+      "final_score": 7.0,
+      "tier": "B",
+      "focus_status": "미세 뒤핀",
+      "score_reason": "[보완B] 좌측 피규어는 선명하나 우측 피규어 디테일이 살짝 무르고 우측 끝이 잘려 아쉬움"
+    },
+    {
+      "filename": "20261113_182246.jpg",
+      "hint_mode": "clean_mode",
+      "final_score": 5.6,
+      "tier": "C",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[정리C] 흰 벽과 아크릴 받침, 좌측 검은 물체 등 잡배경이 많아 감성 대표샷 기준에 미치지 못함. 피사체 선명도는 양호함."
+    },
+    {
+      "filename": "20261113_182246.jpg",
+      "hint_mode": "exhibit_mode",
+      "final_score": 7.4,
+      "tier": "B",
+      "focus_status": "완벽 칼초점",
+      "score_reason": "[보완B] 두 피규어 모두 선명하고 반사 없이 굿즈 기록 목적에 충실하나, 우측 피규어 팔이 프레임 끝에 잘려 구도 여유가 아쉬움"
+    }
+  ]
+}

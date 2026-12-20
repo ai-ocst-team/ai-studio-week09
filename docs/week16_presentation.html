@@ -554,14 +554,14 @@
     }
     .bench-badge.live { background: rgba(16, 185, 129, 0.14); color: var(--emerald-deep); }
 
-    /* ===== SLIDE 8: HAIKU vs SONNET HYBRID STRATEGY (DARK) ===== */
+    /* ===== SLIDE 8: HAIKU vs SONNET HYBRID STRATEGY (LIGHT — matches Slide 7) ===== */
     .vs-legend {
       display: inline-flex;
       align-items: center;
       gap: 16px;
       font-size: 12.5px;
       font-weight: 700;
-      color: var(--dark-muted);
+      color: var(--light-muted);
       white-space: nowrap;
       flex: none;
     }
@@ -576,49 +576,47 @@
     .vs-grid {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 20px;
+      gap: 24px;
       flex: 1;
       min-height: 0;
     }
     .vs-card {
-      background: var(--dark-surface);
-      border: 1px solid var(--dark-line);
+      background: var(--light-surface);
+      border: 1px solid var(--light-line);
       border-radius: 16px;
-      padding: 14px 20px 10px;
+      padding: 18px 22px 12px;
       display: flex;
       flex-direction: column;
       min-height: 0;
       overflow: hidden;
     }
-    .vs-card.haiku { border-top: 3px solid var(--emerald); }
-    .vs-card.sonnet { border-top: 3px solid var(--sky); }
     .vs-head {
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin-bottom: 2px;
+      margin-bottom: 3px;
       flex: none;
     }
     .vs-head h3 {
-      font-size: 16.5px;
-      font-weight: 900;
+      font-size: 15.5px;
+      font-weight: 800;
       letter-spacing: -0.01em;
-      color: var(--dark-ink);
+      color: var(--light-ink);
     }
     .vs-role {
-      font-size: 11px;
+      font-size: 11.5px;
       font-weight: 800;
-      padding: 3px 10px;
+      padding: 3px 11px;
       border-radius: 999px;
       white-space: nowrap;
     }
-    .vs-card.haiku .vs-role { background: rgba(16, 185, 129, 0.16); color: var(--emerald); }
-    .vs-card.sonnet .vs-role { background: rgba(56, 189, 248, 0.16); color: var(--sky); }
+    .vs-card.haiku .vs-role { background: rgba(124, 58, 237, 0.11); color: #6d28d9; }
+    .vs-card.sonnet .vs-role { background: rgba(180, 83, 9, 0.11); color: var(--amber-deep); }
     .vs-sub {
-      font-size: 12px;
-      color: var(--dark-muted);
-      margin-bottom: 4px;
+      font-size: 12.5px;
+      color: var(--light-dim);
+      margin-bottom: 6px;
       flex: none;
     }
     .vs-svg {
@@ -629,26 +627,26 @@
     .vs-foot-note {
       margin-top: 6px;
       font-size: 12px;
-      color: var(--dark-muted);
-      border-top: 1px solid rgba(255, 255, 255, 0.06);
-      padding-top: 7px;
+      color: var(--light-muted);
+      border-top: 1px solid var(--light-line);
+      padding-top: 8px;
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex: none;
     }
-    .vs-foot-note strong.em { color: var(--emerald); }
-    .vs-foot-note strong.sk { color: var(--sky); }
+    .vs-foot-note strong.hk { color: #6d28d9; }
+    .vs-foot-note strong.sn { color: var(--amber-deep); }
     .route-box {
-      margin-top: 14px;
+      margin-top: 16px;
       flex: none;
-      background: rgba(245, 158, 11, 0.07);
-      border: 1px solid rgba(245, 158, 11, 0.28);
+      background: var(--light-surface);
+      border: 1px solid var(--light-line);
       border-radius: 16px;
-      padding: 14px 22px;
+      padding: 15px 22px;
       display: grid;
       grid-template-columns: 1.35fr 1fr;
-      gap: 26px;
+      gap: 28px;
       align-items: center;
     }
     .route-title {
@@ -656,7 +654,7 @@
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
-      color: var(--amber);
+      color: var(--light-muted);
       margin-bottom: 10px;
     }
     .route-flow {
@@ -666,27 +664,27 @@
     }
     .route-step {
       flex: 1;
-      background: var(--dark-surface);
-      border: 1px solid var(--dark-line);
+      background: var(--light-bg);
+      border: 1px solid var(--light-line);
       border-radius: 10px;
-      padding: 12px 12px;
+      padding: 11px 12px;
       text-align: center;
       min-width: 0;
     }
     .route-step b {
       display: block;
-      font-size: 14px;
-      font-weight: 900;
-      color: var(--dark-ink);
+      font-size: 13.5px;
+      font-weight: 800;
+      color: var(--light-ink);
       margin-bottom: 3px;
       white-space: nowrap;
     }
     .route-step span {
       font-size: 11.5px;
-      color: var(--dark-muted);
+      color: var(--light-muted);
       white-space: nowrap;
     }
-    .route-arrow { color: var(--amber); font-weight: 900; font-size: 18px; flex: none; }
+    .route-arrow { color: var(--light-dim); font-weight: 900; font-size: 16px; flex: none; }
     .cost-bars {
       display: flex;
       flex-direction: column;
@@ -699,10 +697,10 @@
       gap: 10px;
       font-size: 12px;
     }
-    .cb-label { color: var(--dark-muted); font-weight: 700; white-space: nowrap; }
-    .cb-track { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+    .cb-label { color: var(--light-muted); font-weight: 700; white-space: nowrap; }
+    .cb-track { height: 9px; border-radius: 999px; background: rgba(15, 23, 42, 0.07); overflow: hidden; }
     .cb-fill { height: 100%; border-radius: 999px; }
-    .cb-val { text-align: right; font-weight: 800; color: var(--dark-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .cb-val { text-align: right; font-weight: 800; color: var(--light-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
     /* ===== SLIDE 9: AI CONTROL STORY (Giant Code Spotlight) ===== */
     .story-switch { display: flex; gap: 6px; }
@@ -1086,7 +1084,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>2 / 13</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>2 / 14</span></div>
       </section>
 
       <!-- ==================== 3. MOSCOW (LIGHT) ==================== -->
@@ -1129,7 +1127,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>Could: 다중 CSV · 유사 컷 · 개인화 · Batch</span><span>3 / 13</span></div>
+        <div class="foot"><span>Could: 다중 CSV · 유사 컷 · 개인화 · Batch</span><span>3 / 14</span></div>
       </section>
 
       <!-- ==================== 4. ARCHITECTURE (DARK) ==================== -->
@@ -1190,7 +1188,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>4 / 13</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>4 / 14</span></div>
       </section>
 
       <!-- ==================== 5. DESIGN EVOLUTION (LIGHT) ==================== -->
@@ -1252,7 +1250,7 @@
           </table>
         </div>
 
-        <div class="foot"><span>비교: 설계문서_V1 · final_design_spec.md</span><span>5 / 13</span></div>
+        <div class="foot"><span>비교: 설계문서_V1 · final_design_spec.md</span><span>5 / 14</span></div>
       </section>
 
       <!-- ==================== 6. WHY THIS MODEL & COST (DARK) ==================== -->
@@ -1301,7 +1299,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>단가: claude-haiku-5-5 (1,400원/$) · 실측: 13주차 8,693 tok</span><span>6 / 13</span></div>
+        <div class="foot"><span>단가: claude-haiku-5-5 (1,400원/$) · 실측: 13주차 8,693 tok</span><span>6 / 14</span></div>
       </section>
 
       <!-- ==================== 7. PROMPT SWEET-SPOT (LIGHT · LIVE BENCHMARK RESULTS) ==================== -->
@@ -1366,21 +1364,21 @@
           <span class="bench-badge live" id="benchBadge">✓ 실측 완료 (379회 · $1.40)</span>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI (scripts/benchmark_results/ · 반복 변동성 ±0.10점)</span><span>7 / 13</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI (scripts/benchmark_results/ · 반복 변동성 ±0.10점)</span><span>7 / 14</span></div>
       </section>
 
-      <!-- ==================== 8. HAIKU vs SONNET HYBRID STRATEGY (DARK) ==================== -->
-      <section class="slide dark" data-notes="[05:55–06:35 · 박상현]&#10;벤치마크 결과 두 모델의 강점이 뚜렷하게 갈렸습니다.&#10;• Haiku 5.5(기본 적용): 피규어 19장(배경·유리반사·역광 플레어)에서 Δ+2.30, A>C 100%, 장당 약 1.1원으로 압도적 가성비. 단, 인물 모션 블러(흔들림.png)는 3회 반복 시 6.3~7.2(B, 판별 불가)로 감점이 약했습니다.&#10;• Sonnet 5.5(확장 후보): 인물 모션 블러를 4.6~5.0(C, 초점 이탈)로 정확히 적발했지만, 역광 플레어를 감성으로 과평가했고 전체 적용 시 14배 비용(장당 약 15.3원)이 듭니다.&#10;• 따라서 실서비스에서는 ① 전체 1차 평가(Haiku) → ② 판별 불가·경계 점수·인물 정밀 모드 20%만 → ③ 2차 재평가(Sonnet)하는 하이브리드 전략이 이상적입니다. 출사 100장 기준 Sonnet 단독(~1,533원) 대비 73% 절감(~415원)하면서 양쪽 장점을 모두 챙길 수 있습니다.&#10;→ 하정윤 님이 실제 AI 오류·통제 사례를 말씀드리겠습니다.">
+      <!-- ==================== 8. HAIKU vs SONNET HYBRID STRATEGY (LIGHT — matches Slide 7) ==================== -->
+      <section class="slide light" data-notes="[05:55–06:35 · 박상현]&#10;벤치마크 결과 두 모델의 강점이 뚜렷하게 갈렸습니다.&#10;• Haiku 5.5(기본 적용): 피규어 19장(배경·유리반사·역광 플레어)에서 Δ+2.30, A>C 100%, 장당 약 1.1원으로 압도적 가성비. 단, 인물 모션 블러(흔들림.png)는 3회 반복 시 6.3~7.2(B, 판별 불가)로 감점이 약했습니다.&#10;• Sonnet 5.5(확장 후보): 인물 모션 블러를 4.6~5.0(C, 초점 이탈)로 정확히 적발했지만, 역광 플레어를 감성으로 과평가했고 전체 적용 시 14배 비용(장당 약 15.3원)이 듭니다.&#10;• 따라서 실서비스에서는 ① 전체 1차 평가(Haiku) → ② 판별 불가·경계 점수·인물 정밀 모드 20%만 → ③ 2차 재평가(Sonnet)하는 하이브리드 전략이 이상적입니다. 출사 100장 기준 Sonnet 단독(~1,533원) 대비 73% 절감(~415원)하면서 양쪽 장점을 모두 챙길 수 있습니다.&#10;→ 하정윤 님이 실제 AI 오류·통제 사례를 말씀드리겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · Model Routing Strategy</span>
           <span>권장 40초</span>
         </div>
-        <h1 class="headline" style="margin-bottom:6px; font-size:42px;"><em>Haiku</em> vs <em>Sonnet</em> — 하이브리드로 쓰는 법</h1>
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px;">
-          <p class="lead" style="font-size:15.5px; margin:0; white-space:nowrap;">같은 데이터셋에서 <strong>1:1 비교</strong> (<span class="mono">V7 · 1568px</span> 실측 기준)</p>
+        <h1 class="headline" style="margin-bottom:6px; font-size:42px;"><em style="color:#6d28d9;">Haiku</em> vs <em style="color:#b45309;">Sonnet</em> — 하이브리드로 쓰는 법</h1>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px;">
+          <p class="lead" style="font-size:16px; margin:0; white-space:nowrap;">같은 데이터셋에서 <strong>1:1 비교</strong> (<span class="mono">V7 · 1568px</span> 실측 기준)</p>
           <div class="vs-legend">
-            <span><i style="background:var(--emerald);"></i>Haiku 5.5 <span style="font-weight:500;">(low · ~1.1원/장)</span></span>
-            <span><i style="background:var(--sky);"></i>Sonnet 5.5 <span style="font-weight:500;">(adaptive · ~15.3원/장)</span></span>
+            <span><i style="background:#7c3aed;"></i>Haiku 5.5 <span style="font-weight:500;">(V7★ · low · ~1.1원/장)</span></span>
+            <span><i style="background:#b45309;"></i>Sonnet 5.5 <span style="font-weight:500;">(S-V7 · adaptive · ~15.3원/장)</span></span>
           </div>
         </div>
 
@@ -1393,31 +1391,31 @@
             <div class="vs-sub">동일 19장 기준 — A−C 격차 · A&gt;C 순위 · C컷 재현율</div>
             <svg class="vs-svg" viewBox="0 0 500 210" aria-label="피규어 19장 Haiku vs Sonnet 비교">
               <!-- grid -->
-              <line x1="20" y1="168" x2="480" y2="168" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
-              <line x1="20" y1="106" x2="480" y2="106" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
-              <line x1="20" y1="44" x2="480" y2="44" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+              <line x1="20" y1="168" x2="480" y2="168" stroke="#cbd5e1" stroke-width="1.4" />
+              <line x1="20" y1="106" x2="480" y2="106" stroke="#e2e8f0" stroke-dasharray="4 4" />
+              <line x1="20" y1="44" x2="480" y2="44" stroke="#e2e8f0" stroke-dasharray="4 4" />
               <!-- Group 1: A-C gap (scale max 4.0 => 124px) -->
-              <rect x="64" y="97" width="38" height="71" rx="6" fill="#10b981" />
-              <text x="83" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">+2.30</text>
-              <rect x="108" y="106" width="38" height="62" rx="6" fill="#38bdf8" />
-              <text x="127" y="97" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">+1.99</text>
-              <text x="105" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">A−C 격차</text>
+              <rect x="64" y="97" width="38" height="71" rx="5" fill="#7c3aed" />
+              <text x="83" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">+2.30</text>
+              <rect x="108" y="106" width="38" height="62" rx="5" fill="#b45309" />
+              <text x="127" y="97" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">+1.99</text>
+              <text x="105" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">A−C 격차</text>
               <!-- Group 2: A>C pair accuracy (max 100% => 124px) -->
-              <rect x="210" y="44" width="38" height="124" rx="6" fill="#10b981" />
-              <text x="229" y="35" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">100%</text>
-              <rect x="254" y="49" width="38" height="119" rx="6" fill="#38bdf8" />
-              <text x="273" y="40" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">96%</text>
-              <text x="251" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">A&gt;C 순위</text>
+              <rect x="210" y="44" width="38" height="124" rx="5" fill="#7c3aed" />
+              <text x="229" y="35" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">100%</text>
+              <rect x="254" y="49" width="38" height="119" rx="5" fill="#b45309" />
+              <text x="273" y="40" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">96%</text>
+              <text x="251" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">A&gt;C 순위</text>
               <!-- Group 3: C recall (max 100% => 124px) -->
-              <rect x="356" y="97" width="38" height="71" rx="6" fill="#10b981" />
-              <text x="375" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">57%</text>
-              <rect x="400" y="97" width="38" height="71" rx="6" fill="#38bdf8" />
-              <text x="419" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">57%</text>
-              <text x="397" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">C컷 재현</text>
+              <rect x="356" y="97" width="38" height="71" rx="5" fill="#7c3aed" />
+              <text x="375" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">57%</text>
+              <rect x="400" y="97" width="38" height="71" rx="5" fill="#b45309" />
+              <text x="419" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">57%</text>
+              <text x="397" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">C컷 재현</text>
             </svg>
             <div class="vs-foot-note">
               <span>역광 플레어 <span class="mono">20260922</span>: Haiku 5.4(C) · Sonnet 8.3(A)</span>
-              <strong class="em">비용 1/14</strong>
+              <strong class="hk">비용 1/14</strong>
             </div>
           </div>
 
@@ -1429,31 +1427,31 @@
             <div class="vs-sub">동일 5장 기준 — A−C 격차 · C컷 재현율 · 흔들림 점수</div>
             <svg class="vs-svg" viewBox="0 0 500 210" aria-label="인물 5장 Haiku vs Sonnet 비교">
               <!-- grid -->
-              <line x1="20" y1="168" x2="480" y2="168" stroke="rgba(255,255,255,0.14)" stroke-width="1.2" />
-              <line x1="20" y1="106" x2="480" y2="106" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
-              <line x1="20" y1="44" x2="480" y2="44" stroke="rgba(255,255,255,0.06)" stroke-dasharray="4 4" />
+              <line x1="20" y1="168" x2="480" y2="168" stroke="#cbd5e1" stroke-width="1.4" />
+              <line x1="20" y1="106" x2="480" y2="106" stroke="#e2e8f0" stroke-dasharray="4 4" />
+              <line x1="20" y1="44" x2="480" y2="44" stroke="#e2e8f0" stroke-dasharray="4 4" />
               <!-- Group 1: A-C gap (max 4.0 => 124px) -->
-              <rect x="64" y="120" width="38" height="48" rx="6" fill="#10b981" />
-              <text x="83" y="111" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">+1.55</text>
-              <rect x="108" y="66" width="38" height="102" rx="6" fill="#38bdf8" />
-              <text x="127" y="57" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">+3.30</text>
-              <text x="105" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">A−C 격차</text>
+              <rect x="64" y="120" width="38" height="48" rx="5" fill="#7c3aed" />
+              <text x="83" y="111" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">+1.55</text>
+              <rect x="108" y="66" width="38" height="102" rx="5" fill="#b45309" />
+              <text x="127" y="57" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">+3.30</text>
+              <text x="105" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">A−C 격차</text>
               <!-- Group 2: C recall (max 100% => 124px) -->
-              <rect x="210" y="164" width="38" height="4" rx="2" fill="#10b981" />
-              <text x="229" y="155" text-anchor="middle" font-size="13.5" font-weight="800" fill="#10b981">0%</text>
-              <rect x="254" y="44" width="38" height="124" rx="6" fill="#38bdf8" />
-              <text x="273" y="35" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">100%</text>
-              <text x="251" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">C컷 재현</text>
+              <rect x="210" y="164" width="38" height="4" rx="2" fill="#7c3aed" />
+              <text x="229" y="155" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">0%</text>
+              <rect x="254" y="44" width="38" height="124" rx="5" fill="#b45309" />
+              <text x="273" y="35" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">100%</text>
+              <text x="251" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">C컷 재현</text>
               <!-- Group 3: 흔들림.png score (max 10 => 124px, lower is better!) -->
-              <rect x="356" y="82" width="38" height="86" rx="6" fill="#10b981" opacity="0.85" />
-              <text x="375" y="73" text-anchor="middle" font-size="13.5" font-weight="800" fill="#f59e0b">6.9(B)</text>
-              <rect x="400" y="106" width="38" height="62" rx="6" fill="#38bdf8" />
-              <text x="419" y="97" text-anchor="middle" font-size="13.5" font-weight="800" fill="#38bdf8">5.0(C)</text>
-              <text x="397" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#cbd5e1">흔들림 점수 ↓</text>
+              <rect x="356" y="82" width="38" height="86" rx="5" fill="#7c3aed" opacity="0.82" />
+              <text x="375" y="73" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">6.9(B)</text>
+              <rect x="400" y="106" width="38" height="62" rx="5" fill="#b45309" />
+              <text x="419" y="97" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">5.0(C)</text>
+              <text x="397" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">흔들림 점수 ↓</text>
             </svg>
             <div class="vs-foot-note">
               <span>기본 비추론 Sonnet은 <span class="mono">Δ+3.85 · 4.6(C)</span></span>
-              <strong class="sk">블러 적발 우세</strong>
+              <strong class="sn">블러 적발 우세</strong>
             </div>
           </div>
         </div>
@@ -1482,24 +1480,147 @@
             <div class="route-title" style="margin-bottom:4px;">출사 100장 추정 비용 (1,400원/$)</div>
             <div class="cb-row">
               <span class="cb-label">Haiku 단독</span>
-              <div class="cb-track"><div class="cb-fill" style="width:7%; background:var(--emerald);"></div></div>
-              <span class="cb-val" style="color:var(--emerald);">~108원</span>
+              <div class="cb-track"><div class="cb-fill" style="width:7%; background:#7c3aed;"></div></div>
+              <span class="cb-val" style="color:#6d28d9;">~108원</span>
             </div>
             <div class="cb-row">
               <span class="cb-label">하이브리드 20%</span>
-              <div class="cb-track"><div class="cb-fill" style="width:27%; background:var(--amber);"></div></div>
-              <span class="cb-val" style="color:var(--amber);">~415원</span>
+              <div class="cb-track"><div class="cb-fill" style="width:27%; background:var(--emerald-deep);"></div></div>
+              <span class="cb-val" style="color:var(--emerald-deep);">~415원</span>
             </div>
             <div class="cb-row">
               <span class="cb-label">Sonnet 단독</span>
-              <div class="cb-track"><div class="cb-fill" style="width:100%; background:var(--sky);"></div></div>
-              <span class="cb-val">~1,533원</span>
+              <div class="cb-track"><div class="cb-fill" style="width:100%; background:#b45309;"></div></div>
+              <span class="cb-val" style="color:#b45309;">~1,533원</span>
             </div>
-            <div style="font-size:11px; color:var(--dark-muted); text-align:right;">Sonnet 단독 대비 <strong style="color:var(--amber);">73% 절감</strong> · 양쪽 강점 결합</div>
+            <div style="font-size:11px; color:var(--light-muted); text-align:right;">Sonnet 단독 대비 <strong style="color:var(--emerald-deep);">73% 절감</strong> · 양쪽 강점 결합</div>
           </div>
         </div>
 
-        <div class="foot"><span>실측: docs/vision_benchmark_report.md (피규어 19장 + 인물 5장 · 총 379회)</span><span>8 / 13</span></div>
+        <div class="foot"><span>실측: docs/vision_benchmark_report.md (피규어 19장 + 인물 5장 · 총 379회)</span><span>8 / 14</span></div>
+      </section>
+
+      <!-- ==================== 9. V7 → V8.4 UNIVERSAL (LIGHT — matches Slide 7 & 8) ==================== -->
+      <section class="slide light" data-notes="[06:35–07:20 · 박상현]&#10;교수님 피드백을 반영해 인물 20장(테스트_인물_20: A5/B7/C8, AI 생성 11 + 코드 합성 9)과 피규어 19장을 합쳐 V7.1~V8.5까지 506회 추가 실측(누적 885회, 총 $1.83)을 진행했습니다.&#10;• 문제 1(누락 결함): V7 감점 기준에 흔들림·모션 블러·눈 감음·얼굴 가림이 빠져 인물 C컷 재현율이 37.5%(3/8)에 머물렀습니다.&#10;• 문제 2(전시/장식장 오탐): '유리·선반·간판' 키워드 때문에 서코 전시·장식장 사진까지 C컷으로 빠졌습니다.&#10;• 해결(V8.4 Universal, 앱 반영 완료): ① 대괄호 분류 태그([결함C]/[정리C]/[보완B]/[추천A]) 선출력 → 점수 구간 고정(태그 제거 시 Δ+2.76→+1.55 급락), ② 전역 C컷은 '진짜 촬영 실패'만 남기고 전시·장식장·카페는 B컷 이상 보호, ③ 세부 3단 앵커로 8.6 중앙값 쏠림 해소(고유 점수 10/20→16/20).&#10;• hint 모드 전환 검증(6/6, 100%): 기본 모드(6.4~8.1 보호) ↔ 감성·깔끔 모드(6장 전부 5.4~5.6 C컷) ↔ 서코·전시 모드(7.3~8.1).&#10;• 한계: 기본 모드 B컷 평균이 약 +0.5점 후해졌고, 미세 광학 뒤핀(C_얼굴뒤핀)은 Haiku 5.5 시지각 한계로 전 버전 공통 미탐. llm_service.py에 V8.4 Universal을 반영했습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">03</span> · V7 → V8.4 Universal (2nd Benchmark)</span>
+          <span>신규 506회 · 누적 885회 ($1.83)</span>
+        </div>
+        <h1 class="headline" style="margin-bottom:6px; font-size:40px;"><em>V7 → V8.4 Universal</em> — 인물 · 전시 범용 선별</h1>
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px;">
+          <p class="lead" style="font-size:15.5px; margin:0;"><strong>인물 20장</strong> + <strong>피규어 19장</strong> · <span class="mono">Haiku 5.5 · 1568px · effort=low</span> (<strong>앱 반영: <span class="mono">V8.4 Universal</span></strong>)</p>
+          <div class="vs-legend">
+            <span><i style="background:#94a3b8;"></i>V7 현재</span>
+            <span><i style="background:#7c3aed;"></i>V8.3 균형</span>
+            <span><i style="background:#059669;"></i>V8.4 Universal</span>
+          </div>
+        </div>
+
+        <div class="vs-grid">
+          <div class="vs-card">
+            <div class="vs-head">
+              <h3>① 인물 20장 변별력 &amp; 결함 포착</h3>
+              <span class="vs-role" style="background:rgba(16,185,129,0.14); color:var(--emerald-deep);">스키마 100%</span>
+            </div>
+            <div class="vs-sub">A−C 격차 · B&gt;C 순위 · C컷 재현율 (눈감음 · 가림 · 블러)</div>
+            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="인물 20장 V7 vs V8.3 vs V8.4 비교">
+              <line x1="20" y1="168" x2="480" y2="168" stroke="#cbd5e1" stroke-width="1.4" />
+              <line x1="20" y1="106" x2="480" y2="106" stroke="#e2e8f0" stroke-dasharray="4 4" />
+              <line x1="20" y1="44" x2="480" y2="44" stroke="#e2e8f0" stroke-dasharray="4 4" />
+              <!-- Group 1: A-C gap (max 4.0 => 124px) -->
+              <rect x="44" y="115" width="32" height="53" rx="4" fill="#94a3b8" />
+              <text x="60" y="106" text-anchor="middle" font-size="11.5" font-weight="800" fill="#64748b">+1.70</text>
+              <rect x="81" y="71" width="32" height="97" rx="4" fill="#7c3aed" />
+              <text x="97" y="62" text-anchor="middle" font-size="11.5" font-weight="800" fill="#6d28d9">+3.14</text>
+              <rect x="118" y="82" width="32" height="86" rx="4" fill="#059669" />
+              <text x="134" y="73" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">+2.76</text>
+              <text x="97" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">A−C 격차</text>
+              <!-- Group 2: B>C pair accuracy (max 100% => 124px) -->
+              <rect x="197" y="64" width="32" height="104" rx="4" fill="#94a3b8" />
+              <text x="213" y="55" text-anchor="middle" font-size="11.5" font-weight="800" fill="#64748b">84%</text>
+              <rect x="234" y="51" width="32" height="117" rx="4" fill="#7c3aed" />
+              <text x="250" y="42" text-anchor="middle" font-size="11.5" font-weight="800" fill="#6d28d9">94%</text>
+              <rect x="271" y="46" width="32" height="122" rx="4" fill="#059669" />
+              <text x="287" y="37" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">98%</text>
+              <text x="250" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">B&gt;C 순위</text>
+              <!-- Group 3: C recall (max 100% => 124px) -->
+              <rect x="350" y="122" width="32" height="46" rx="4" fill="#94a3b8" />
+              <text x="366" y="113" text-anchor="middle" font-size="11.5" font-weight="800" fill="#64748b">38%</text>
+              <rect x="387" y="75" width="32" height="93" rx="4" fill="#7c3aed" />
+              <text x="403" y="66" text-anchor="middle" font-size="11.5" font-weight="800" fill="#6d28d9">75%</text>
+              <rect x="424" y="90" width="32" height="78" rx="4" fill="#059669" />
+              <text x="440" y="81" text-anchor="middle" font-size="11.5" font-weight="800" fill="#047857">63%</text>
+              <text x="403" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">C컷 재현</text>
+            </svg>
+            <div class="vs-foot-note">
+              <span>고유 점수 <strong>10/20 → 16/20</strong> (8.6 도배 해소)</span>
+              <strong style="color:var(--emerald-deep);">A&gt;C 100% 유지</strong>
+            </div>
+          </div>
+
+          <div class="vs-card">
+            <div class="vs-head">
+              <h3>② 서코 · 전시 보호 &amp; <span class="mono">hint</span> 전환</h3>
+              <span class="vs-role" style="background:rgba(124,58,237,0.11); color:#6d28d9;">6/6 전환 성공</span>
+            </div>
+            <div class="vs-sub">V8.4 기본 모드(전시 보호) vs 감성·깔끔 vs 서코·전시 <span class="mono">hint</span></div>
+            <div style="display:flex; flex-direction:column; gap:7px; flex:1; justify-content:center; padding:6px 2px; font-size:12px;">
+              <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px; padding-bottom:4px; border-bottom:1px solid var(--light-line); font-weight:800; color:var(--light-muted); text-align:center;">
+                <span style="text-align:left;">피규어 · 전시 사진</span>
+                <span>기본 범용</span>
+                <span style="color:#b91c1c;">감성·깔끔</span>
+                <span style="color:var(--emerald-deep);">서코·전시</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px; align-items:center; text-align:center;">
+                <span style="text-align:left; font-weight:700;">SG_06366 <span style="font-weight:500; color:var(--light-muted);">(유리 전시)</span></span>
+                <span class="mono" style="background:rgba(217,119,6,0.12); color:#b45309; padding:3px 6px; border-radius:6px; font-weight:700;">7.6 B</span>
+                <span class="mono" style="background:rgba(220,38,38,0.12); color:#b91c1c; padding:3px 6px; border-radius:6px; font-weight:700;">5.6 C</span>
+                <span class="mono" style="background:rgba(16,185,129,0.12); color:var(--emerald-deep); padding:3px 6px; border-radius:6px; font-weight:700;">7.6 B</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px; align-items:center; text-align:center;">
+                <span style="text-align:left; font-weight:700;">SG_00384 <span style="font-weight:500; color:var(--light-muted);">(카페 보케)</span></span>
+                <span class="mono" style="background:rgba(16,185,129,0.14); color:var(--emerald-deep); padding:3px 6px; border-radius:6px; font-weight:700;">8.1 A</span>
+                <span class="mono" style="background:rgba(220,38,38,0.12); color:#b91c1c; padding:3px 6px; border-radius:6px; font-weight:700;">5.6 C</span>
+                <span class="mono" style="background:rgba(16,185,129,0.14); color:var(--emerald-deep); padding:3px 6px; border-radius:6px; font-weight:700;">8.1 A</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px; align-items:center; text-align:center;">
+                <span style="text-align:left; font-weight:700;">20260908 <span style="font-weight:500; color:var(--light-muted);">(유리 선반)</span></span>
+                <span class="mono" style="background:rgba(217,119,6,0.12); color:#b45309; padding:3px 6px; border-radius:6px; font-weight:700;">6.9 B</span>
+                <span class="mono" style="background:rgba(220,38,38,0.12); color:#b91c1c; padding:3px 6px; border-radius:6px; font-weight:700;">5.6 C</span>
+                <span class="mono" style="background:rgba(16,185,129,0.12); color:var(--emerald-deep); padding:3px 6px; border-radius:6px; font-weight:700;">7.6 B</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px; align-items:center; text-align:center;">
+                <span style="text-align:left; font-weight:700;">20260928 <span style="font-weight:500; color:var(--light-muted);">(방·소품)</span></span>
+                <span class="mono" style="background:rgba(217,119,6,0.12); color:#b45309; padding:3px 6px; border-radius:6px; font-weight:700;">7.1 B</span>
+                <span class="mono" style="background:rgba(220,38,38,0.12); color:#b91c1c; padding:3px 6px; border-radius:6px; font-weight:700;">5.6 C</span>
+                <span class="mono" style="background:rgba(16,185,129,0.12); color:var(--emerald-deep); padding:3px 6px; border-radius:6px; font-weight:700;">7.3 B</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px; align-items:center; text-align:center;">
+                <span style="text-align:left; font-weight:700;">20261112 <span style="font-weight:500; color:var(--light-muted);">(박스·커튼)</span></span>
+                <span class="mono" style="background:rgba(217,119,6,0.12); color:#b45309; padding:3px 6px; border-radius:6px; font-weight:700;">6.4 B</span>
+                <span class="mono" style="background:rgba(220,38,38,0.12); color:#b91c1c; padding:3px 6px; border-radius:6px; font-weight:700;">5.4 C</span>
+                <span class="mono" style="background:rgba(16,185,129,0.12); color:var(--emerald-deep); padding:3px 6px; border-radius:6px; font-weight:700;">7.7 B</span>
+              </div>
+              <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px; align-items:center; text-align:center;">
+                <span style="text-align:left; font-weight:700;">20261113 <span style="font-weight:500; color:var(--light-muted);">(흰 벽 기록)</span></span>
+                <span class="mono" style="background:rgba(217,119,6,0.12); color:#b45309; padding:3px 6px; border-radius:6px; font-weight:700;">7.0 B</span>
+                <span class="mono" style="background:rgba(220,38,38,0.12); color:#b91c1c; padding:3px 6px; border-radius:6px; font-weight:700;">5.6 C</span>
+                <span class="mono" style="background:rgba(16,185,129,0.12); color:var(--emerald-deep); padding:3px 6px; border-radius:6px; font-weight:700;">7.4 B</span>
+              </div>
+            </div>
+            <div class="vs-foot-note">
+              <span>기본은 <strong>촬영 실패만 C컷</strong> · 취향은 <span class="mono">hint</span> 위임</span>
+              <strong style="color:#6d28d9;">C컷 오탐 0</strong>
+            </div>
+          </div>
+        </div>
+
+        <div class="bench-status" style="margin-top:12px;">
+          <span>핵심 장치: <strong>대괄호 판정 태그 필수</strong> (제거 시 Δ+2.76 → +1.55) · <strong>한계</strong>: 기본 모드 B컷 약 +0.5 상향, 미세 뒤핀(<span class="mono">C_얼굴뒤핀</span>)은 Haiku 시지각 한계</span>
+          <span class="bench-badge live">✓ phase11~17 (506회 · $0.44)</span>
+        </div>
+
+        <div class="foot"><span>실측: docs/vision_benchmark_report.md §7 (인물 20 + 피규어 19 · 누적 885회 $1.83)</span><span>9 / 14</span></div>
       </section>
 
       <!-- ==================== 9. AI ORCHESTRATION CASE (DARK) ==================== -->
@@ -1541,7 +1662,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md</span><span>9 / 13</span></div>
+        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md</span><span>10 / 14</span></div>
       </section>
 
       <!-- ==================== 9. LIVE DEMO (DARK · GALLERY) ==================== -->
@@ -1576,7 +1697,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>입력: NASA 공개 사진 3장 · sample_photos.csv (PII 0건)</span><span>10 / 13</span></div>
+        <div class="foot"><span>입력: NASA 공개 사진 3장 · sample_photos.csv (PII 0건)</span><span>11 / 14</span></div>
       </section>
 
       <!-- ==================== 10. VERIFICATION (LIGHT · BIG NUMBERS) ==================== -->
@@ -1629,7 +1750,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>근거: SECURITY_CHECKLIST.md · ai_log/15주차</span><span>11 / 13</span></div>
+        <div class="foot"><span>근거: SECURITY_CHECKLIST.md · ai_log/15주차</span><span>12 / 14</span></div>
       </section>
 
       <!-- ==================== 11. LESSONS & ROADMAP (DARK) ==================== -->
@@ -1680,7 +1801,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>12 / 13</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>13 / 14</span></div>
       </section>
 
       <!-- ==================== 12. CLOSING (DARK) ==================== -->
@@ -1716,7 +1837,7 @@
   <!-- Minimal Controls -->
   <div class="controls">
     <button onclick="prev()" title="이전 (←)">◀</button>
-    <span class="counter" id="counter">1 / 13</span>
+    <span class="counter" id="counter">1 / 14</span>
     <button onclick="next()" title="다음 (→ / Space)">▶</button>
     <button onclick="toggleOverview()" title="목록 (G)">⊞</button>
     <button onclick="toggleNotes()" title="메모 (P)">메모</button>
