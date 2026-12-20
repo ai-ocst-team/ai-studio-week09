@@ -113,7 +113,7 @@ LLM_MODEL = "claude-haiku-5-5"
 | [sample_photos_pii_test.csv](sample_data/sample_photos_pii_test.csv) | PII 미전송 점검용 합성 샘플 |
 
 ```powershell
-# 전체 테스트 수집 확인 (PR #67 기준 296 passed)
+# 전체 테스트 수집 확인 (299 tests collected)
 python -m pytest --collect-only -q -o addopts=""
 
 # 전체 테스트 실행
@@ -129,7 +129,7 @@ python -m pytest -q -o addopts=""
 - **PII 차단**: `prepare_photo()`가 GPS·기기 시리얼 등을 제외한 EXIF 7종만 추출하며, 탭 2 AI 리포트에는 집계 요약과 익명화된 `best_shots.id`(`photo_#1~#3`, PR #64 완료)만 전송(`AI에 전달되는 요약 데이터 확인` UI로 검증 가능)
 - **프롬프트 인젝션 및 출력 검증**: 사용자 촬영 의도(`hint`)와 요약을 JSON 데이터로 격리하고, `ThinkingBlock`·코드펜스 제거, `stop_reason == "max_tokens"` 절단 감지, `_sanitize_vision_payload()`(29종 외 태그 제거·최대 2개 제한), `validate_vlm_response()` 재검증을 2중 적용. 구버전 `validate_vlm.py`는 PR #64에서 제거 완료
 - **시크릿 관리**: `.env` 및 API 키는 `.gitignore`로 제외, Git 추적/커밋 이력 0건 → [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md)
-- **남은 개선 과제**: 대량 배치 비동기 Batch API(1,000장 규모), Haiku→Sonnet 2단 자동 라우팅, 로컬 RAW/XMP 연동, 보안 체크리스트 #3(Cloud Secrets 확인자·일자 기록) 및 E2E-6/E2E-9(탭 1) 마감
+- **남은 개선 과제**: 대량 배치 비동기 Batch API(1,000장 규모), Haiku→Sonnet 2단 자동 라우팅, 로컬 RAW/XMP 연동
 
 ---
 
