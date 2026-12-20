@@ -1492,17 +1492,17 @@
       </section>
 
       <!-- ==================== 9. HAIKU vs SONNET HYBRID STRATEGY (LIGHT — matches Slide 7 & 8) ==================== -->
-      <section class="slide light" data-notes="[06:35–07:20 · 박상현]&#10;1:1 비교 실험(피규어 19장 + 인물 5장) 결과 두 모델의 강점이 뚜렷하게 갈렸습니다. (인물 20장 확장 실험은 Haiku 전용으로 Slide 8에 정리했으며, Sonnet 비교 확장은 향후 과제입니다.)&#10;• Haiku 5.5(기본 적용): 피규어 19장(배경·유리반사·역광 플레어)에서 Δ+2.30, A>C 100%, 장당 약 1.1원으로 압도적 가성비. 단, 인물 모션 블러(흔들림.png)는 3회 반복 시 6.3~7.2(B, 판별 불가)로 감점이 약했습니다.&#10;• Sonnet 5.5(확장 후보): 인물 모션 블러를 4.6~5.0(C, 초점 이탈)로 정확히 적발했지만, 역광 플레어를 감성으로 과평가했고 전체 적용 시 14배 비용(장당 약 15.3원)이 듭니다.&#10;• 따라서 향후 실서비스에서는 ① 전체 1차 평가(Haiku) → ② 판별 불가·경계 점수·인물 정밀 모드 20%만 → ③ 2차 재평가(Sonnet)하는 하이브리드 전략이 이상적입니다. 출사 100장 기준 Sonnet 단독(~1,533원) 대비 73% 절감(~415원)하면서 양쪽 장점을 모두 챙길 수 있습니다.&#10;→ 하정윤 님이 실제 AI 오류·통제 사례를 말씀드리겠습니다.">
+      <section class="slide light" data-notes="[06:35–07:20 · 박상현]&#10;현재 앱에 반영된 V8.4 Universal 원문 그대로 인물 20장 + 피규어 19장(phase18, 39회 · $0.3544 · 스키마 100%, 누적 924회 · $2.19)에서 Haiku 5.5 vs Sonnet 5.5를 1:1 비교했습니다.&#10;• 피규어 19장(배경·역광 플레어): Haiku 5.5(Δ+1.61, A>C 95%, C재현 29%, 역광 플레어 5.2 C)가 Sonnet 5.5(Δ+0.79, A>C 86%, C재현 0%, 플레어 8.3 A)보다 압도적으로 엄격했습니다. (단, 유리 전시 A컷 SG_06366은 Sonnet 8.2 A > Haiku 7.5 B)&#10;• 인물 20장(흔들림·눈감음·암부): Sonnet 5.5(Δ+3.65, A>C 100%, C재현 88%, 일치율 70%, 3.51s)가 Haiku 5.5(Δ+2.76, C재현 63%, 일치율 50%, 5.78s)를 크게 앞섰고, 흔들림.png도 4.4(C · 초점 이탈) vs 7.1(B), 심한 암부도 4.3(C) vs 6.9(B)로 칼같이 잡았습니다. (미세 뒤핀 C_얼굴뒤핀은 두 모델 공통 미탐)&#10;• 비용·속도: 프롬프트 캐시 덕분에 가격 차이는 기존 14배→약 10배(장당 ~1.2원 vs ~12.4원)로 줄었고 속도는 Sonnet이 1.6~1.9배 더 빠릅니다.&#10;• 따라서 향후 실서비스에서는 ① 전체 1차 평가(Haiku) → ② 판별 불가·경계컷·인물 정밀 모드 20%만 → ③ 2차 재평가(Sonnet)하는 2단 하이브리드 라우팅이 이상적입니다. 출사 100장 기준 Sonnet 단독(~1,239원) 대비 70% 절감(~371원)하면서 양쪽 강점을 모두 챙길 수 있습니다.&#10;→ 하정윤 님이 실제 AI 오류·통제 사례를 말씀드리겠습니다.">
         <div class="meta-row">
-          <span><span class="kicker-accent">03</span> · Model Routing Strategy (Next Step)</span>
+          <span><span class="kicker-accent">03</span> · Model Routing Strategy (V8.4 1:1)</span>
           <span>권장 45초</span>
         </div>
         <h1 class="headline" style="margin-bottom:6px; font-size:42px;"><em style="color:#6d28d9;">Haiku</em> vs <em style="color:#b45309;">Sonnet</em> — 하이브리드로 쓰는 법</h1>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px;">
-          <p class="lead" style="font-size:16px; margin:0; white-space:nowrap;">1:1 비교셋 (<span class="mono">V7 · 1568px</span> 실측 · <strong>인물 20장은 Haiku 전용</strong>)</p>
+          <p class="lead" style="font-size:16px; margin:0; white-space:nowrap;">1:1 실측 (<strong><span class="mono">V8.4 · 1568px</span> · 피규어 19 + 인물 20</strong> · 캐시 적용)</p>
           <div class="vs-legend">
-            <span><i style="background:#7c3aed;"></i>Haiku 5.5 <span style="font-weight:500;">(V7★ · low · ~1.1원/장)</span></span>
-            <span><i style="background:#b45309;"></i>Sonnet 5.5 <span style="font-weight:500;">(S-V7 · adaptive · ~15.3원/장)</span></span>
+            <span><i style="background:#7c3aed;"></i>Haiku 5.5 <span style="font-weight:500;">(low · 5.8s · ~1.2원/장)</span></span>
+            <span><i style="background:#b45309;"></i>Sonnet 5.5 <span style="font-weight:500;">(기본 · 3.5s · ~12.4원/장)</span></span>
           </div>
         </div>
 
@@ -1513,69 +1513,69 @@
               <span class="vs-role">Haiku 우세</span>
             </div>
             <div class="vs-sub">동일 19장 기준 — A−C 격차 · A&gt;C 순위 · C컷 재현율</div>
-            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="피규어 19장 Haiku vs Sonnet 비교">
+            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="피규어 19장 V8.4 Haiku vs Sonnet 비교">
               <!-- grid -->
               <line x1="20" y1="168" x2="480" y2="168" stroke="#cbd5e1" stroke-width="1.4" />
               <line x1="20" y1="106" x2="480" y2="106" stroke="#e2e8f0" stroke-dasharray="4 4" />
               <line x1="20" y1="44" x2="480" y2="44" stroke="#e2e8f0" stroke-dasharray="4 4" />
               <!-- Group 1: A-C gap (scale max 4.0 => 124px) -->
-              <rect x="64" y="97" width="38" height="71" rx="5" fill="#7c3aed" />
-              <text x="83" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">+2.30</text>
-              <rect x="108" y="106" width="38" height="62" rx="5" fill="#b45309" />
-              <text x="127" y="97" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">+1.99</text>
+              <rect x="64" y="118" width="38" height="50" rx="5" fill="#7c3aed" />
+              <text x="83" y="109" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">+1.61</text>
+              <rect x="108" y="144" width="38" height="24" rx="5" fill="#b45309" />
+              <text x="127" y="135" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">+0.79</text>
               <text x="105" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">A−C 격차</text>
               <!-- Group 2: A>C pair accuracy (max 100% => 124px) -->
-              <rect x="210" y="44" width="38" height="124" rx="5" fill="#7c3aed" />
-              <text x="229" y="35" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">100%</text>
-              <rect x="254" y="49" width="38" height="119" rx="5" fill="#b45309" />
-              <text x="273" y="40" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">96%</text>
+              <rect x="210" y="50" width="38" height="118" rx="5" fill="#7c3aed" />
+              <text x="229" y="41" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">95%</text>
+              <rect x="254" y="62" width="38" height="106" rx="5" fill="#b45309" />
+              <text x="273" y="53" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">86%</text>
               <text x="251" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">A&gt;C 순위</text>
               <!-- Group 3: C recall (max 100% => 124px) -->
-              <rect x="356" y="97" width="38" height="71" rx="5" fill="#7c3aed" />
-              <text x="375" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">57%</text>
-              <rect x="400" y="97" width="38" height="71" rx="5" fill="#b45309" />
-              <text x="419" y="88" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">57%</text>
+              <rect x="356" y="133" width="38" height="35" rx="5" fill="#7c3aed" />
+              <text x="375" y="124" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">29%</text>
+              <rect x="400" y="164" width="38" height="4" rx="2" fill="#b45309" />
+              <text x="419" y="155" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">0%</text>
               <text x="397" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">C컷 재현</text>
             </svg>
             <div class="vs-foot-note">
-              <span>역광 플레어 <span class="mono">20260922</span>: Haiku 5.4(C) · Sonnet 8.3(A)</span>
-              <strong class="hk">비용 1/14</strong>
+              <span>역광 플레어 <span class="mono">20260922</span>: Haiku 5.2(C) · Sonnet 8.3(A)</span>
+              <strong class="hk">비용 1/9~1/10</strong>
             </div>
           </div>
 
           <div class="vs-card sonnet">
             <div class="vs-head">
-              <h3>② 인물 5장 (모션 블러 · 흔들림)</h3>
+              <h3>② 인물 20장 (흔들림 · 눈감음 · 암부)</h3>
               <span class="vs-role">Sonnet 우세</span>
             </div>
-            <div class="vs-sub">동일 5장 기준 — A−C 격차 · C컷 재현율 · 흔들림 점수</div>
-            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="인물 5장 Haiku vs Sonnet 비교">
+            <div class="vs-sub">동일 20장 기준 — A−C 격차 · C컷 재현율 · 흔들림 점수</div>
+            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="인물 20장 V8.4 Haiku vs Sonnet 비교">
               <!-- grid -->
               <line x1="20" y1="168" x2="480" y2="168" stroke="#cbd5e1" stroke-width="1.4" />
               <line x1="20" y1="106" x2="480" y2="106" stroke="#e2e8f0" stroke-dasharray="4 4" />
               <line x1="20" y1="44" x2="480" y2="44" stroke="#e2e8f0" stroke-dasharray="4 4" />
               <!-- Group 1: A-C gap (max 4.0 => 124px) -->
-              <rect x="64" y="120" width="38" height="48" rx="5" fill="#7c3aed" />
-              <text x="83" y="111" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">+1.55</text>
-              <rect x="108" y="66" width="38" height="102" rx="5" fill="#b45309" />
-              <text x="127" y="57" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">+3.30</text>
+              <rect x="64" y="82" width="38" height="86" rx="5" fill="#7c3aed" />
+              <text x="83" y="73" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">+2.76</text>
+              <rect x="108" y="55" width="38" height="113" rx="5" fill="#b45309" />
+              <text x="127" y="46" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">+3.65</text>
               <text x="105" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">A−C 격차</text>
               <!-- Group 2: C recall (max 100% => 124px) -->
-              <rect x="210" y="164" width="38" height="4" rx="2" fill="#7c3aed" />
-              <text x="229" y="155" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">0%</text>
-              <rect x="254" y="44" width="38" height="124" rx="5" fill="#b45309" />
-              <text x="273" y="35" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">100%</text>
+              <rect x="210" y="90" width="38" height="78" rx="5" fill="#7c3aed" />
+              <text x="229" y="81" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">63%</text>
+              <rect x="254" y="59" width="38" height="109" rx="5" fill="#b45309" />
+              <text x="273" y="50" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">88%</text>
               <text x="251" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">C컷 재현</text>
               <!-- Group 3: 흔들림.png score (max 10 => 124px, lower is better!) -->
-              <rect x="356" y="82" width="38" height="86" rx="5" fill="#7c3aed" opacity="0.82" />
-              <text x="375" y="73" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">6.9(B)</text>
-              <rect x="400" y="106" width="38" height="62" rx="5" fill="#b45309" />
-              <text x="419" y="97" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">5.0(C)</text>
+              <rect x="356" y="80" width="38" height="88" rx="5" fill="#7c3aed" opacity="0.82" />
+              <text x="375" y="71" text-anchor="middle" font-size="13.5" font-weight="800" fill="#6d28d9">7.1(B)</text>
+              <rect x="400" y="113" width="38" height="55" rx="5" fill="#b45309" />
+              <text x="419" y="104" text-anchor="middle" font-size="13.5" font-weight="800" fill="#b45309">4.4(C)</text>
               <text x="397" y="191" text-anchor="middle" font-size="13" font-weight="700" fill="#334155">흔들림 점수 ↓</text>
             </svg>
             <div class="vs-foot-note">
-              <span>기본 비추론 Sonnet은 <span class="mono">Δ+3.85 · 4.6(C)</span></span>
-              <strong class="sn">블러 적발 우세</strong>
+              <span>일치율 <strong>50%→70%</strong> · 암부 6.9→4.3(C) · <strong>뒤핀 둘 다 미탐</strong></span>
+              <strong class="sn">속도 1.6배 빠름</strong>
             </div>
           </div>
         </div>
@@ -1586,7 +1586,7 @@
             <div class="route-flow">
               <div class="route-step">
                 <b>① Haiku 1차</b>
-                <span>전체 · ~1.1원</span>
+                <span>전체 · ~1.2원</span>
               </div>
               <span class="route-arrow">→</span>
               <div class="route-step">
@@ -1596,32 +1596,32 @@
               <span class="route-arrow">→</span>
               <div class="route-step">
                 <b>③ Sonnet 2차</b>
-                <span>블러 정밀 판정</span>
+                <span>인물·블러 정밀 판정</span>
               </div>
             </div>
           </div>
           <div class="cost-bars" aria-label="출사 100장 추정 비용 비교">
-            <div class="route-title" style="margin-bottom:4px;">출사 100장 추정 비용 (1,400원/$)</div>
+            <div class="route-title" style="margin-bottom:4px;">출사 100장 추정 비용 (인물 캐시 · 1,400원/$)</div>
             <div class="cb-row">
               <span class="cb-label">Haiku 단독</span>
-              <div class="cb-track"><div class="cb-fill" style="width:7%; background:#7c3aed;"></div></div>
-              <span class="cb-val" style="color:#6d28d9;">~108원</span>
+              <div class="cb-track"><div class="cb-fill" style="width:10%; background:#7c3aed;"></div></div>
+              <span class="cb-val" style="color:#6d28d9;">~123원</span>
             </div>
             <div class="cb-row">
               <span class="cb-label">하이브리드 20%</span>
-              <div class="cb-track"><div class="cb-fill" style="width:27%; background:var(--emerald-deep);"></div></div>
-              <span class="cb-val" style="color:var(--emerald-deep);">~415원</span>
+              <div class="cb-track"><div class="cb-fill" style="width:30%; background:var(--emerald-deep);"></div></div>
+              <span class="cb-val" style="color:var(--emerald-deep);">~371원</span>
             </div>
             <div class="cb-row">
               <span class="cb-label">Sonnet 단독</span>
               <div class="cb-track"><div class="cb-fill" style="width:100%; background:#b45309;"></div></div>
-              <span class="cb-val" style="color:#b45309;">~1,533원</span>
+              <span class="cb-val" style="color:#b45309;">~1,239원</span>
             </div>
-            <div style="font-size:11px; color:var(--light-muted); text-align:right;">Sonnet 단독 대비 <strong style="color:var(--emerald-deep);">73% 절감</strong> · 양쪽 강점 결합</div>
+            <div style="font-size:11px; color:var(--light-muted); text-align:right;">Sonnet 단독 대비 <strong style="color:var(--emerald-deep);">70% 절감</strong> · 양쪽 강점 결합</div>
           </div>
         </div>
 
-        <div class="foot"><span>실측: docs/vision_benchmark_report.md (피규어 19 + 인물 5장 1:1 · 인물 20장 Sonnet 비교는 미실행)</span><span>9 / 14</span></div>
+        <div class="foot"><span>실측: docs/vision_benchmark_report.md §8 (phase17·18 · 누적 924회 $2.19)</span><span>9 / 14</span></div>
       </section>
 
       <!-- ==================== 9. AI ORCHESTRATION CASE (DARK) ==================== -->
