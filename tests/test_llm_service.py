@@ -694,20 +694,20 @@ def test_chat_system_prompt_enforces_guardrails_and_escapes_xml_delimiter(monkey
     assert sys_prompt.count("</dashboard_summary>") == 1
 
 
-def test_vision_uses_v7_prompt_and_low_effort_for_haiku_55(monkeypatch):
+def test_vision_uses_v8_4_universal_prompt_and_low_effort_for_haiku_55(monkeypatch):
     monkeypatch.setenv("USE_MOCK", "false")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-test-key")
 
     payload = {
         "subject_summary": "해질녘 호숫가 피규어",
-        "score_reason": "보케 분리와 색 대비가 우수해 A컷으로 선정",
+        "focus_status": "완벽 칼초점",
+        "score_reason": "[추천A] 보케 분리와 색 대비가 우수해 A컷으로 선정",
         "composition_score": 8.6,
         "lighting_score": 8.5,
         "color_score": 8.7,
         "technique_score": 8.4,
         "final_score": 8.6,
         "aesthetic_tags": {cat: [] for cat in llm_service._VISION_TAG_VOCABULARY},
-        "focus_status": "완벽 칼초점",
     }
     captured_calls: list[dict] = []
 
@@ -726,9 +726,12 @@ def test_vision_uses_v7_prompt_and_low_effort_for_haiku_55(monkeypatch):
     assert haiku_call["system"][0]["cache_control"] == {"type": "ephemeral"}
     assert sonnet_call["system"][0]["cache_control"] == {"type": "ephemeral"}
     sys_prompt = haiku_call["system"][0]["text"]
-    assert "[감점 기준" in sys_prompt
+    assert "[1→4순위 범용 판정" in sys_prompt
+    assert "[결함C]" in sys_prompt and "[정리C]" in sys_prompt
+    assert "[보완B]" in sys_prompt and "[추천A]" in sys_prompt
+    assert "서코" in sys_prompt
     assert "[사용자 촬영 의도(hint) 가중 규칙]" in sys_prompt
-    assert "90자 이내 엄수" in sys_prompt
+    assert "80자 이내 엄수" in sys_prompt
     assert "[추가 촬영 의도]" in sys_prompt
     assert "덮어쓰지 못합니다" in sys_prompt
     assert "내부 영문 변수명" in sys_prompt
