@@ -1175,7 +1175,7 @@
       <div class="progress" id="progress"></div>
 
       <!-- ==================== 1. COVER (DARK) ==================== -->
-      <section class="slide dark cover active" data-notes="[00:00–00:30 · 하정윤]&#10;안녕하세요, 아트서강 팀입니다. 저희가 한 학기 동안 만든 사진 Culling AI의 최종 발표를 시작하겠습니다.&#10;문제 정의, 설계의 변화, 모델 선택과 AI 통제 과정, 실제 데이터 라이브 시연, 한계와 다음 단계 순서로 약 14분 55초 동안 진행하겠습니다.">
+      <section class="slide dark cover active" data-notes="[00:00–00:25 · 1인]&#10;안녕하세요, 아트서강 팀입니다. 오늘 팀을 대표해 저희가 한 학기 동안 만든 사진 Culling AI의 최종 발표를 진행하겠습니다.&#10;문제 정의, 설계 변화, 모델 선택과 AI 통제 과정, 실제 배포 앱 라이브 시연, 검증·보안과 다음 단계 순서로 약 14분 30초 동안 말씀드리겠습니다.">
         <div class="meta-row">
           <span>AI 오케스트레이션 스튜디오 · 최종 발표</span>
           <span class="kicker-accent">2026.12.22 · 11:30–13:00</span>
@@ -1202,7 +1202,7 @@
       </section>
 
       <!-- ==================== 2. PROBLEM VISUAL HOOK (DARK) ==================== -->
-      <section class="slide dark" data-notes="[00:30–00:45 · 하정윤 · 15초 훅]&#10;본격적으로 말씀드리기 전에, 출사나 여행 다녀온 직후 카메라롤을 한 번 떠올려 보겠습니다.&#10;흔들린 컷, 눈 감은 컷, 역광으로 하얗게 날아간 컷, 어두운 컷, 잘 나온 A컷이 200장씩 뒤섞여 있습니다.&#10;이 상태에서 눈으로 일일이 A컷을 고르는 게 진짜 문제입니다. 바로 핵심 문제 3가지로 정리하겠습니다.">
+      <section class="slide dark" data-notes="[00:25–00:40 · 1인 · 15초 훅]&#10;여행 다녀온 직후 카메라롤을 떠올려 보면, 흔들림·눈감음·역광·어두운 컷·A컷이 200장씩 뒤섞여 있습니다.&#10;이 더미에서 눈으로 일일이 고르는 피로를 해결하려고 만들었습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">01</span> · Why This Exists</span>
           <span>권장 15초</span>
@@ -1228,7 +1228,7 @@
       </section>
 
       <!-- ==================== 3. PROBLEM (DARK) ==================== -->
-      <section class="slide dark" data-notes="[00:30–01:25 · 하정윤]&#10;기능보다 먼저 왜 이 서비스를 만들었는지 말씀드리겠습니다.&#10;① 출사·여행 후 수백 장에서 흔들린 컷을 거르고 A컷을 고르는 반복 작업이 가장 큰 피로입니다.&#10;② 인물·풍경·음식이 섞인 앨범에 사진 한 장 점수 하나만 매기는 방식은 맞지 않습니다.&#10;③ 자유 비평은 통계 집계가 안 되고, EXIF의 GPS·시리얼이 외부 AI로 나갈 위험이 있습니다.&#10;그래서 Python·pandas가 전처리와 묶기·집계를 맡고, Claude Vision은 미학 점수·태그·조언에만 집중하도록 나눴습니다.">
+      <section class="slide dark" data-notes="[00:40–01:25 · 1인]&#10;기능보다 먼저 왜 이 서비스를 만들었는지 말씀드리겠습니다.&#10;① 출사·여행 후 수백 장이 쌓이면 흔들린 컷을 거르고 A컷을 고르는 선별(Culling) 피로가 가장 큽니다.&#10;② 사진 한 장에 점수 하나만 매기는 방식은 인물·풍경·음식이 섞인 실제 앨범에 맞지 않습니다.&#10;③ 자유 감상문 비평은 통계 집계가 안 되고, EXIF의 GPS·시리얼이 외부 AI로 나갈 위험이 있습니다.&#10;그래서 Python·pandas가 전처리와 묶기·집계를 맡고, Claude Vision은 미학 점수와 29종 태그·조언에만 집중하도록 역할을 명확히 나눴습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">01</span> · Business Problem</span>
           <span>권장 1분</span>
@@ -1264,7 +1264,7 @@
       </section>
 
       <!-- ==================== 3. MOSCOW (LIGHT) ==================== -->
-      <section class="slide light" data-notes="[01:25–02:20 · 하정윤]&#10;설계의 완성은 더할 것이 없을 때가 아니라, 뺄 것이 없을 때다. 14주차 Scope Lock에서 Must 3개와 Should 1개만 남겼습니다.&#10;Must는 ① 장르별 선별 기준 Vision 대표샷, ② CSV 출사 묶기·TOP 3·C컷 리포트, ③ 맥락 Q&A·예외 방어·토큰 모니터. Should였던 탭1→탭2 원클릭 연동과 썸네일도 선반영했습니다.&#10;Won't 5개(SQLite/Excel, RAW/XMP, 로컬 삭제, 1,000장 배치, 얼굴인식/GPS/영상)는 리스크·보안·시연 한계로 제거했습니다.&#10;→ 류시향 님이 이어서 구조를 설명하겠습니다.">
+      <section class="slide light" data-notes="[01:25–02:20 · 1인]&#10;설계의 완성은 더할 것이 없을 때가 아니라, 뺄 것이 없을 때다. 14주차 Scope Lock에서 Must 3개와 Should 1개만 남겼습니다.&#10;Must 3개: ① 장르별 선별 기준 기반 Vision 대표샷, ② CSV 출사 묶기·TOP 3·C컷 리포트, ③ 맥락 연동 Q&amp;A·예외 방어·토큰 모니터. Should였던 탭 간 원클릭 연동과 썸네일도 선반영했습니다.&#10;Won&#x27;t 5개(SQLite/Excel, RAW/XMP, 로컬 원본 삭제, 1,000장 실시간 배치, 얼굴인식/GPS/영상)는 리스크·보안·범위 밖으로 제외했습니다.&#10;바로 이어서 이 기능이 어떤 구조로 흐르는지 보시겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">01</span> · MoSCoW Scope Lock</span>
           <span>권장 1분</span>
@@ -1307,7 +1307,7 @@
       </section>
 
       <!-- ==================== 4. ARCHITECTURE (DARK) ==================== -->
-      <section class="slide dark" data-notes="[02:20–03:20 · 류시향]&#10;요청 하나가 처리되는 6단계입니다. 사용자가 장르 기준·의도와 사진(≤5장) 또는 CSV를 올리면, UI가 장수 상한·인코딩(UTF-8/CP949)을 먼저 검사합니다.&#10;백엔드는 GPS·시리얼을 뺀 EXIF 7종과 날짜 묶기·PII 제외 요약을 만들고, llm_service는 hint를 JSON 데이터로 격리해 Claude를 호출합니다.&#10;응답은 태그 정제와 스키마 재검증을 두 번 거친 뒤 회전 보정 썸네일과 함께 출력합니다. UI엔 pandas 0건, 백엔드엔 Streamlit 0건입니다.">
+      <section class="slide dark" data-notes="[02:20–03:15 · 1인]&#10;요청 하나가 처리되는 6단계 흐름입니다.&#10;사용자가 장르 기준과 의도를 고르고 사진(≤5장) 또는 CSV를 올리면, UI(app.py)에서 먼저 장수 상한과 UTF-8·CP949 인코딩을 검사합니다.&#10;백엔드(backend.py)가 GPS·시리얼을 뺀 EXIF 7종만 뽑고 날짜 묶기·PII 제외 요약을 만듭니다.&#10;llm_service.py는 사용자 의도(hint)를 지시문이 아닌 JSON 데이터로 격리해 Claude API를 호출합니다.&#10;응답은 태그 정제와 스키마 재검증을 2번 거친 뒤 회전 보정 썸네일과 함께 출력합니다. UI엔 pandas 0건, 백엔드엔 Streamlit 0건입니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">02</span> · System Architecture</span>
           <span>권장 1.5분</span>
@@ -1368,7 +1368,7 @@
       </section>
 
       <!-- ==================== 6. WEEKLY JOURNEY (LIGHT · COMPACT) ==================== -->
-      <section class="slide light" data-notes="[03:15–03:40 · 류시향]&#10;저희가 9주차부터 16주차까지 매주 테스트와 피드백을 쌓아온 여정입니다.&#10;9~10주차에 EXIF 제거·스키마 검증 등 5대 코어 모듈과 보안 파이프라인(126 passed)을 먼저 다졌고, 11~12주차에 Streamlit 첫 UI와 교차 피드백 반영·클라우드 첫 배포(206 passed)를 마쳤습니다.&#10;13주차에 Claude LIVE 실연동(267 passed), 14~15주차에 Scope Lock·장르 기준 탭·교차 QA 20건 마감(301 passed), 16주차에는 V8.4 Universal 벤치마크 924회 실측까지 완료했습니다.&#10;→ 결과적으로 7주차 초기 설계(V1)에서 어떤 5가지가 바뀌었는지 다음 장에서 보시겠습니다.">
+      <section class="slide light" data-notes="[03:15–03:35 · 1인]&#10;9~10주 코어·보안(126 passed) → 11~12주 UI·첫 배포(206 passed) → 13주 Claude LIVE(267 passed) → 14~15주 Scope Lock·QA 마감(301 passed) → 16주 V8.4 실측(924회)까지 매주 테스트와 함께 쌓아 왔습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">02</span> · Development Journey (9W → 16W)</span>
           <span>권장 25초</span>
@@ -1462,7 +1462,7 @@
       </section>
 
       <!-- ==================== 5. DESIGN EVOLUTION (LIGHT) ==================== -->
-      <section class="slide light" data-notes="[03:20–04:10 · 류시향]&#10;7주차 V1에서 5가지가 바뀌었습니다. 13주차 피드백으로 단순 채점에서 출사 묶기·대표샷·C컷 정리로 피벗했고, 로컬 CLI·SQLite·XMP를 Cloud 웹·CSV로 옮겼습니다.&#10;혼합 앨범 현실을 반영해 hint 1줄 대신 5개 장르별 기준 탭을 넣었고, Claude Haiku 5.5·29종 어휘 통합, 15주차 교차 테스트(#40–#57)를 반영해 Light Studio UI와 썸네일 연동까지 마쳤습니다.&#10;→ 박상현 님이 모델·비용과 프롬프트 실험을 발표하겠습니다.">
+      <section class="slide light" data-notes="[03:35–04:25 · 1인]&#10;7주차 초기 설계에서 최종 MVP까지 5가지가 바뀌었습니다.&#10;가장 큰 변화는 핵심 가치 피벗입니다. 13주차 피드백처럼 단순 1장 채점은 실효성이 약해서 출사 묶기와 대표샷·C컷 정리로 방향을 바꿨습니다.&#10;로컬 CLI·SQLite·XMP → Streamlit Cloud 웹·CSV, hint 1줄 → 5개 장르별 선별 기준 탭, Claude Haiku 5.5·29종 어휘 통합, 15주차 교차 테스트(#40–#57) 반영 Light Studio UI·썸네일 연동까지 마쳤습니다.&#10;그럼 왜 하필 Haiku 5.5였는지 숫자로 보겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">02</span> · Design Evolution</span>
           <span>권장 1분</span>
@@ -1524,7 +1524,7 @@
       </section>
 
       <!-- ==================== 6. WHY THIS MODEL & COST (DARK) ==================== -->
-      <section class="slide dark" data-notes="[04:10–05:00 · 박상현]&#10;13주차 실측 8,693토큰 중 82%가 Vision(사진 평가)에서 나왔습니다. 여러 장 평가하는 앱이라 무거운 모델은 비용 부담이 큽니다.&#10;실제 앱과 동일한 V8.4 · 1568px · Prompt Caching 조건(인물 20장, 1,400원/$)에서 사진 평가 비용을 비교하면, Haiku 5.5는 1장 약 1.2원(100장 약 123원), Sonnet 5.5는 1장 약 12.4원(100장 약 1,239원)으로 약 10배 차이입니다.&#10;29종 계약이 포함된 system 블록에 Prompt Caching(cache_control: ephemeral)과 캐시 토큰 추적(9cd4092)을 적용 완료했습니다. E2E-1 실측 Vision 3장 기준 쓰기 1,349 · 읽기 2,698 tok으로 2·3번째 장이 캐시에 정확히 적중했습니다.">
+      <section class="slide dark" data-notes="[04:25–05:15 · 1인]&#10;왼쪽 도넛 차트처럼 13주차 완주 시연 8,693 토큰 중 82%가 Vision 이미지 평가에서 나왔습니다.&#10;동일 V8.4 · 1568px · Prompt Caching 조건(인물 20장, 1,400원/$)에서 사진 평가 비용은 Haiku 5.5 1장 약 1.2원(100장 ≈ 123원), Sonnet 5.5 1장 약 12.4원(100장 ≈ 1,239원)으로 약 10배 차이입니다.&#10;1568px + effort=low 최적화와 system Prompt Caching(9cd4092) 적용 후, E2E-1 Vision 3장 실측에서도 캐시 쓰기 1,349 · 읽기 2,698 tok으로 2·3번째 사진이 정확히 적중했습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · Model &amp; Cost Economics</span>
           <span>권장 1분</span>
@@ -1574,7 +1574,7 @@
       </section>
 
       <!-- ==================== 7. PROMPT SWEET-SPOT (LIGHT · LIVE BENCHMARK RESULTS) ==================== -->
-      <section class="slide light" data-notes="[05:00–05:50 · 박상현]&#10;V7 프롬프트는 Zero-shot 5가지 기법(①Role ②Reason-first JSON CoT + effort=low ③명시적 감점 Rubric ④9키·29종·90자 Schema 제약 ⑤hint JSON 격리·PII 차단)을 조합했습니다.&#10;피규어 19장(A7/B5/C7) 기준 V1→V2→V7-3K→V7★(1568px·low)를 비교했습니다. (1차 전체는 인물 5장 포함 379회 · $1.40)&#10;• 변별력: V1(6.5~8.4, Δ+1.00)·V2 현재(6.5~8.5, Δ+0.97, C컷 0%) → V7★(5.2~8.7, Δ+2.30, A>C 100%, 49/49쌍)&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 지연 7.19→4.13s, 장당 약 1.1원, 반복 변동성 ±0.10점).&#10;• 참고: 동일 V2에서는 12배 비싼 Sonnet 5.5도 C컷 재현율 0% — 점수 평탄화의 원인은 모델이 아니라 프롬프트였습니다.&#10;→ 이어서 인물 20장과 행사·전시 기록까지 범용화한 2차 실험(V8.4 Universal, Slide 10)을 보겠습니다.">
+      <section class="slide light" data-notes="[05:15–06:05 · 1인]&#10;Zero-shot 5중 기법(Role, Reason-first JSON CoT + effort=low, 감점 Rubric, 9키·29종·90자 Schema, hint JSON 격리)을 조합한 V7을 설계했습니다.&#10;피규어 19장 기준(1차 전체 인물 5장 포함 379회 · $1.40)으로 V1→V2→V7-3K→V7★를 비교했습니다.&#10;• 변별력: V1(Δ+1.00)·V2(Δ+0.97, C컷 0%) → V7★(5.2~8.7, Δ+2.30, A&gt;C 100% 49/49쌍). 동일 V2에선 12배 비싼 Sonnet도 C컷 0% — 원인은 모델이 아니라 프롬프트였습니다.&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건.&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 7.19→4.13s, ±0.10점).&#10;이어서 인물 20장과 행사·전시 사진까지 범용화한 2차 실험(V8.4 Universal)을 보시겠습니다.">
         <div class="bench-head">
           <div>
             <div class="meta-row" style="margin-bottom:10px;">
@@ -1639,10 +1639,10 @@
       </section>
 
       <!-- ==================== 8. V7 → V8.4 UNIVERSAL (LIGHT — matches Slide 7 & 9) ==================== -->
-      <section class="slide light" data-notes="[05:50–06:35 · 박상현]&#10;교수님 피드백을 반영해 인물 20장(테스트_인물_20: A5/B7/C8, AI 생성 11 + 코드 합성 9)과 피규어 19장을 합쳐 V7.1~V8.5까지 506회 추가 실측(누적 885회, 총 $1.83)을 진행했습니다.&#10;• 문제 1(누락 결함): V7 감점 기준에 흔들림·모션 블러·눈 감음·얼굴 가림이 빠져 인물 C컷 재현율이 37.5%(3/8)에 머물렀습니다.&#10;• 문제 2(행사·전시 기록 오탐): '유리·선반·간판' 키워드 때문에 행사 부스나 장식장 같은 기록 사진까지 C컷으로 빠졌습니다.&#10;• 해결(V8.4 Universal, 현재 앱 llm_service.py 반영 완료): ① 대괄호 분류 태그([결함C]/[정리C]/[보완B]/[추천A]) 선출력 → 점수 구간 고정(태그 제거 시 Δ+2.76→+1.55 급락), ② 전역 C컷은 '진짜 촬영 실패'만 남기고 전시·장식장·카페는 B컷 이상 보호, ③ 세부 3단 앵커로 8.6 중앙값 쏠림 해소(고유 점수 10/20→16/20).&#10;• hint 모드 전환 검증(6/6, 100%): 기본 모드(6.4~8.1 보호) ↔ 감성·깔끔 모드(6장 전부 5.4~5.6 C컷) ↔ 행사·전시 기록 모드(7.3~8.1). 인물 5장 hint 역전('전신 코디 우선' → 전신 8.4→8.7 1등)도 확인했습니다.&#10;• 한계: 기본 모드 B컷 평균이 약 +0.5점 후해졌고, 미세 광학 뒤핀(C_얼굴뒤핀)은 Haiku 5.5 시지각 한계로 전 버전 공통 미탐.&#10;→ 이제 Haiku와 Sonnet 1:1 모델 비교 및 향후 2단 라우팅 전략(Slide 11)을 보겠습니다.">
+      <section class="slide light" data-notes="[06:05–06:50 · 1인]&#10;교수님 피드백을 반영해 테스트_인물_20(A5/B7/C8)과 피규어 19장으로 V7.1~V8.5까지 506회 추가 실측(당시 누적 885회 · $1.83, 최종 phase18 포함 924회 · $2.19)을 진행했습니다.&#10;V7의 빈틈 2가지: ① 흔들림·눈감음·얼굴가림 누락으로 인물 C컷 재현율 37.5%(3/8), ② 유리·선반·간판 키워드로 행사·전시 기록 오탐.&#10;해결(V8.4 Universal, llm_service.py 반영): 대괄호 태그 선출력(제거 시 Δ+2.76→+1.55), 전역 C컷은 진짜 촬영 실패만 남김, 8.6 쏠림 해소(고유 점수 10/20→16/20).&#10;hint 모드 전환 6/6(100%), 인물 5장 &#x27;전신 코디 우선&#x27; 역전(8.4→8.7) 확인. 한계: 기본 모드 B컷 +0.5 상향, 미세 뒤핀(C_얼굴뒤핀) 시지각 한계.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · 2nd Benchmark — V7 → V8.4 Universal</span>
-          <span>신규 506회 · 누적 885회 ($1.83)</span>
+          <span>신규 506회 · 당시 누적 885회 ($1.83)</span>
         </div>
         <h1 class="headline" style="margin-bottom:6px; font-size:40px;">2차 실험: <em>V7 → V8.4 Universal</em> (앱 최종 반영)</h1>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px;">
@@ -1758,11 +1758,11 @@
           <span class="bench-badge live">✓ phase11~17 (506회 · $0.44)</span>
         </div>
 
-        <div class="foot"><span>실측: docs/vision_benchmark_report.md §7 (인물 20 + 피규어 19 · 누적 885회 $1.83)</span><span>10 / 16</span></div>
+        <div class="foot"><span>실측: docs/vision_benchmark_report.md §7 (phase11~17 885회 · 최종 924회 $2.19)</span><span>10 / 16</span></div>
       </section>
 
       <!-- ==================== 9. HAIKU vs SONNET HYBRID STRATEGY (LIGHT — matches Slide 7 & 8) ==================== -->
-      <section class="slide light" data-notes="[06:35–07:20 · 박상현]&#10;현재 앱에 반영된 V8.4 Universal 원문 그대로 인물 20장 + 피규어 19장(phase18, 39회 · $0.3544 · 스키마 100%, 누적 924회 · $2.19)에서 Haiku 5.5 vs Sonnet 5.5를 1:1 비교했습니다.&#10;• 피규어 19장(배경·역광 플레어): Haiku 5.5(Δ+1.61, A>C 95%, C재현 29%, 역광 플레어 5.2 C)가 Sonnet 5.5(Δ+0.79, A>C 86%, C재현 0%, 플레어 8.3 A)보다 압도적으로 엄격했습니다. (단, 유리 전시 A컷 SG_06366은 Sonnet 8.2 A > Haiku 7.5 B)&#10;• 인물 20장(흔들림·눈감음·암부): Sonnet 5.5(Δ+3.65, A>C 100%, C재현 88%, 일치율 70%, 3.51s)가 Haiku 5.5(Δ+2.76, C재현 63%, 일치율 50%, 5.78s)를 크게 앞섰고, 흔들림.png도 4.4(C · 초점 이탈) vs 7.1(B), 심한 암부도 4.3(C) vs 6.9(B)로 칼같이 잡았습니다. (미세 뒤핀 C_얼굴뒤핀은 두 모델 공통 미탐)&#10;• 비용·속도: 프롬프트 캐시 덕분에 가격 차이는 기존 14배→약 10배(장당 ~1.2원 vs ~12.4원)로 줄었고 속도는 Sonnet이 1.6~1.9배 더 빠릅니다.&#10;• 따라서 향후 실서비스에서는 ① 전체 1차 평가(Haiku) → ② 판별 불가·경계컷·인물 정밀 모드 20%만 → ③ 2차 재평가(Sonnet)하는 2단 하이브리드 라우팅이 이상적입니다. 출사 100장 기준 Sonnet 단독(~1,239원) 대비 70% 절감(~371원)하면서 양쪽 강점을 모두 챙길 수 있습니다.&#10;→ 하정윤 님이 실제 AI 오류·통제 사례를 말씀드리겠습니다.">
+      <section class="slide light" data-notes="[06:50–07:30 · 1인]&#10;V8.4 Universal 원문 그대로 피규어 19장 + 인물 20장(phase18, 39회 · $0.35 · 누적 924회 · $2.19)에서 비교해 보니 두 모델 강점이 정확히 갈렸습니다.&#10;• Haiku 5.5(기본): 피규어·배경·역광 플레어 우세(Δ+1.61 vs +0.79, 플레어 5.2 C vs 8.3 A), 장당 약 1.2원(약 1/10 비용).&#10;• Sonnet 5.5: 인물 20장 압승(Δ+3.65 · C재현 88% · 일치율 70%), 흔들림.png 4.4(C) vs 7.1(B), 심한 암부 4.3(C) vs 6.9(B), 속도 1.6배 빠름(3.5s). 미세 뒤핀은 두 모델 공통 미탐.&#10;• 캐시 적용 후 14배→약 10배 차이. ① Haiku 1차 전체 → ② 경계컷·인물 정밀 20%만 → ③ Sonnet 2차 재평가 하이브리드 시 출사 100장 기준 ~1,239원→~371원(70% 절감).&#10;이제 실제 AI 오류를 코드로 통제한 사례를 보시겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · Model Routing Strategy (V8.4 1:1)</span>
           <span>권장 45초</span>
@@ -1895,7 +1895,7 @@
       </section>
 
       <!-- ==================== 9. AI ORCHESTRATION CASE (DARK) ==================== -->
-      <section class="slide dark" data-notes="[07:20–08:40 · 하정윤]&#10;실제 AI 오류 사례(커밋 59864b6)입니다. 장르 기준을 hint로 넣었더니 Claude가 허용 어휘 29종 대신 '랜드마크·인생샷'을 태그에 섞어 반환해 검증에서 탈락했고, max_tokens=1024 절단 위험도 있었습니다.&#10;원칙은 '프롬프트만 믿지 않는다'입니다. max_tokens 4096 상향, stop_reason 절단 감지, 지시문 금지 가드 + _sanitize_vision_payload() 이중 정제 후 회귀 테스트 2건 추가(276 passed)로 막았습니다.&#10;(Q&A 시 상단 버튼으로 사례 2·3 전환 가능) → 신비 님이 라이브 시연하겠습니다.">
+      <section class="slide dark" data-notes="[07:30–08:45 · 1인]&#10;실제 AI 오류 사례(커밋 59864b6)입니다. 장르 기준을 hint로 넣었더니 Claude가 29종 대신 &#x27;랜드마크·인생샷&#x27;을 태그에 섞어 검증에서 탈락했고, max_tokens=1024 절단 위험도 있었습니다.&#10;원칙은 &#x27;프롬프트만 믿지 않는다&#x27;입니다. max_tokens 4096 상향, stop_reason 절단 감지, 지시문 금지 가드 + _sanitize_vision_payload() 2중 정제 후 회귀 테스트 2건(당시 276 passed)으로 막았습니다.&#10;(Space/→ 키로 사례 2 e5d7adc PR #26 API 400 방어 · 사례 3 93bc0b8 MAX_PHOTOS=50 롤백 순차 전환 가능)&#10;이제 실제 배포 앱으로 화면을 옮겨 라이브 시연을 진행하겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · AI Orchestration — Failure &amp; Control</span>
           <div class="story-switch">
@@ -1937,7 +1937,7 @@
       </section>
 
       <!-- ==================== 9. LIVE DEMO (DARK · GALLERY) ==================== -->
-      <section class="slide dark" data-notes="[08:40–12:40 · 신비 · 4분 컷]&#10;photo-grader.streamlit.app 전환! (PII 없는 Wikimedia Commons CC0 사진 3장: 산·샐러드·고양이 + 합성 CSV)&#10;1. (70초) 장르 기준 선택 + 사진 3장 평가 (대기 중 EXIF GPS 제거·회전 보정 멘트)&#10;2. (90초) 📊 결과 보기 원클릭 연동 → 썸네일 카드 → AI에 전달되는 요약 데이터 확인 (개인정보 제외) 펼치기 → AI 리포트 + C컷 CSV&#10;3. (40초) 💬 AI에게 물어보기 추천 질문 클릭 → 묶음 맥락 답변 & Rerun 유지 확인&#10;4. (40초) broken.csv 안전 중단 + 사진 6장 상한 차단&#10;(Plan B: 로컬 streamlit run → 최후에만 녹화 영상) → 김도혁 님 마무리">
+      <section class="slide dark" data-notes="[08:45–12:30 · 1인 · 3분 45초]&#10;photo-grader.streamlit.app 전환! (Wikimedia Commons CC0 사진 3장: 산·샐러드·고양이 + 합성 CSV)&#10;1. (65초) 📷 사진 평가: 장르 기준 체크 + 사진 3장 평가 (대기 중 EXIF GPS 제거·1568px·회전 보정·Prompt Caching 멘트)&#10;2. (85초) 원클릭 &#x27;결과 보기&#x27; 연동 → 썸네일/표 → 🔍 AI에 전달되는 요약 데이터 확인 (개인정보 제외) 펼침 → AI 리포트(photo_#1~3) &amp; C컷 CSV&#10;3. (35초) 💬 AI에게 물어보기: 추천 질문 클릭 → 복귀 후 리포트 유지 확인&#10;4. (40초) sample_photos_broken.csv 안전 중단 + 사진 6장 상한 차단&#10;(Plan B: 로컬 streamlit run app.py → 최후에만 Slide 13 캡처 3장 확대 설명)">
         <div class="meta-row">
           <span><span class="kicker-accent">04</span> · Live Demo — 5 min</span>
           <span>photo-grader.streamlit.app</span>
@@ -1972,7 +1972,7 @@
       </section>
 
       <!-- ==================== 10. VERIFICATION (LIGHT · BIG NUMBERS) ==================== -->
-      <section class="slide light" data-notes="[12:40–13:10 · 김도혁]&#10;검증·보안 요약입니다. Mock 모드 pytest 301건(301 passed, 13 warnings in 26.88s), UI AppTest 11건 전원 통과, .env/시크릿 Git 이력 0건입니다.&#10;타 팀 교차 테스트 #40~#58 총 19건 중 16건 Pass(#40·#49 부분, #56 보류, GitHub 20/20 Closed)와 기존 중복 태그 버그(#13), Vision Prompt Caching(9cd4092), PR #64 best_shots.id 익명화·구버전 validate_vlm.py 제거, 그리고 보안 체크리스트 8/8 완료(#3 Cloud Secrets·#6 탭 3 E2E-9·#8 E2E-6 로컬 LIVE 네트워크 복구)와 E2E-2 재확인(photo_#1~3)까지 반영했습니다.&#10;f93f7ea·a8629d1 UI 및 슬라이더 동기화(5.0→8.0/6.0 복구)도 배포 앱에서 재확인했고, 남은 항목(E2E-9 탭 1 촬영 의도 경로, LIVE 챗봇 '보류' 응답 재확인, CROSS_TEST_W15 서명·배포 SHA)은 투명하게 구분해 정리했습니다.">
+      <section class="slide light" data-notes="[12:30–13:00 · 1인]&#10;검증과 보안 요약입니다. 최신 main Mock 모드 pytest 301 passed, UI AppTest 11/11 전원 통과, .env/시크릿 Git 커밋 이력 0건입니다.&#10;교차 테스트 16/19 Pass(#40~#58, GitHub 20/20 Closed: #40·#49 부분 / #56 의도적 보류), PR #64 best_shots.id 익명화·validate_vlm.py 제거, Prompt Caching(9cd4092), 보안 체크리스트 8/8 완료, E2E-2 재확인(photo_#1~3), f93f7ea·a8629d1 배포 UI·슬라이더 동기화(5.00→8.00/6.00) 재확인까지 마쳤습니다.&#10;남은 항목(E2E-9 탭 1 촬영 의도 경로, 챗봇 &#x27;보류&#x27; LIVE 응답, CROSS_TEST_W15 서명·배포 SHA)은 투명하게 구분했습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">05</span> · Verification &amp; Security</span>
           <span>권장 0.5분</span>
@@ -1989,7 +1989,7 @@
             <div class="big-kpi">
               <div class="num" style="color:var(--sky-deep);">11/11</div>
               <b>UI AppTest 회귀</b>
-              <span>fallback · 썸네일 · C컷 · 슬라이더 · 추천 질문</span>
+              <span>fallback · 썸네일 · C컷 · 슬라이더 · Q&amp;A</span>
             </div>
             <div class="big-kpi">
               <div class="num" style="color:var(--light-ink);">0<small>건</small></div>
@@ -1999,7 +1999,7 @@
             <div class="big-kpi">
               <div class="num" style="color:var(--amber-deep);">16/19</div>
               <b>교차 테스트 Pass</b>
-              <span>#40–#58 (Major 3건 포함 · #56 보류)</span>
+              <span>20/20 Closed (#13 포함) · 3건 부분/보류</span>
             </div>
           </div>
 
@@ -2025,7 +2025,7 @@
       </section>
 
       <!-- ==================== 11. LESSONS & ROADMAP (DARK) ==================== -->
-      <section class="slide dark" data-notes="[13:10–14:10 · 김도혁]&#10;인간-AI 협업 교훈 3가지: ① 프롬프트+코드 2중 가드 필수 ② Mock 통과≠실전 안전(실데이터 리허설에서 버그 발견) ③ 계약 분리와 Scope Lock 덕분에 큰 UI 개편도 안전했습니다.&#10;Vision Prompt Caching(9cd4092)까지 반영한 뒤, 다음 단계로는 Haiku→Sonnet 2단 라우팅, 전역 상태 리팩토링 + 비동기 Batch(1,000장, 50%↓), 유사 컷 클러스터링·개인화 가중치, 로컬 RAW/XMP로 확장할 계획입니다.">
+      <section class="slide dark" data-notes="[13:00–13:50 · 1인]&#10;인간-AI 협업 교훈 3가지:&#10;① 프롬프트 + 코드 2중 가드 — 말로 지시하는 것만으론 스키마가 깨집니다.&#10;② Mock 통과 ≠ 실전 안전 — EXIF 회전·촬영일 누락·400 오류는 실데이터 리허설에서야 잡혔습니다.&#10;③ 계약 분리 &amp; Scope Lock — 백엔드를 고정하고 덜어낸 덕분에 15주차 큰 UI 개편도 안전했습니다.&#10;다음 단계: Haiku 기본 + 경계컷 20% Sonnet 2단 라우팅 → 전역 상태 리팩토링 + 비동기 Batch(1,000장, 50%↓) → 유사 컷 클러스터링·개인화·RAW/XMP.">
         <div class="meta-row">
           <span><span class="kicker-accent">05</span> · Lessons &amp; Roadmap</span>
           <span>권장 1분</span>
@@ -2076,7 +2076,7 @@
       </section>
 
       <!-- ==================== 12. CLOSING (DARK) ==================== -->
-      <section class="slide dark closing" data-notes="[14:10–14:55 · 김도혁]&#10;팀원 5명의 최종 역할 요약입니다. 하정윤(LLM·장르 UI·리디자인), 류시향(전처리·세션 묶기·Vision 브릿지), 신비(응답 검증·3탭 E2E UI·오류 UX), 박상현(정제·LIVE 검증·토큰 리포트), 김도혁(배포·Secrets·보안 감사).&#10;AI에게 일을 시키고 결과에 책임지는 과정을 기록했습니다. 감사합니다. 질문해 주세요!">
+      <section class="slide dark closing" data-notes="[13:50–14:30 · 1인]&#10;아트서강 팀 5명의 역할 요약입니다. 하정윤(LLM·장르 UI·리디자인), 류시향(전처리·세션 묶기·Vision 브릿지), 신비(응답 검증·3탭 E2E UI·오류 UX), 박상현(정제·LIVE 검증·토큰 리포트), 김도혁(Cloud 배포·Secrets·보안 감사).&#10;한 학기 동안 AI에게 일을 시키고, 결과에 책임지는 과정을 끝까지 기록했습니다. 발표를 들어주셔서 감사합니다. 질문 있으시면 편하게 말씀해 주세요!">
         <div class="meta-row">
           <span>THANK YOU</span>
           <span class="kicker-accent">Q&amp;A · 5 MIN</span>
