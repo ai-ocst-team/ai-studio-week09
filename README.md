@@ -157,7 +157,6 @@ llm_service.py / Core Pipeline
 | [docs/week15/SECURITY_CHECKLIST_W15.md](docs/week15/SECURITY_CHECKLIST_W15.md) | 15주차 1차 보안 점검 상세 ([Git 이력 검사 원기록](docs/week15/evidence/SECURITY_HISTORY_W15.md)) |
 | [docs/week15/VERIFICATION_W15.md](docs/week15/VERIFICATION_W15.md) | 15주차 1차 통합 검증 원기록 |
 | [tests/pytest_week15_log.txt](tests/pytest_week15_log.txt) | `pytest` 전체 통과 원본 로그 ([296건 캡처](docs/screenshots_w15/pytest_week15_pass.png) · [301건 재확인 캡처](docs/screenshots_w15/pytest_week15_301_recheck.png)) |
-| [FEEDBACK_LOG.md](FEEDBACK_LOG.md) | 주차별 교차 테스트 피드백 및 조치 기록 |
 
 ### 2. 16주차 발표 · 벤치마크
 | 문서 | 설명 |
@@ -194,6 +193,6 @@ llm_service.py / Core Pipeline
 ## 이전 주차 기록
 
 - **주차별 체크리스트**: [9주차](9주차_체크리스트.md) · [10주차](10주차_체크리스트.md) · [11주차](11주차_체크리스트.md) · [12주차](12주차_체크리스트.md) · [13주차](13주차_체크리스트.md) · [15주차](15주차_체크리스트.md)
-- **이전 주차 리포트 · 발표자료**: [10주차 Task 5](docs/week10_task5.md) · [초기 프롬프트 초안(Task 3)](prompts/README.md) · [11주차 검증](docs/week11_verification.md) · [13주차 리포트](docs/week13_report.md) · [14주차 변경 정리](docs/week14_post_week13_changes.md) · [14주차 발표 HTML](docs/week14_presentation.html) · [설계문서 V1](docs/설계문서_V1_최종완성본.md)
-- **모듈별 보안 점검표 · README**: [prepare_photo](prepare_photo/SECURITY_CHECKLIST.md) · [analyze_with_gemini](analyze_with_gemini/SECURITY_CHECKLIST.md) · [validate_vlm_response](validate_vlm_response/security_checklist.md) · [clean_analysis_dataframe (README](clean_analysis_dataframe/README.md) / [보안)](clean_analysis_dataframe/SECURITY_CHECKLIST.md) · [aggregate_photo_insights](aggregate_photo_insights/SECURITY_CHECKLIST.md)
+- **이전 주차 리포트 · 발표자료**: [10주차 Task 5](docs/week10_task5.md) · [초기 프롬프트 초안(Task 3)](prompts/README.md) · [11주차 검증](docs/week11_verification.md) · [12주차 피드백 로그](FEEDBACK_LOG.md) · [13주차 리포트](docs/week13_report.md) · [14주차 변경 정리](docs/week14_post_week13_changes.md) · [14주차 발표 HTML](docs/week14_presentation.html) · [설계문서 V1](docs/설계문서_V1_최종완성본.md)
+- **모듈별 보안 점검표 · README**: [analyze_with_gemini](analyze_with_gemini/SECURITY_CHECKLIST.md) · [validate_vlm_response](validate_vlm_response/security_checklist.md) · `clean_analysis_dataframe` ([README](clean_analysis_dataframe/README.md) · [보안](clean_analysis_dataframe/SECURITY_CHECKLIST.md)) · [aggregate_photo_insights](aggregate_photo_insights/SECURITY_CHECKLIST.md)
 - **9~13주차 원본 README (CLI 파이프라인 및 구버전 실행 안내)**: [README_old.md](README_old.md)
