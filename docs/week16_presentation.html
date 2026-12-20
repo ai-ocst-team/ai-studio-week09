@@ -1254,7 +1254,7 @@
       </section>
 
       <!-- ==================== 6. WHY THIS MODEL & COST (DARK) ==================== -->
-      <section class="slide dark" data-notes="[04:10–05:00 · 박상현]&#10;13주차 실측 8,693토큰 중 82%가 Vision에서 나왔습니다. 여러 장 평가하는 앱이라 무거운 모델은 비용·지연 부담이 큽니다.&#10;.env 기준 claude-haiku-5-5 단가($0.10/$0.50 per 1M tok)로 환산하면 1회 완주 약 2원, 1장 약 0.44원, 100장도 약 45원입니다.&#10;29종 계약이 포함된 system 블록에 Prompt Caching(cache_control: ephemeral)과 캐시 토큰 추적(9cd4092)을 적용 완료했습니다. E2E-1 실측 Vision 3장 기준 쓰기 1,349 · 읽기 2,698 tok으로 2·3번째 장이 캐시에 정확히 적중했습니다.">
+      <section class="slide dark" data-notes="[04:10–05:00 · 박상현]&#10;13주차 실측 8,693토큰 중 82%가 Vision(사진 평가)에서 나왔습니다. 여러 장 평가하는 앱이라 무거운 모델은 비용 부담이 큽니다.&#10;실제 앱과 동일한 V8.4 · 1568px · Prompt Caching 조건(인물 20장, 1,400원/$)에서 사진 평가 비용을 비교하면, Haiku 5.5는 1장 약 1.2원(100장 약 123원), Sonnet 5.5는 1장 약 12.4원(100장 약 1,239원)으로 약 10배 차이입니다.&#10;29종 계약이 포함된 system 블록에 Prompt Caching(cache_control: ephemeral)과 캐시 토큰 추적(9cd4092)을 적용 완료했습니다. E2E-1 실측 Vision 3장 기준 쓰기 1,349 · 읽기 2,698 tok으로 2·3번째 장이 캐시에 정확히 적중했습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · Model &amp; Cost Economics</span>
           <span>권장 1분</span>
@@ -1284,23 +1284,23 @@
 
             <div>
               <div class="reason-item" style="padding:18px 0;">
-                <b>1회 2원 · 100장 45원 수준</b>
-                <span><span class="mono">$0.10 / $0.50</span> per 1M tok (≤100K) — 대량 선별 앱에서 압도적 경제성</span>
+                <b>사진 평가: Haiku 1.2원 vs Sonnet 12.4원</b>
+                <span><span class="mono">$0.10/$0.50</span> vs <span class="mono">$2.00/$10.00</span> per 1M tok — 동일 <span class="mono">V8.4 · 1568px</span> 캐시 실측 기준 약 <strong>10배 차이</strong></span>
               </div>
               <div class="cost-strip">
-                <div class="cost-mini"><b>약 2원</b><span>1회 완주 시연<br />(8,693 tok)</span></div>
-                <div class="cost-mini"><b>약 0.44원</b><span>Vision 1장 평균<br />(2,377 tok)</span></div>
-                <div class="cost-mini"><b class="green">약 45원</b><span>출사 100장 평가<br />(선형 추정)</span></div>
+                <div class="cost-mini"><b class="green">약 1.2원</b><span>Haiku 5.5 · 1장<br />(100장 ≈ 123원)</span></div>
+                <div class="cost-mini"><b style="color:var(--amber);">약 12.4원</b><span>Sonnet 5.5 · 1장<br />(100장 ≈ 1,239원)</span></div>
+                <div class="cost-mini"><b style="color:var(--sky);">약 1/10</b><span>동일 V8.4 기준<br />사진 평가 비용</span></div>
               </div>
               <div class="cache-note">
-                <strong>최종 앱 적용 완료 (<span class="mono">9cd4092</span>):</strong> <span class="mono">1568px + effort=low</span>(장당 약 1.1원·4.1s) + <strong>system Prompt Caching</strong> 적용<br />
+                <strong>최종 앱 적용 완료 (<span class="mono">9cd4092</span>):</strong> <span class="mono">1568px + effort=low + V8.4</span> + <strong>system Prompt Caching</strong> 적용<br />
                 <strong>E2E-1 실측 (Vision 3장):</strong> 쓰기 <strong>1,349</strong> · 읽기 <strong>2,698 tok</strong> (2·3번째 장 적중)
               </div>
             </div>
           </div>
         </div>
 
-        <div class="foot"><span>단가: claude-haiku-5-5 (1,400원/$) · 실측: 13주차 8,693 tok</span><span>6 / 14</span></div>
+        <div class="foot"><span>단가: 1,400원/$ · 실측: phase17·18 인물 20장 캐시 (토큰 비중은 13주차 8,693 tok)</span><span>6 / 14</span></div>
       </section>
 
       <!-- ==================== 7. PROMPT SWEET-SPOT (LIGHT · LIVE BENCHMARK RESULTS) ==================== -->
@@ -1663,7 +1663,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md</span><span>10 / 14</span></div>
+        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md · Space / → 다음 사례 전환</span><span>10 / 14</span></div>
       </section>
 
       <!-- ==================== 9. LIVE DEMO (DARK · GALLERY) ==================== -->
@@ -1886,8 +1886,27 @@
       notesBody.textContent = slides[cur].dataset.notes || '';
     }
 
-    function next() { show(cur + 1); }
-    function prev() { show(cur - 1); }
+    let curStory = 0;
+    const storySlideIdx = slides.findIndex((sl) => sl.querySelector('#storyHeadline'));
+
+    function next() {
+      if (cur === storySlideIdx && curStory < STORIES.length - 1) {
+        showStory(curStory + 1);
+        return;
+      }
+      const target = cur + 1;
+      if (target === storySlideIdx) showStory(0);
+      show(target);
+    }
+    function prev() {
+      if (cur === storySlideIdx && curStory > 0) {
+        showStory(curStory - 1);
+        return;
+      }
+      const target = cur - 1;
+      if (target === storySlideIdx) showStory(STORIES.length - 1);
+      show(target);
+    }
     function toggleOverview() { document.body.classList.toggle('overview'); fit(); }
     function toggleNotes() { notes.classList.toggle('open'); }
     function toggleFS() {
@@ -1974,9 +1993,10 @@
     ];
 
     function showStory(idx, btn) {
-      document.querySelectorAll('.story-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      const s = STORIES[idx];
+      curStory = Math.max(0, Math.min(STORIES.length - 1, idx));
+      const buttons = document.querySelectorAll('.story-btn');
+      buttons.forEach((b, i) => b.classList.toggle('active', btn ? b === btn : i === curStory));
+      const s = STORIES[curStory];
       document.getElementById('storyHeadline').innerHTML = s.headline;
       document.getElementById('storyFile').textContent = s.file;
       document.getElementById('storyCommit').textContent = s.commit;
