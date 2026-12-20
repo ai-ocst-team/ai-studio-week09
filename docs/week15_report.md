@@ -82,7 +82,7 @@
 
 | 증빙 | 경로 | 상태 |
 | --- | --- | --- |
-| pytest 전체 로그 (Task C) | [`tests/pytest_week15_log.txt`](../tests/pytest_week15_log.txt) | 병합 완료 (PR #67 · `296 passed, 13 warnings in 41.81s`, 최신 병합 기준 `299 passed`) |
+| pytest 전체 로그 (Task C) | [`tests/pytest_week15_log.txt`](../tests/pytest_week15_log.txt) | 병합 완료 (PR #67 · `296 passed, 13 warnings in 41.81s`, 최신 `a8629d1` 기준 `301 passed`) |
 | pytest 통과 캡처 (Task C) | [`docs/screenshots_w15/pytest_week15_pass.png`](screenshots_w15/pytest_week15_pass.png) | 병합 완료 (PR #67) |
 | 교차 테스트 이슈 트리아지 (Task B) | [`docs/week15/CROSS_TEST_W15.md`](week15/CROSS_TEST_W15.md) | 병합 완료 (PR #68) |
 

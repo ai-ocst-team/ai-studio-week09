@@ -1701,7 +1701,7 @@
       </section>
 
       <!-- ==================== 10. VERIFICATION (LIGHT · BIG NUMBERS) ==================== -->
-      <section class="slide light" data-notes="[11:55–12:25 · 김도혁]&#10;검증·보안 요약입니다. Mock 모드 pytest 296건+(회귀 테스트 추가 반영), UI AppTest 4건 전원 통과, .env/시크릿 Git 이력 0건입니다.&#10;타 팀 교차 테스트 이슈(C컷 대표샷 중복 #40, 챗봇 맥락 단절 #57, 판단 근거 #58, 중복 태그 집계 #13), Vision Prompt Caching(9cd4092), 그리고 PR #64의 best_shots.id 익명화와 구버전 validate_vlm.py 제거까지 반영했습니다.&#10;남은 마감 항목(E2E-6 네트워크 오류/재시도, Cloud Secrets 확인자·일자 기록, E2E-9 탭 1 촬영 의도 경로)은 투명하게 구분해 정리했습니다.">
+      <section class="slide light" data-notes="[11:55–12:25 · 김도혁]&#10;검증·보안 요약입니다. Mock 모드 pytest 301건(301 passed, 13 warnings in 26.88s), UI AppTest 11건 전원 통과, .env/시크릿 Git 이력 0건입니다.&#10;타 팀 교차 테스트 #40~#58 총 19건 중 16건 Pass(#40·#49 부분, #56 보류)와 기존 중복 태그 버그(#13), Vision Prompt Caching(9cd4092), PR #64 best_shots.id 익명화·구버전 validate_vlm.py 제거, 그리고 보안 체크리스트 8/8 완료(#3 Cloud Secrets·#6 탭 3 E2E-9·#8 E2E-6 로컬 LIVE 네트워크 복구)와 E2E-2 재확인(photo_#1~3)까지 반영했습니다.&#10;남은 항목(E2E-9 탭 1 촬영 의도 경로, f93f7ea·a8629d1 배포 후 LIVE 재확인, CROSS_TEST_W15 서명·이슈 종료)은 투명하게 구분해 정리했습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">05</span> · Verification &amp; Security</span>
           <span>권장 0.5분</span>
@@ -1711,46 +1711,46 @@
         <div class="body">
           <div class="big-kpis">
             <div class="big-kpi">
-              <div class="num" style="color:var(--emerald-deep);">296</div>
+              <div class="num" style="color:var(--emerald-deep);">301</div>
               <b>pytest 전체 통과</b>
-              <span>PR #67 기준 · Mock 모드 비용 0원</span>
+              <span>최신 main 기준 · Mock 모드 비용 0원</span>
             </div>
             <div class="big-kpi">
-              <div class="num" style="color:var(--sky-deep);">4/4</div>
+              <div class="num" style="color:var(--sky-deep);">11/11</div>
               <b>UI AppTest 회귀</b>
-              <span>fallback · 썸네일 · C컷 분리</span>
+              <span>fallback · 썸네일 · C컷 · 슬라이더 · 추천 질문</span>
             </div>
             <div class="big-kpi">
               <div class="num" style="color:var(--light-ink);">0<small>건</small></div>
               <b>키 · .env Git 이력</b>
-              <span>Cloud Secrets 분리 관리</span>
+              <span>보안 체크리스트 8/8 완료</span>
             </div>
             <div class="big-kpi">
-              <div class="num" style="color:var(--amber-deep);">15+</div>
-              <b>교차 테스트 반영</b>
-              <span>#40–#57 (Major 2건 포함)</span>
+              <div class="num" style="color:var(--amber-deep);">16/19</div>
+              <b>교차 테스트 Pass</b>
+              <span>#40–#58 (Major 3건 포함 · #56 보류)</span>
             </div>
           </div>
 
           <div class="verify-cols">
             <div>
-              <div class="col-label" style="color:var(--emerald-deep);">완료한 핵심 방어</div>
-              <div class="v-line"><b>✓</b>C컷 대표샷 중복 제거(#40) · 챗봇 맥락 fallback(#57)</div>
-              <div class="v-line"><b>✓</b>EXIF GPS 제거 · 프롬프트 인젝션 격리 · XSS <span class="mono">escape</span></div>
+              <div class="col-label" style="color:var(--emerald-deep);">완료한 핵심 방어 · 검증</div>
+              <div class="v-line"><b>✓</b>C컷 중복 제거(#40 UI) · 챗봇 맥락 fallback(#57) · 판단 근거(#58)</div>
+              <div class="v-line"><b>✓</b>EXIF GPS 제거 · 인젝션 격리 · XSS <span class="mono">escape</span> · 중복 태그 수정(#13)</div>
               <div class="v-line"><b>✓</b><span class="mono">best_shots.id</span> 익명화 · 구버전 <span class="mono">validate_vlm.py</span> 제거(PR #64)</div>
-              <div class="v-line"><b>✓</b>판단 근거(<span class="mono">reason</span>, #58) · 중복 태그 집계 수정(#13)</div>
-              <div class="v-line"><b>✓</b>Vision Prompt Caching · 캐시 토큰 추적(<span class="mono">9cd4092</span>)</div>
+              <div class="v-line"><b>✓</b>보안 8/8 완료 (#3 Cloud Secrets · #6 탭 3 E2E-9 · #8 E2E-6 복구)</div>
+              <div class="v-line"><b>✓</b>E2E-2 재확인(<span class="mono">photo_#1~3</span>) · Vision Prompt Caching(<span class="mono">9cd4092</span>)</div>
             </div>
             <div>
-              <div class="col-label" style="color:var(--amber-deep);">정직하게 남긴 마감 항목</div>
-              <div class="v-line warn"><b>!</b>E2E-6 · 네트워크 차단/API 오류 후 재시도 실측</div>
-              <div class="v-line warn"><b>!</b>보안 체크리스트 #3 · Cloud Secrets 확인자·일자 기재</div>
-              <div class="v-line warn"><b>!</b>E2E-9 탭 1 <span class="mono">촬영 의도</span> 경로 · 배포 반영 재확인</div>
+              <div class="col-label" style="color:var(--amber-deep);">정직하게 남긴 후속 항목</div>
+              <div class="v-line warn"><b>!</b>E2E-9 탭 1 <span class="mono">촬영 의도</span> 인젝션 경로 (미실행)</div>
+              <div class="v-line warn"><b>!</b><span class="mono">f93f7ea·a8629d1</span> 수정분(슬라이더·보류 규칙·탭 이동) 배포 재확인</div>
+              <div class="v-line warn"><b>!</b><span class="mono">CROSS_TEST_W15</span> 서명 · 배포 SHA · GitHub 이슈 종료 반영</div>
             </div>
           </div>
         </div>
 
-        <div class="foot"><span>근거: SECURITY_CHECKLIST.md · ai_log/15주차</span><span>12 / 14</span></div>
+        <div class="foot"><span>근거: SECURITY_CHECKLIST.md (8/8) · docs/week15_report.md · CROSS_TEST_W15.md</span><span>12 / 14</span></div>
       </section>
 
       <!-- ==================== 11. LESSONS & ROADMAP (DARK) ==================== -->
