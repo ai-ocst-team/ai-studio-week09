@@ -128,7 +128,7 @@ def test_tab1_vision_fallback_reaches_chat_context_and_preserves_history(monkeyp
         assert not at.exception
         assert len(captured_contexts) == 1
         assert captured_contexts[0] is not None
-        assert captured_contexts[0]["session_label"] == "탭 1 Vision 평가"
+        assert captured_contexts[0]["session_label"] == "사진 평가(Vision) 결과"
         assert captured_contexts[0]["total_photos"] == 1
 
         # 맥락(장르 기준) 변경 시 기존 대화가 바로 사라지지 않고 경고 상태로 유지되어야 함
@@ -249,9 +249,10 @@ def test_tab1_to_tab2_thumbnails_link_render_and_clear(monkeypatch):
         run_btn.click().run()
         assert not at.exception
 
-        apply_btn = next(b for b in at.button if b.label == "📊 이 결과를 대시보드 & AI 리포트(탭 2)에 적용")
+        apply_btn = next(b for b in at.button if b.label == "📊 이 결과를 '결과 보기'에 적용하고 이동")
         apply_btn.click().run()
         assert not at.exception
+        assert at.session_state["main_active_tab"] == "📊 결과 보기"
         thumbs = at.session_state["linked_vision_thumbnails"]
         assert set(thumbs.keys()) == {"a_shot.jpg", "c_shot.png"}
         assert all(val.startswith("data:image/jpeg;base64,") for val in thumbs.values())
@@ -356,7 +357,7 @@ def test_vision_summary_and_reason_display_helpers_and_tab_render(monkeypatch):
         assert "실내 책상 위 컵" in markdown_blob
         assert "배경이 산만하고 빛이 약함" in markdown_blob
 
-        apply_btn = next(b for b in at.button if b.label == "📊 이 결과를 대시보드 & AI 리포트(탭 2)에 적용")
+        apply_btn = next(b for b in at.button if b.label == "📊 이 결과를 '결과 보기'에 적용하고 이동")
         apply_btn.click().run()
         assert not at.exception
 
@@ -426,13 +427,14 @@ def test_tab1_apply_overrides_existing_csv_and_reset_clears_linked_state(monkeyp
         assert not at.exception
 
         # 탭 1 결과를 탭 2에 적용하면 기존 CSV가 비워지고 Vision 결과(2장)로 실제 교체되어야 함
-        apply_btn = next(b for b in at.button if b.label == "📊 이 결과를 대시보드 & AI 리포트(탭 2)에 적용")
+        apply_btn = next(b for b in at.button if b.label == "📊 이 결과를 '결과 보기'에 적용하고 이동")
         apply_btn.click().run()
         assert not at.exception
+        assert at.session_state["main_active_tab"] == "📊 결과 보기"
         assert at.session_state["csv_uploader_nonce"] == 1
         assert at.session_state["data_source"] == "vision"
         assert len(at.session_state["prepared_df"]) == 2
-        assert any("탭 1 평가 결과(2장)" in s.value for s in at.success)
+        assert any("사진 평가 결과(2장)" in s.value for s in at.success)
 
         # 평가 결과 영역 바깥의 전체 삭제 버튼 클릭 시 촬영 의도·탭 1·탭 2 연동 상태 모두 정리되어야 함
         reset_btn = next(b for b in at.button if b.label == "🗑️ 전체 삭제 / 새로 평가")
@@ -574,6 +576,16 @@ def test_cutoff_inversion_resets_sliders_and_warns(monkeypatch):
         load_sample_btn.click().run()
         assert not at.exception
 
+        # '사진 평가' 탭에서는 사이드바 필터가 숨겨져야 함 (토큰 모니터만 유지)
+        assert at.session_state["main_active_tab"] == "📷 사진 평가"
+        assert len(at.sidebar.slider) == 0
+
+        # '결과 보기' 탭으로 전환하면 사이드바 필터가 표시됨
+        at.session_state["pending_active_tab"] = "📊 결과 보기"
+        at.run()
+        assert not at.exception
+        assert at.session_state["main_active_tab"] == "📊 결과 보기"
+
         a_slider = next(sl for sl in at.sidebar.slider if sl.label == "A컷 기준 점수 (이상)")
         a_slider.set_value(5.0).run()
         assert not at.exception
@@ -590,6 +602,56 @@ def test_cutoff_inversion_resets_sliders_and_warns(monkeypatch):
         assert not at.exception
         assert at.session_state["a_cutoff_filter"] == 8.5
         assert not any("기본값(8.0 / 6.0)으로 되돌렸습니다" in w.value for w in at.sidebar.warning)
+
+        # '적용 기준 변경 바로가기' 클릭 시 '사진 평가' 탭으로 이동하고, 필터는 숨겨지되 값은 보존됨
+        jump_btn = next(b for b in at.button if b.key == "criteria_jump_results")
+        jump_btn.click().run()
+        assert not at.exception
+        assert at.session_state["main_active_tab"] == "📷 사진 평가"
+        assert len(at.sidebar.slider) == 0
+        assert at.session_state["a_cutoff_filter"] == 8.5
+
+        # 다시 '결과 보기' 탭으로 돌아오면 이전 필터 값이 그대로 복원됨
+        at.session_state["pending_active_tab"] = "📊 결과 보기"
+        at.run()
+        assert not at.exception
+        a_slider = next(sl for sl in at.sidebar.slider if sl.label == "A컷 기준 점수 (이상)")
+        assert a_slider.value == 8.5
+
+
+def test_build_chat_starter_prompts_reflects_evaluation_context():
+    import app as photo_app
+
+    # 맥락 없음/빈 데이터 → 기본 질문 유지
+    assert photo_app._build_chat_starter_prompts(None) == photo_app.CHAT_STARTER_PROMPTS
+    assert photo_app._build_chat_starter_prompts({"total_photos": 0}) == photo_app.CHAT_STARTER_PROMPTS
+
+    # A컷 복수 + 초점 이탈 보류 + 상위 태그
+    prompts = photo_app._build_chat_starter_prompts({
+        "total_photos": 5,
+        "a_cut_count": 3,
+        "b_cut_count": 1,
+        "c_cut_count": 1,
+        "top_tags": ["자연풍경", "노을"],
+        "c_cut_samples": [{"id": "c_cut_#1", "final_score": 4.1, "focus_status": "초점 이탈"}],
+    })
+    assert len(prompts) == 3
+    assert prompts[0] == "A컷 3장 중 대표로 올릴 첫 장을 추천해 줘"
+    assert prompts[1] == "초점 이탈로 보류된 사진은 왜 점수가 낮았나요?"
+    assert prompts[2] == "'#자연풍경' 태그 사진의 강점을 살리는 촬영 팁은?"
+
+    # A컷 0장 + B컷만 있음 + dict 형태 top_tags
+    prompts_b = photo_app._build_chat_starter_prompts({
+        "total_photos": 2,
+        "a_cut_count": 0,
+        "b_cut_count": 2,
+        "c_cut_count": 0,
+        "top_tags": [{"tag": "골든아워", "avg_score": 7.5, "count": 2}],
+    })
+    assert len(prompts_b) == 3
+    assert "B컷 2장" in prompts_b[0]
+    assert "B컷 2장" in prompts_b[1]
+    assert "'#골든아워'" in prompts_b[2]
 
 
 

@@ -35,6 +35,10 @@ from llm_service import get_active_model, is_mock_mode
 DEFAULT_A_CUTOFF = 8.0
 DEFAULT_B_CUTOFF = 6.0
 MAX_PHOTOS = 5
+TAB_EVAL = "📷 사진 평가"
+TAB_RESULTS = "📊 결과 보기"
+TAB_ASK = "💬 AI에게 물어보기"
+MAIN_TAB_KEY = "main_active_tab"
 SAMPLE_CSV_PATH = Path(__file__).resolve().parent / "sample_data" / "sample_photos.csv"
 SAMPLE_CSV_100_PATH = Path(__file__).resolve().parent / "sample_data" / "sample_photos_100.csv"
 DISPLAY_COLUMN_ORDER: tuple[str, ...] = (
@@ -548,7 +552,7 @@ def _score_bars_html(row: pd.Series) -> str:
 def _render_onboarding_cards() -> None:
     """업로드 전 초기 화면에 3단계 사용 흐름 안내 카드를 렌더링한다."""
     steps = [
-        ("STEP 1", "사진 업로드 (또는 탭 2 CSV)", "탭 1에 최대 5장의 사진(JPG/PNG/WEBP)을 바로 올리거나, 탭 2에서 분석 결과 CSV를 업로드합니다."),
+        ("STEP 1", "사진 업로드 (또는 결과 보기 CSV)", f"{TAB_EVAL}에 최대 5장의 사진(JPG/PNG/WEBP)을 바로 올리거나, {TAB_RESULTS}에서 분석 결과 CSV를 업로드합니다."),
         ("STEP 2", "A/B/C컷 자동 선별", "구도·빛·색·기술 점수와 감성 태그, 초점 상태를 분석해 대표샷과 정리 후보를 한눈에 구분합니다."),
         ("STEP 3", "AI 리포트 & Q&A", "날짜별 출사 묶음 통계와 AI 정리 리포트를 확인하고, 챗봇에게 선정 이유와 촬영 팁을 물어봅니다."),
     ]
@@ -809,9 +813,19 @@ def _init_session_state() -> None:
         st.session_state.data_source = "none"
     if "linked_vision_thumbnails" not in st.session_state:
         st.session_state.linked_vision_thumbnails = {}
+    if "pending_active_tab" not in st.session_state:
+        st.session_state.pending_active_tab = None
+    if MAIN_TAB_KEY not in st.session_state:
+        st.session_state[MAIN_TAB_KEY] = TAB_EVAL
     for widget_key in GENRE_WIDGET_KEYS.values():
         if widget_key not in st.session_state:
             st.session_state[widget_key] = []
+
+
+def _switch_tab(tab_label: str) -> None:
+    """위젯 콜백용: 다음 rerun 전에 활성 탭을 지정한 화면으로 전환한다."""
+    if tab_label in (TAB_EVAL, TAB_RESULTS, TAB_ASK):
+        st.session_state[MAIN_TAB_KEY] = tab_label
 
 
 def _reset_genre_criteria() -> None:
@@ -820,14 +834,34 @@ def _reset_genre_criteria() -> None:
         st.session_state[widget_key] = []
 
 
+def _on_gap_days_change() -> None:
+    st.session_state.gap_days_filter = st.session_state._ui_gap_days_filter
+
+
+def _on_session_change() -> None:
+    st.session_state.session_filter = st.session_state._ui_session_filter
+
+
+def _on_min_score_change() -> None:
+    st.session_state.min_score_filter = st.session_state._ui_min_score_filter
+
+
+def _on_tag_change() -> None:
+    st.session_state.tag_filter = st.session_state._ui_tag_filter
+
+
 def _sync_cutoff_thresholds() -> None:
     """A컷 기준이 B컷 기준 이하로 역전되면 두 슬라이더를 기본값으로 동기화한다."""
     s = st.session_state
-    if s.a_cutoff_filter <= s.b_cutoff_filter:
+    a_val = s.get("_ui_a_cutoff_filter", s.a_cutoff_filter)
+    b_val = s.get("_ui_b_cutoff_filter", s.b_cutoff_filter)
+    if a_val <= b_val:
         s.a_cutoff_filter = DEFAULT_A_CUTOFF
         s.b_cutoff_filter = DEFAULT_B_CUTOFF
         s.cutoff_reset_warning = True
     else:
+        s.a_cutoff_filter = a_val
+        s.b_cutoff_filter = b_val
         s.cutoff_reset_warning = False
 
 
@@ -858,24 +892,38 @@ def _count_selected_genre_criteria(selected: dict[str, list[str]]) -> int:
     return sum(len(values) for values in selected.values())
 
 
-def _render_criteria_summary_bar(selected: dict[str, list[str]], criteria_summary: str) -> None:
-    """탭 2·3에서 현재 적용 중인 장르별 선별 기준을 읽기 전용 요약 바로 표시한다."""
-    if criteria_summary:
-        count = _count_selected_genre_criteria(selected)
-        st.markdown(
-            f'<div class="pg-criteria-bar pg-criteria-bar-active">'
-            f'  <span><strong>⚙️ 적용 기준 ({count}개):</strong> {html.escape(criteria_summary)}</span>'
-            f'  <span class="pg-criteria-bar-note">탭 1에서 변경 가능</span>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-    else:
-        st.markdown(
-            '<div class="pg-criteria-bar">'
-            '  <span><strong>⚙️ 장르별 선별 기준:</strong> 기본 균형 기준</span>'
-            '  <span class="pg-criteria-bar-note">혼합 앨범 설정은 탭 1에서 변경 가능</span>'
-            '</div>',
-            unsafe_allow_html=True,
+def _render_criteria_summary_bar(
+    selected: dict[str, list[str]],
+    criteria_summary: str,
+    key_suffix: str = "default",
+) -> None:
+    """결과 보기·AI에게 물어보기에서 현재 적용 중인 장르별 선별 기준과 변경 바로가기를 표시한다."""
+    bar_col, jump_col = st.columns([4.4, 1.6], vertical_alignment="center")
+    with bar_col:
+        if criteria_summary:
+            count = _count_selected_genre_criteria(selected)
+            st.markdown(
+                f'<div class="pg-criteria-bar pg-criteria-bar-active">'
+                f'  <span><strong>⚙️ 적용 기준 ({count}개):</strong> {html.escape(criteria_summary)}</span>'
+                f'  <span class="pg-criteria-bar-note">사진 평가에서 변경 가능</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            st.markdown(
+                '<div class="pg-criteria-bar">'
+                '  <span><strong>⚙️ 장르별 선별 기준:</strong> 기본 균형 기준</span>'
+                '  <span class="pg-criteria-bar-note">혼합 앨범 설정은 사진 평가에서 변경 가능</span>'
+                '</div>',
+                unsafe_allow_html=True,
+            )
+    with jump_col:
+        st.button(
+            "적용 기준 변경 바로가기",
+            key=f"criteria_jump_{key_suffix}",
+            on_click=_switch_tab,
+            args=(TAB_EVAL,),
+            width="stretch",
         )
 
 
@@ -1176,7 +1224,7 @@ def _build_vision_chat_context(criteria_summary: str) -> tuple[dict[str, Any] | 
         graded,
         summary,
         counts,
-        session_label="탭 1 Vision 평가",
+        session_label="사진 평가(Vision) 결과",
         culling_criteria=criteria_summary,
         a_cutoff=DEFAULT_A_CUTOFF,
         b_cutoff=DEFAULT_B_CUTOFF,
@@ -1217,7 +1265,7 @@ def _render_vision_tab() -> None:
                 "전체 삭제",
                 on_click=_clear_vision_uploads,
                 disabled=upload_count == 0,
-                help="업로드한 사진, 촬영 의도, 평가 결과 및 탭 2·3에 연동된 Vision 결과를 초기화합니다.",
+                help=f"업로드한 사진, 촬영 의도, 평가 결과 및 {TAB_RESULTS}·{TAB_ASK}에 연동된 Vision 결과를 초기화합니다.",
                 width="stretch",
             )
 
@@ -1312,7 +1360,7 @@ def _render_vision_tab() -> None:
         st.button(
             "🗑️ 전체 삭제 / 새로 평가",
             on_click=_clear_vision_uploads,
-            help="업로드한 사진, 촬영 의도, 평가 결과 및 탭 2·3에 연동된 Vision 결과를 모두 초기화합니다.",
+            help=f"업로드한 사진, 촬영 의도, 평가 결과 및 {TAB_RESULTS}·{TAB_ASK}에 연동된 Vision 결과를 모두 초기화합니다.",
             width="stretch",
         )
     if all_hold:
@@ -1369,6 +1417,39 @@ def _render_vision_tab() -> None:
     for col, grade in zip(st.columns(3), ("A컷", "B컷", "보류")):
         col.metric("C컷(보류)" if grade == "보류" else grade, f"{counts[grade]}장")
 
+    csv_df = format_vision_results_for_csv(graded)
+    col_send, col_dl = st.columns([1.6, 1.0])
+    with col_send:
+        if st.button("📊 이 결과를 '결과 보기'에 적용하고 이동", type="primary", width="stretch"):
+            clean_vision = prepare_uploaded_dataframe(csv_df)
+            thumbnails = _build_thumbnail_map(items, clean_vision)
+            _reset_session_data()
+            s.csv_uploader_nonce += 1
+            s.prepared_df = clean_vision
+            s.uploaded_file_sig = ("vision_eval", s.vision_signature)
+            s.dropped_row_count = count_dropped_rows(csv_df, clean_vision)
+            s.encoding_used = "utf-8"
+            s.data_source = "vision"
+            s.linked_vision_thumbnails = thumbnails
+            s.vision_apply_notice = (
+                f"사진 평가 결과({len(clean_vision)}장)를 '{TAB_RESULTS}'에 적용했습니다."
+            )
+            s.pending_active_tab = TAB_RESULTS
+            st.rerun()
+        st.caption(
+            f"날짜별 묶음 통계와 AI 정리 리포트로 바로 이동합니다. "
+            f"(기존 CSV가 열려 있어도 자동으로 교체되며, '{TAB_ASK}'도 함께 동기화됩니다.)"
+        )
+    with col_dl:
+        st.download_button(
+            "📥 평가 결과 CSV 다운로드",
+            csv_df.to_csv(index=False).encode("utf-8-sig"),
+            file_name="vision_eval_results.csv",
+            mime="text/csv",
+            width="stretch",
+        )
+        st.caption(f"평가 결과를 백업하거나, '{TAB_RESULTS}'에서 나중에 다시 불러올 때 사용하세요.")
+
     if len(ranked) > 1:
         st.subheader("🖼️ 전체 평가 사진 순위별 비교")
         cols = st.columns(min(3, len(ranked)))
@@ -1406,39 +1487,6 @@ def _render_vision_tab() -> None:
     with st.expander("📋 상세 점수 표 보기", expanded=False):
         st.dataframe(_format_table_for_display(ranked), hide_index=True, width="stretch")
 
-    csv_df = format_vision_results_for_csv(graded)
-    col_dl, col_send = st.columns(2)
-    with col_dl:
-        st.download_button(
-            "📥 평가 결과 CSV 다운로드",
-            csv_df.to_csv(index=False).encode("utf-8-sig"),
-            file_name="vision_eval_results.csv",
-            mime="text/csv",
-            width="stretch",
-        )
-        st.caption("평가 결과를 백업하거나, 탭 2에서 나중에 다시 불러와 통계·AI 리포트를 볼 때 사용하세요.")
-    with col_send:
-        if st.button("📊 이 결과를 대시보드 & AI 리포트(탭 2)에 적용", width="stretch"):
-            clean_vision = prepare_uploaded_dataframe(csv_df)
-            thumbnails = _build_thumbnail_map(items, clean_vision)
-            _reset_session_data()
-            s.csv_uploader_nonce += 1
-            s.prepared_df = clean_vision
-            s.uploaded_file_sig = ("vision_eval", s.vision_signature)
-            s.dropped_row_count = count_dropped_rows(csv_df, clean_vision)
-            s.encoding_used = "utf-8"
-            s.data_source = "vision"
-            s.linked_vision_thumbnails = thumbnails
-            s.vision_apply_notice = (
-                f"탭 1 평가 결과({len(clean_vision)}장)를 탭 2('📊 대시보드 & AI 리포트')에 적용했습니다! "
-                "상단 탭 2를 눌러 확인하세요."
-            )
-            st.rerun()
-        if s.vision_apply_notice:
-            st.success(s.vision_apply_notice)
-            s.vision_apply_notice = None
-        st.caption("방금 평가한 결과를 날짜별 묶음 통계와 AI 정리 리포트로 바로 넘깁니다. (기존 CSV가 열려 있어도 자동으로 교체되며, 탭 3 Q&A도 함께 동기화됩니다.)")
-
 
 def _load_csv(uploaded) -> pd.DataFrame | None:
     """잘못된 CSV는 탭 2에서만 중단하고 다른 탭을 계속 실행한다."""
@@ -1447,7 +1495,7 @@ def _load_csv(uploaded) -> pd.DataFrame | None:
         if s.data_source == "vision" and s.prepared_df is not None:
             info_col, clear_col = st.columns([5, 1.2])
             info_col.info(
-                f"📷 탭 1에서 평가한 사진 결과({len(s.prepared_df)}장)를 분석 중입니다. "
+                f"📷 사진 평가에서 평가한 사진 결과({len(s.prepared_df)}장)를 분석 중입니다. "
                 "다른 CSV를 업로드하면 자동으로 교체됩니다."
             )
             if clear_col.button("연동 해제", width="stretch"):
@@ -1536,11 +1584,15 @@ def _render_report(report: dict[str, Any]) -> None:
 def _render_dashboard_tab(
     selected_criteria: dict[str, list[str]],
     criteria_summary: str = "",
+    show_sidebar_filters: bool = True,
 ) -> dict[str, Any] | None:
     s = st.session_state
     st.subheader("대시보드 & AI 리포트")
-    st.caption("사진 분석 CSV 또는 탭 1 평가 결과를 날짜별 묶음으로 정리하고, A/B/C컷 통계와 AI 정리 리포트를 확인하세요.")
-    _render_criteria_summary_bar(selected_criteria, criteria_summary)
+    if s.vision_apply_notice:
+        st.success(s.vision_apply_notice)
+        s.vision_apply_notice = None
+    st.caption(f"사진 분석 CSV 또는 {TAB_EVAL} 결과를 날짜별 묶음으로 정리하고, A/B/C컷 통계와 AI 정리 리포트를 확인하세요.")
+    _render_criteria_summary_bar(selected_criteria, criteria_summary, key_suffix="results")
     uploaded = st.file_uploader(
         "사진 분석 CSV 파일을 드래그 앤 드롭하세요",
         type=["csv"],
@@ -1612,47 +1664,88 @@ def _render_dashboard_tab(
         st.warning("유효한 점수 데이터가 없습니다. final_score 값을 확인해 주세요.")
         return None
 
-    with st.sidebar.expander("📅 날짜별 묶음 설정", expanded=True):
-        gap = st.slider("묶음 기준 간격(일)", 1, 14, key="gap_days_filter")
-        sessions_df = group_photo_sessions(clean, gap_days=gap)
-        options = get_available_sessions(sessions_df)
-        if s.session_filter not in options:
-            s.session_filter = ALL_SESSIONS
-        session = st.selectbox("날짜 묶음 선택", options=options, key="session_filter")
-        session_df = filter_by_session(sessions_df, selected_session=session)
+    # 필터 상태는 영구 세션 키에 보존하고, 사이드바 위젯은 '결과 보기' 탭에서만 렌더링한다.
+    if s.a_cutoff_filter <= s.b_cutoff_filter:
+        s.a_cutoff_filter = DEFAULT_A_CUTOFF
+        s.b_cutoff_filter = DEFAULT_B_CUTOFF
+        s.cutoff_reset_warning = True
 
-    with st.sidebar.expander("✂️ A컷/B컷 선별 기준", expanded=True):
-        if s.a_cutoff_filter <= s.b_cutoff_filter:
-            s.a_cutoff_filter = DEFAULT_A_CUTOFF
-            s.b_cutoff_filter = DEFAULT_B_CUTOFF
-            s.cutoff_reset_warning = True
-        a = st.slider(
-            "A컷 기준 점수 (이상)",
-            0.0,
-            10.0,
-            step=0.1,
-            key="a_cutoff_filter",
-            on_change=_sync_cutoff_thresholds,
-        )
-        b = st.slider(
-            "B컷 기준 점수 (이상)",
-            0.0,
-            10.0,
-            step=0.1,
-            key="b_cutoff_filter",
-            on_change=_sync_cutoff_thresholds,
-        )
-        if s.cutoff_reset_warning:
-            st.warning("A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)으로 되돌렸습니다.")
+    gap = s.gap_days_filter
+    sessions_df = group_photo_sessions(clean, gap_days=gap)
+    options = get_available_sessions(sessions_df)
+    if s.session_filter not in options:
+        s.session_filter = ALL_SESSIONS
+    session = s.session_filter
+    session_df = filter_by_session(sessions_df, selected_session=session)
 
-    with st.sidebar.expander("🔎 분석 필터", expanded=True):
-        min_score = st.slider("최소 종합 점수", 0.0, 10.0, step=0.1, key="min_score_filter")
-        tags = get_available_tags(session_df)
-        if s.tag_filter not in tags:
-            s.tag_filter = ALL_TAGS
-        selected_tag = st.selectbox("감성 태그 선택", options=tags, key="tag_filter")
-        if selected_tag in TAG_GLOSSARY:
-            st.caption(f"선택 태그 의미: {TAG_GLOSSARY[selected_tag]}")
+    a = s.a_cutoff_filter
+    b = s.b_cutoff_filter
+    min_score = s.min_score_filter
+    tags = get_available_tags(session_df)
+    if s.tag_filter not in tags:
+        s.tag_filter = ALL_TAGS
+    selected_tag = s.tag_filter
+
+    if show_sidebar_filters:
+        s._ui_gap_days_filter = gap
+        s._ui_session_filter = session
+        s._ui_a_cutoff_filter = a
+        s._ui_b_cutoff_filter = b
+        s._ui_min_score_filter = min_score
+        s._ui_tag_filter = selected_tag
+
+        with st.sidebar.expander("📅 날짜별 묶음 설정", expanded=True):
+            st.slider(
+                "묶음 기준 간격(일)",
+                1,
+                14,
+                key="_ui_gap_days_filter",
+                on_change=_on_gap_days_change,
+            )
+            st.selectbox(
+                "날짜 묶음 선택",
+                options=options,
+                key="_ui_session_filter",
+                on_change=_on_session_change,
+            )
+
+        with st.sidebar.expander("✂️ A컷/B컷 선별 기준", expanded=True):
+            st.slider(
+                "A컷 기준 점수 (이상)",
+                0.0,
+                10.0,
+                step=0.1,
+                key="_ui_a_cutoff_filter",
+                on_change=_sync_cutoff_thresholds,
+            )
+            st.slider(
+                "B컷 기준 점수 (이상)",
+                0.0,
+                10.0,
+                step=0.1,
+                key="_ui_b_cutoff_filter",
+                on_change=_sync_cutoff_thresholds,
+            )
+            if s.cutoff_reset_warning:
+                st.warning("A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)으로 되돌렸습니다.")
+
+        with st.sidebar.expander("🔎 분석 필터", expanded=True):
+            st.slider(
+                "최소 종합 점수",
+                0.0,
+                10.0,
+                step=0.1,
+                key="_ui_min_score_filter",
+                on_change=_on_min_score_change,
+            )
+            st.selectbox(
+                "감성 태그 선택",
+                options=tags,
+                key="_ui_tag_filter",
+                on_change=_on_tag_change,
+            )
+            if selected_tag in TAG_GLOSSARY:
+                st.caption(f"선택 태그 의미: {TAG_GLOSSARY[selected_tag]}")
 
     filtered = filter_analyses(session_df, min_score=min_score, selected_tag=selected_tag)
     graded = assign_cut_grades(filtered, a_cutoff=a, b_cutoff=b)
@@ -1776,14 +1869,6 @@ def _render_dashboard_tab(
     c1, c2 = st.columns(2)
     with c1:
         with st.container(border=True):
-            st.markdown('<div class="pg-card-title">📈 월별 평균 점수 추이</div>', unsafe_allow_html=True)
-            monthly = summary["monthly_df"]
-            if monthly.empty:
-                st.info("표시할 월별 추이 데이터가 없습니다.")
-            else:
-                st.line_chart(monthly, x="year_month", y="avg_score", x_label="촬영 월", y_label="평균 점수")
-    with c2:
-        with st.container(border=True):
             st.markdown('<div class="pg-card-title">🏷️ 상위 감성 태그 평균 점수 (TOP 5)</div>', unsafe_allow_html=True)
             tag_data = summary["tags_df"]
             if tag_data.empty:
@@ -1798,6 +1883,14 @@ def _render_dashboard_tab(
                     horizontal=True,
                 )
             st.caption("나의 강점 분석 — 최소 2회 이상 등장한 감성 태그의 평균 점수 TOP 5입니다.")
+    with c2:
+        with st.container(border=True):
+            st.markdown('<div class="pg-card-title">📈 월별 평균 점수 추이</div>', unsafe_allow_html=True)
+            monthly = summary["monthly_df"]
+            if monthly.empty:
+                st.info("표시할 월별 추이 데이터가 없습니다.")
+            else:
+                st.line_chart(monthly, x="year_month", y="avg_score", x_label="촬영 월", y_label="평균 점수")
 
     present_tags = _collect_present_tags(graded)
     with st.expander("감성 태그 의미 가이드"):
@@ -1838,6 +1931,67 @@ def _render_dashboard_tab(
     return context
 
 
+def _build_chat_starter_prompts(context: dict[str, Any] | None) -> list[str]:
+    """현재 평가 요약 데이터에 맞춘 추천 질문 3개를 생성한다(데이터가 없으면 기본 질문 반환)."""
+    if not isinstance(context, dict):
+        return list(CHAT_STARTER_PROMPTS)
+    try:
+        total = int(context.get("total_photos") or 0)
+        a_cut = int(context.get("a_cut_count") or 0)
+        b_cut = int(context.get("b_cut_count") or 0)
+        c_cut = int(context.get("c_cut_count") or 0)
+    except (TypeError, ValueError):
+        return list(CHAT_STARTER_PROMPTS)
+    if total <= 0:
+        return list(CHAT_STARTER_PROMPTS)
+
+    prompts: list[str] = []
+    if a_cut >= 2:
+        prompts.append(f"A컷 {a_cut}장 중 대표로 올릴 첫 장을 추천해 줘")
+    elif a_cut == 1:
+        prompts.append("A컷 대표샷이 선정된 이유는?")
+    elif b_cut >= 1:
+        prompts.append(f"A컷이 없는데 B컷 {b_cut}장 중 가장 나은 사진은?")
+    else:
+        prompts.append("전체 점수가 낮았는데 어떤 점부터 보완할까?")
+
+    c_samples = context.get("c_cut_samples") or []
+    focus_values = [
+        str(sample.get("focus_status") or "").strip()
+        for sample in c_samples
+        if isinstance(sample, dict)
+    ]
+    if c_cut >= 1 and any(("초점 이탈" in fv or "흔들" in fv) for fv in focus_values):
+        if c_cut >= 2:
+            prompts.append(f"보류(C컷) {c_cut}장 중 초점 이탈 사진은 왜 낮았나요?")
+        else:
+            prompts.append("초점 이탈로 보류된 사진은 왜 점수가 낮았나요?")
+    elif c_cut >= 1 and any(fv in ("미세 앞핀", "미세 뒤핀") for fv in focus_values):
+        prompts.append(f"보류(C컷) {c_cut}장의 초점·구도 아쉬운 점 정리해 줘")
+    elif c_cut >= 1:
+        prompts.append(f"보류(C컷) {c_cut}장은 왜 점수가 낮았나요?")
+    elif b_cut >= 1:
+        prompts.append(f"B컷 {b_cut}장을 A컷으로 올릴 보완 포인트는?")
+
+    raw_top_tags = context.get("top_tags") or []
+    first_tag = ""
+    if raw_top_tags:
+        candidate = raw_top_tags[0]
+        if isinstance(candidate, dict):
+            candidate = candidate.get("tag", "")
+        if isinstance(candidate, str):
+            first_tag = " ".join(candidate.strip().split())[:20]
+    if first_tag:
+        prompts.append(f"'#{first_tag}' 태그 사진의 강점을 살리는 촬영 팁은?")
+
+    for fallback in CHAT_STARTER_PROMPTS:
+        if len(prompts) >= 3:
+            break
+        if fallback not in prompts:
+            prompts.append(fallback)
+    return prompts[:3]
+
+
 def _render_chat_tab(
     context: dict[str, Any] | None,
     signature: Any,
@@ -1864,7 +2018,7 @@ def _render_chat_tab(
             f'<span class="pg-context-pill">현재 분석 맥락: {html.escape(str(context["session_label"]))} · {int(context["total_photos"])}장</span>',
             unsafe_allow_html=True,
         )
-    _render_criteria_summary_bar(selected_criteria, criteria_summary)
+    _render_criteria_summary_bar(selected_criteria, criteria_summary, key_suffix="ask")
     st.info(
         "이 어시스턴트는 원본 이미지 파일이 아니라 **평가 요약 데이터** (점수·등급·감성 태그)를 참고해 답변합니다. "
         "사진을 다시 첨부하지 말고 바로 질문해 주세요. (LIVE 모드에서는 질문·대화 내역이 외부 AI로 전송되므로 개인정보는 입력하지 마세요.)"
@@ -1878,8 +2032,9 @@ def _render_chat_tab(
             st.rerun()
 
     if len(s.messages) <= 1 and not s.chat_error:
+        starter_prompts = _build_chat_starter_prompts(context)
         st.caption("추천 질문:")
-        for col, starter in zip(st.columns(len(CHAT_STARTER_PROMPTS)), CHAT_STARTER_PROMPTS):
+        for col, starter in zip(st.columns(len(starter_prompts)), starter_prompts):
             if col.button(starter, width="stretch"):
                 s.pending_chat_prompt = starter
                 st.rerun()
@@ -1952,20 +2107,30 @@ def main() -> None:
         unsafe_allow_html=True,
     )
 
-    vision, dashboard, chat = st.tabs([
-        "📷 사진 바로 대표샷 뽑기",
-        "📊 대시보드 & AI 리포트",
-        "💬 AI Culling Q&A",
-    ])
+    s = st.session_state
+    if s.pending_active_tab in (TAB_EVAL, TAB_RESULTS, TAB_ASK):
+        s[MAIN_TAB_KEY] = s.pending_active_tab
+        s.pending_active_tab = None
+
+    vision, dashboard, chat = st.tabs(
+        [TAB_EVAL, TAB_RESULTS, TAB_ASK],
+        key=MAIN_TAB_KEY,
+        on_change="rerun",
+    )
+    active_tab = s.get(MAIN_TAB_KEY, TAB_EVAL)
     with vision:
         _render_vision_tab()
     selected_criteria = _get_selected_genre_criteria()
     criteria_summary = build_genre_criteria_hint(selected_criteria)
     with dashboard:
-        context = _render_dashboard_tab(selected_criteria, criteria_summary)
+        context = _render_dashboard_tab(
+            selected_criteria,
+            criteria_summary,
+            show_sidebar_filters=(active_tab == TAB_RESULTS),
+        )
     with chat:
         chat_context = context
-        chat_signature = st.session_state.report_signature if context is not None else None
+        chat_signature = s.report_signature if context is not None else None
         if chat_context is None:
             chat_context, chat_signature = _build_vision_chat_context(criteria_summary)
         _render_chat_tab(chat_context, chat_signature, selected_criteria, criteria_summary)

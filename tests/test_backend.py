@@ -812,6 +812,53 @@ def test_build_culling_summary_includes_optional_detail_fields_when_present():
     assert shot["score_reason"] == "주 피사체가 선명하고 구도가 안정적임"
 
 
+def test_build_culling_summary_includes_focus_status_and_anonymized_c_cut_samples():
+    df = pd.DataFrame([
+        {
+            "id": "secret_good.jpg",
+            "filename": "secret_good.jpg",
+            "final_score": 8.8,
+            "tags": ["자연풍경"],
+            "cut_grade": "A컷",
+            "focus_status": "완벽 칼초점",
+            "score_reason": "수평과 노출이 안정적임",
+        },
+        {
+            "id": "secret_blur_low.jpg",
+            "filename": "secret_blur_low.jpg",
+            "final_score": 3.4,
+            "tags": ["야경"],
+            "cut_grade": "보류",
+            "focus_status": "초점 이탈",
+            "score_reason": "손떨림으로 주 피사체가 흐림",
+        },
+        {
+            "id": "secret_blur_mid.jpg",
+            "filename": "secret_blur_mid.jpg",
+            "final_score": 5.1,
+            "tags": ["거리스냅"],
+            "cut_grade": "보류",
+            "focus_status": "미세 앞핀",
+            "subject_summary": "골목 가로등",
+        },
+    ])
+    ctx = backend.build_culling_summary(df, {"avg_score": 5.77}, {"A컷": 1, "B컷": 0, "보류": 2})
+    assert ctx["best_shots"][0]["focus_status"] == "완벽 칼초점"
+    assert "c_cut_samples" in ctx
+    assert [s["id"] for s in ctx["c_cut_samples"]] == ["c_cut_#1", "c_cut_#2"]
+    assert [s["final_score"] for s in ctx["c_cut_samples"]] == [3.4, 5.1]
+    assert ctx["c_cut_samples"][0]["focus_status"] == "초점 이탈"
+    payload = json.dumps(ctx, ensure_ascii=False)
+    for raw in ("secret_good.jpg", "secret_blur_low.jpg", "secret_blur_mid.jpg"):
+        assert raw not in payload
+
+    # anonymize_ids=False 인 로컬 처리에서만 원본 ID 유지
+    local_ctx = backend.build_culling_summary(
+        df, {"avg_score": 5.77}, {"A컷": 1, "B컷": 0, "보류": 2}, anonymize_ids=False
+    )
+    assert [s["id"] for s in local_ctx["c_cut_samples"]] == ["secret_blur_low.jpg", "secret_blur_mid.jpg"]
+
+
 
 # ---------- request_culling_report ----------
 

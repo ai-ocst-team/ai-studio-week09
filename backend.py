@@ -477,15 +477,20 @@ def build_culling_summary(
     total_photos = len(df_graded)
     avg_score = summary.get("avg_score", 0)
 
-    top3 = get_best_shots(df_graded, top_n=3)
-    best_shots = []
-    for rank, (index, row) in enumerate(top3.iterrows(), start=1):
+    def _clean_optional_text(val: Any) -> str | None:
+        if isinstance(val, str):
+            text = val.strip()
+            if text and text not in ("None", "nan", "NaT"):
+                return text
+        return None
+
+    def _serialize_summary_shot(row: pd.Series, index: Any, shot_id: Any) -> dict[str, Any]:
         shot: dict[str, Any] = {
-            "id": _row_photo_id(row, index) if anonymize_ids is False else f"photo_#{rank}",
+            "id": shot_id,
             "final_score": row.get("final_score"),
             "tags": _row_tags(row),
         }
-        # #58/#53/#50: 세부 점수·등급·피사체 요약·평가 이유가 있으면 함께 전달(없으면 생략해 하위 호환 유지)
+        # #58/#53/#50: 세부 점수·등급·초점·피사체 요약·평가 이유가 있으면 함께 전달(없으면 생략해 하위 호환 유지)
         for key in (
             "cut_grade",
             "composition_score",
@@ -496,11 +501,42 @@ def build_culling_summary(
             val = row.get(key)
             if val is not None and not (not isinstance(val, str) and pd.isna(val)):
                 shot[key] = val
-        for text_key in ("subject_summary", "score_reason"):
-            val = row.get(text_key)
-            if isinstance(val, str) and val.strip():
-                shot[text_key] = val.strip()
-        best_shots.append(shot)
+        for text_key in ("focus_status", "subject_summary", "score_reason"):
+            cleaned_text = _clean_optional_text(row.get(text_key))
+            if cleaned_text:
+                shot[text_key] = cleaned_text
+        return shot
+
+    top3 = get_best_shots(df_graded, top_n=3)
+    best_shots = [
+        _serialize_summary_shot(
+            row,
+            index,
+            _row_photo_id(row, index) if anonymize_ids is False else f"photo_#{rank}",
+        )
+        for rank, (index, row) in enumerate(top3.iterrows(), start=1)
+    ]
+
+    c_cut_samples: list[dict[str, Any]] = []
+    if "cut_grade" in df_graded.columns and not df_graded.empty:
+        c_rows = df_graded[df_graded["cut_grade"] == "보류"]
+        if not c_rows.empty:
+            if "final_score" in c_rows.columns:
+                c_rows = c_rows.sort_values(by="final_score", ascending=True, na_position="last")
+            raw_samples = [
+                _serialize_summary_shot(
+                    row,
+                    index,
+                    _row_photo_id(row, index) if anonymize_ids is False else f"c_cut_#{rank}",
+                )
+                for rank, (index, row) in enumerate(c_rows.head(5).iterrows(), start=1)
+            ]
+            # 진단 상세(초점/요약/이유)가 있는 경우에만 선택 키로 포함해 기존 최소 스키마와 호환 유지
+            if any(
+                any(k in sample for k in ("focus_status", "subject_summary", "score_reason"))
+                for sample in raw_samples
+            ):
+                c_cut_samples = raw_samples
 
     # 태그 빈도 집계 (PII 없는 감성 태그만 사용; tags 우선, 없으면 aesthetic_tags)
     tag_counter: dict[str, int] = {}
@@ -523,6 +559,8 @@ def build_culling_summary(
         "top_tags": top_tags,
         "bottom_tags": bottom_tags,
     }
+    if c_cut_samples:
+        payload["c_cut_samples"] = c_cut_samples
     if isinstance(culling_criteria, str) and culling_criteria.strip():
         payload["culling_criteria"] = culling_criteria.strip()
     if (

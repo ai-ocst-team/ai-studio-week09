@@ -26,12 +26,12 @@
 
 ## 주요 기능 (3개 탭 워크플로우)
 
-1. **탭 1 · Vision 대표샷 평가**
+1. **탭 1 · 사진 평가 (Vision 대표샷)**
    - 장르별 선별 기준과 촬영 의도(`hint`)를 반영해 업로드한 사진(1회 최대 5장)을 채점하고 **1등 대표샷 카드·순위별 비교 갤러리**로 표시
    - `subject_summary`(피사체 1줄 요약) · `score_reason`(판정 근거 1줄) · 세부 점수(구도·빛·색·기술) · 6대 범주 29종 감성 태그 제공
    - EXIF 회전 보정(`exif_transpose`), **GPS·시리얼 제거 EXIF 7종**만 추출, `1568px` 자동 리사이즈
    - **원클릭 탭 2 연동**: CSV 없이 탭 1 평가 결과를 바로 대시보드 & 리포트로 전달
-2. **탭 2 · 대시보드 & AI 리포트**
+2. **탭 2 · 결과 보기 (대시보드 & AI 리포트)**
    - CSV 업로드(UTF-8 실패 시 `seek(0)` 후 CP949 자동 복구), 필수 컬럼 누락/오류 시 Traceback 없이 안전 중단
    - 날짜 간격 기반 **출사·여행 묶음(세션)** 자동 그룹핑, 최소 점수·태그·묶음 필터
    - 추천 **대표샷 TOP 3**, **C컷 정리 후보** 및 CSV 다운로드, 월별 평균 점수 추이·상위 감성 태그 차트
@@ -113,7 +113,7 @@ LLM_MODEL = "claude-haiku-5-5"
 | [sample_photos_pii_test.csv](sample_data/sample_photos_pii_test.csv) | PII 미전송 점검용 합성 샘플 |
 
 ```powershell
-# 전체 테스트 수집 확인 (299 tests collected)
+# 전체 테스트 수집 확인 (301 tests collected)
 python -m pytest --collect-only -q -o addopts=""
 
 # 전체 테스트 실행
