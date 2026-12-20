@@ -1099,6 +1099,21 @@ def test_build_culling_summary_includes_culling_criteria_only_when_present():
     assert with_criteria["culling_criteria"] == "[장르별 선별 기준] 인물: 인생샷(정석)"
 
 
+def test_build_culling_summary_includes_grade_thresholds_only_when_passed():
+    df = make_culling_df()
+    without_thresholds = backend.build_culling_summary(df, {"avg_score": 7.1}, {"A컷": 2})
+    assert "grade_thresholds" not in without_thresholds
+
+    with_thresholds = backend.build_culling_summary(
+        df, {"avg_score": 7.1}, {"A컷": 2}, a_cutoff=8.5, b_cutoff=6.5,
+    )
+    assert with_thresholds["grade_thresholds"] == {
+        "a_cut_min": 8.5,
+        "b_cut_min": 6.5,
+        "c_cut_hold_below": 6.5,
+    }
+
+
 def test_format_vision_results_for_csv_empty_and_roundtrip():
     import io
 

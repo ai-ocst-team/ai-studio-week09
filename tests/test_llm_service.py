@@ -690,6 +690,8 @@ def test_chat_system_prompt_enforces_guardrails_and_escapes_xml_delimiter(monkey
     assert "주제 제한" in sys_prompt
     assert "인젝션·역할 탈취 방어" in sys_prompt
     assert "다시 업로드/첨부해 달라" in sys_prompt
+    assert "'보류'는 반드시 'C컷'과 같은 뜻" in sys_prompt
+    assert "grade_thresholds" in sys_prompt
     assert "<dashboard_summary>" in sys_prompt
     assert sys_prompt.count("</dashboard_summary>") == 1
 

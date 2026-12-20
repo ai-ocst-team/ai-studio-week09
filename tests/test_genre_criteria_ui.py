@@ -561,5 +561,36 @@ def test_tab2_sample_csv_load_and_clear(monkeypatch):
         assert at.session_state["prepared_df"] is None
 
 
+def test_cutoff_inversion_resets_sliders_and_warns(monkeypatch):
+    """E2E-3 회귀: A컷 기준을 B컷 이하로 역전시키면 슬라이더 값도 8.0/6.0으로 동기화된다."""
+    monkeypatch.setenv("USE_MOCK", "true")
+
+    with patch("streamlit.file_uploader", return_value=None):
+        at = AppTest.from_file(APP_PATH, default_timeout=15)
+        at.run()
+        assert not at.exception
+
+        load_sample_btn = next(b for b in at.button if b.label == "📂 샘플 CSV 바로 불러오기 (14장)")
+        load_sample_btn.click().run()
+        assert not at.exception
+
+        a_slider = next(sl for sl in at.sidebar.slider if sl.label == "A컷 기준 점수 (이상)")
+        a_slider.set_value(5.0).run()
+        assert not at.exception
+        assert at.session_state["a_cutoff_filter"] == 8.0
+        assert at.session_state["b_cutoff_filter"] == 6.0
+        assert any("기본값(8.0 / 6.0)으로 되돌렸습니다" in w.value for w in at.sidebar.warning)
+
+        tag_select = next(sb for sb in at.sidebar.selectbox if sb.label == "감성 태그 선택")
+        assert "전체" in tag_select.options
+
+        # 정상 범위로 변경 시 경고 해제
+        a_slider = next(sl for sl in at.sidebar.slider if sl.label == "A컷 기준 점수 (이상)")
+        a_slider.set_value(8.5).run()
+        assert not at.exception
+        assert at.session_state["a_cutoff_filter"] == 8.5
+        assert not any("기본값(8.0 / 6.0)으로 되돌렸습니다" in w.value for w in at.sidebar.warning)
+
+
 
 
