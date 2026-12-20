@@ -172,7 +172,6 @@ llm_service.py / Core Pipeline
 | [docs/final_design_spec.md](docs/final_design_spec.md) | 최종 상세 설계 문서 |
 | [docs/schema.md](docs/schema.md) | 모듈 간 입출력 데이터 계약 |
 | [docs/session_state_flow.md](docs/session_state_flow.md) | `st.session_state` 상태 흐름 ([다이어그램 PNG](docs/session_state_flow.png)) |
-| [prompts/README.md](prompts/README.md) | 프롬프트 템플릿 안내 |
 
 ### 4. AI 협업 기록 (`ai_log/`)
 - **15주차 개인 기록**: [김도혁](ai_log/15주차_김도혁.md) · [류시향](ai_log/15주차_류시향.md) · [박상현](ai_log/15주차_박상현.md) · [신비](ai_log/15주차_신비.md) · [하정윤](ai_log/15주차_하정윤.md)
@@ -195,6 +194,6 @@ llm_service.py / Core Pipeline
 ## 이전 주차 기록
 
 - **주차별 체크리스트**: [9주차](9주차_체크리스트.md) · [10주차](10주차_체크리스트.md) · [11주차](11주차_체크리스트.md) · [12주차](12주차_체크리스트.md) · [13주차](13주차_체크리스트.md) · [15주차](15주차_체크리스트.md)
-- **이전 주차 리포트 · 발표자료**: [10주차 Task 5](docs/week10_task5.md) · [11주차 검증](docs/week11_verification.md) · [13주차 리포트](docs/week13_report.md) · [14주차 변경 정리](docs/week14_post_week13_changes.md) · [14주차 발표 HTML](docs/week14_presentation.html) · [설계문서 V1](docs/설계문서_V1_최종완성본.md)
+- **이전 주차 리포트 · 발표자료**: [10주차 Task 5](docs/week10_task5.md) · [초기 프롬프트 초안(Task 3)](prompts/README.md) · [11주차 검증](docs/week11_verification.md) · [13주차 리포트](docs/week13_report.md) · [14주차 변경 정리](docs/week14_post_week13_changes.md) · [14주차 발표 HTML](docs/week14_presentation.html) · [설계문서 V1](docs/설계문서_V1_최종완성본.md)
 - **모듈별 보안 점검표 · README**: [prepare_photo](prepare_photo/SECURITY_CHECKLIST.md) · [analyze_with_gemini](analyze_with_gemini/SECURITY_CHECKLIST.md) · [validate_vlm_response](validate_vlm_response/security_checklist.md) · [clean_analysis_dataframe (README](clean_analysis_dataframe/README.md) / [보안)](clean_analysis_dataframe/SECURITY_CHECKLIST.md) · [aggregate_photo_insights](aggregate_photo_insights/SECURITY_CHECKLIST.md)
 - **9~13주차 원본 README (CLI 파이프라인 및 구버전 실행 안내)**: [README_old.md](README_old.md)
