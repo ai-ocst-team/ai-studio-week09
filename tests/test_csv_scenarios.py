@@ -9,6 +9,7 @@ import pytest
 
 SAMPLE_DIR = Path(__file__).resolve().parents[1] / "sample_data"
 SAMPLE_CSV = SAMPLE_DIR / "sample_photos.csv"
+SAMPLE_CSV_100 = SAMPLE_DIR / "sample_photos_100.csv"
 CP949_CSV = SAMPLE_DIR / "sample_photos_cp949.csv"
 BROKEN_CSV = SAMPLE_DIR / "sample_photos_broken.csv"
 EXPECTED_COLUMNS = ["id", "final_score", "captured_at", "tags"]
@@ -88,3 +89,22 @@ def test_korean_tags_include_repeated_values():
     )
 
     assert sum(count >= 2 for count in tag_counts.values()) >= 4
+
+
+def test_sample_100_csv_supports_session_grouping():
+    from backend import get_available_sessions, group_photo_sessions
+    from clean_analysis_dataframe.clean_analysis_dataframe import clean_analysis_dataframe
+
+    assert SAMPLE_CSV_100.is_file()
+    photos = pd.read_csv(SAMPLE_CSV_100, encoding="utf-8", keep_default_na=False)
+    assert photos.columns.tolist() == EXPECTED_COLUMNS
+    assert len(photos) == 100
+    assert photos["final_score"].between(0.0, 10.0).all()
+    assert photos["captured_at"].eq("").sum() == 5
+
+    clean = clean_analysis_dataframe(photos)
+    assert len(clean) == 100
+    g1 = [o for o in get_available_sessions(group_photo_sessions(clean, gap_days=1)) if o != "전체 묶음"]
+    g3 = [o for o in get_available_sessions(group_photo_sessions(clean, gap_days=3)) if o != "전체 묶음"]
+    g5 = [o for o in get_available_sessions(group_photo_sessions(clean, gap_days=5)) if o != "전체 묶음"]
+    assert len(g1) > len(g3) > len(g5) >= 5

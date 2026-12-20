@@ -36,6 +36,7 @@ DEFAULT_A_CUTOFF = 8.0
 DEFAULT_B_CUTOFF = 6.0
 MAX_PHOTOS = 5
 SAMPLE_CSV_PATH = Path(__file__).resolve().parent / "sample_data" / "sample_photos.csv"
+SAMPLE_CSV_100_PATH = Path(__file__).resolve().parent / "sample_data" / "sample_photos_100.csv"
 DISPLAY_COLUMN_ORDER: tuple[str, ...] = (
     "id",
     "filename",
@@ -555,11 +556,11 @@ def _render_onboarding_cards() -> None:
             )
 
 
-def _load_sample_csv_bytes() -> bytes | None:
-    """저장소에 포함된 기본 샘플 CSV 바이트를 안전하게 읽는다."""
+def _load_sample_csv_bytes(path: Path = SAMPLE_CSV_PATH) -> bytes | None:
+    """저장소에 포함된 샘플 CSV 바이트를 안전하게 읽는다."""
     try:
-        if SAMPLE_CSV_PATH.is_file():
-            return SAMPLE_CSV_PATH.read_bytes()
+        if path.is_file():
+            return path.read_bytes()
     except OSError:
         return None
     return None
@@ -1542,6 +1543,32 @@ def _render_dashboard_tab(
                 "📥 샘플 CSV 다운로드",
                 sample_bytes,
                 file_name="sample_photos.csv",
+                mime="text/csv",
+                width="stretch",
+            )
+    sample_100_bytes = _load_sample_csv_bytes(SAMPLE_CSV_100_PATH)
+    if sample_100_bytes is not None:
+        s100_load_col, s100_dl_col = st.columns(2)
+        with s100_load_col:
+            if st.button("📂 출사 샘플 바로 불러오기 (100장)", width="stretch"):
+                try:
+                    sample_raw = pd.read_csv(io.BytesIO(sample_100_bytes), encoding="utf-8")
+                    sample_clean = prepare_uploaded_dataframe(sample_raw)
+                    _reset_session_data()
+                    s.csv_uploader_nonce += 1
+                    s.prepared_df = sample_clean
+                    s.uploaded_file_sig = ("sample_csv_100", hashlib.sha256(sample_100_bytes).hexdigest())
+                    s.dropped_row_count = count_dropped_rows(sample_raw, sample_clean)
+                    s.encoding_used = "utf-8"
+                    s.data_source = "sample_csv"
+                    st.rerun()
+                except (UnicodeDecodeError, pd.errors.EmptyDataError, pd.errors.ParserError, ValueError, OSError):
+                    st.error("100장 출사 샘플 CSV를 불러오지 못했습니다.")
+        with s100_dl_col:
+            st.download_button(
+                "📥 100장 샘플 다운로드",
+                sample_100_bytes,
+                file_name="sample_photos_100.csv",
                 mime="text/csv",
                 width="stretch",
             )

@@ -107,6 +107,7 @@ LLM_MODEL = "claude-haiku-5-5"
 | 샘플 파일 | 용도 / 기대 동작 |
 |---|---|
 | [sample_photos.csv](sample_data/sample_photos.csv) | UTF-8 정상 CSV (14장, 평균 7.66점, 유효 촬영일 12건) |
+| [sample_photos_100.csv](sample_data/sample_photos_100.csv) | UTF-8 출사 묶음 시연용 CSV (100장, 평균 6.79점, A 28 / B 43 / C 29, 날짜 미상 5건) |
 | [sample_photos_cp949.csv](sample_data/sample_photos_cp949.csv) | CP949 인코딩 자동 복구 검증 (정상 CSV와 동일 결과) |
 | [sample_photos_broken.csv](sample_data/sample_photos_broken.csv) | 필수 컬럼(`final_score`) 누락 시 안전 중단 검증 |
 | [sample_photos_pii_test.csv](sample_data/sample_photos_pii_test.csv) | PII 미전송 점검용 합성 샘플 |
