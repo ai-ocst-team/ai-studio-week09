@@ -1,6 +1,6 @@
 # 사진 평가 AI (아트서강) — Photo Culling AI
 
-> **AI 오케스트레이션 스튜디오 최종 MVP** · 장르별 선별 기준 기반 Vision 대표샷 평가 · 출사/여행 묶음 리포트 · 맥락 연동 Q&A · **누적 885회 실 API 벤치마크 (`v8_4_universal`) & Vision Prompt Caching 적용**
+> **AI 오케스트레이션 스튜디오 최종 MVP** · 장르별 선별 기준 기반 Vision 대표샷 평가 · 출사/여행 묶음 리포트 · 맥락 연동 Q&A · **누적 924회 실 API 벤치마크 (`v8_4_universal`) & Vision Prompt Caching 적용**
 
 - **공식 배포 URL (Streamlit Community Cloud)**: https://photo-grader.streamlit.app/
 - **발표 자료**: [16주차 최종 발표 슬라이드 (HTML)](docs/week16_presentation.html) · [발표 대본 및 예상 Q&A](docs/week16_script.md)
@@ -10,7 +10,9 @@
 
 ## 한눈에 보는 핵심 성과
 
-| 지표 | 이전 (`v1_basic` / `v2_current`) | 최종 (`v7_hint_boost` · `1568px` · `effort=low`) |
+### 피규어 19장 · `V1/V2 → V7` 개선 요약
+
+| 지표 | 이전 (`v1_basic` / `v2_current`) | `V7` 스윗스팟 (`v7_hint_boost` · `1568px` · `effort=low`) |
 |---|---:|---:|
 | **1차 스키마 통과율 / 환각 태그** | `0%` / **335개** (`v1`) → `100%` / `0개` (`v2`) | **`100%` / `0개`** |
 | **A−C 점수 격차 (피규어 19장)** | `+1.00` (`v1`) / `+0.97` (`v2`, C컷 재현율 0%) | **`+2.30`** *(2.4배 확대)* |
@@ -18,8 +20,17 @@
 | **평균 지연시간 / 입력·출력 토큰** | `7.15s` / `6,431` · `1,461 tok` (`3072px` 기본) | **`4.13s (-42%)`** / **`3,939 (-39%)` · `757 (-48%)`** |
 | **19장 평가 비용 (`Haiku 5.5`)** | `$0.2080` (동일 조건 `Sonnet 5.5`) | **`$0.0147` (장당 약 1.1원, 1/14 비용)** |
 
-- **실측 규모**: V1~V7 **379회(`$1.3958`)** + V7.1~V8.5 **506회 추가(`누적 885회, 총 $1.83`)** 실제 Claude API 호출. 현재 앱(`llm_service.py`)에는 **`v8_4_universal`** 프롬프트(PR #66)가 반영되어 있으며, 위 표는 동일 피규어 19장 기준 V1/V2→V7 비교 수치입니다 → [최종 벤치마크 리포트](docs/vision_benchmark_report.md)
-- **모델 전략**: 배경 잡동사니·유리반사·역광 플레어와 가성비는 `Haiku 5.5` 우세, 인물 모션 블러(`흔들림.png`)는 `Sonnet 5.5`(`4.6~5.0 C컷`) 우세 → **"기본 Haiku · 정밀 모드 Sonnet"** 2단 하이브리드 라우팅 제안
+### 최종 앱 반영본 `v8_4_universal` 실서비스 원문 비교 (Phase 18 · `1568px` · Prompt Cache)
+
+| 데이터셋 | 모델 | A−C 격차 | A>C 순위 | C컷 재현율 | 지연(s) | 비용 (1장당) |
+|---|---|---:|---:|---:|---:|---:|
+| `인물 20` | `Haiku 5.5` (`effort=low`) | `+2.76` | **`100%`** | `62.5%` | `5.78` | **`$0.0175`** (~1.2원) |
+| `인물 20` | **`Sonnet 5.5`** | **`+3.65`** | **`100%`** | **`87.5%`** | **`3.51`** | `$0.1770` (~12.4원) |
+| `피규어 19` | **`Haiku 5.5`** (`effort=low`) | **`+1.61`** | **`94.9%`** | **`28.6%`** *(보호 설계)* | `7.10` | **`$0.0194`** (~1.4원) |
+| `피규어 19` | `Sonnet 5.5` | `+0.79` | `85.7%` | `0.0%` | **`3.81`** | `$0.1774` (~13.1원) |
+
+- **실측 규모**: 1차(V1~V7) **379회(`$1.3958`)** + 2차(V7.1~V8.5) **506회(`$0.4364`)** + 3차(Phase 18, `v8_4_universal` `Sonnet 5.5` 1:1 비교) **39회(`$0.3544`)** = **누적 924회, 총 `$2.1865`**. 현재 앱(`llm_service.py`)에는 **`v8_4_universal`** 프롬프트(PR #66)가 반영되어 있으며, 기본 모드(`hint=""`)에서는 전시·서코·거리 배경을 보호하고 `hint` 입력 시 감점·보호 방향을 전환합니다 → [최종 벤치마크 리포트](docs/vision_benchmark_report.md)
+- **모델 전략**: 배경 잡동사니·유리반사·역광 플레어와 가성비는 `Haiku 5.5` 우세(캐시 기준 비용 약 **1/9~1/10**), 인물 모션 블러·속도는 `Sonnet 5.5` 우세 → **"기본 Haiku · 정밀 모드 Sonnet"** 2단 하이브리드 라우팅 제안
 - **Prompt Caching**: Vision 시스템 프롬프트(29종 어휘 계약 포함)에 `cache_control: ephemeral` 적용 및 `cache_creation_input_tokens` / `cache_read_input_tokens` 추적 구현
 
 ---
@@ -138,7 +149,10 @@ python -m pytest -q -o addopts=""
 
 | 경로 | 설명 |
 |---|---|
-| [docs/vision_benchmark_report.md](docs/vision_benchmark_report.md) | 누적 885회 실 API 벤치마크 최종 리포트 (V1~V7 379회 + V7.1~V8.5 506회) |
+| [docs/vision_benchmark_report.md](docs/vision_benchmark_report.md) | 누적 924회 실 API 벤치마크 최종 리포트 (1차 379회 + 2차 506회 + 3차 Phase 18 39회) |
+| [docs/week15_report.md](docs/week15_report.md) | 15주차 배포 스모크 테스트 · E2E 9건 실행 기록 · 토큰 실측 리포트 |
+| [docs/week15/CROSS_TEST_W15.md](docs/week15/CROSS_TEST_W15.md) | 15주차 교차 테스트 이슈 20건(`#13`, `#40`~`#58` 전원 Closed) 및 조치 내역 |
+| [tests/pytest_week15_log.txt](tests/pytest_week15_log.txt) | 15주차 `pytest` 전체 통과 원본 로그 (캡처: [296건](docs/screenshots_w15/pytest_week15_pass.png) · [301건 재확인](docs/screenshots_w15/pytest_week15_301_recheck.png)) |
 | [docs/week16_presentation.html](docs/week16_presentation.html) | 16주차 최종 발표 슬라이드 (14장, `P` 키 발표 대본 지원) |
 | [docs/week16_script.md](docs/week16_script.md) | 16주차 발표 대본 및 예상 Q&A 5선 |
 | [docs/final_design_spec.md](docs/final_design_spec.md) | 최종 상세 설계 문서 |
