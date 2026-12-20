@@ -451,6 +451,8 @@ def build_culling_summary(
     session_label: str = ALL_SESSIONS,
     culling_criteria: str = "",
     anonymize_ids: bool = True,
+    a_cutoff: float | None = None,
+    b_cutoff: float | None = None,
 ) -> dict[str, Any]:
     """LLM용 집계 요약을 만들고 기본적으로 대표샷 ID를 순위로 대체한다.
 
@@ -464,6 +466,8 @@ def build_culling_summary(
         culling_criteria: 사용자가 설정한 장르별 선별 기준 요약 문자열(선택).
         anonymize_ids: 기본값 True이면 대표샷 ID를 photo_#1부터 부여한다.
             원본 ID가 필요한 로컬 처리에서만 False로 지정한다.
+        a_cutoff: 현재 A컷 기준 점수(선택). b_cutoff와 함께 주면 grade_thresholds 포함.
+        b_cutoff: 현재 B컷 기준 점수(선택). 미만은 C컷(보류)로 정의된다.
 
     Returns:
         session_label, total_photos, avg_score, a_cut_count, b_cut_count,
@@ -521,6 +525,19 @@ def build_culling_summary(
     }
     if isinstance(culling_criteria, str) and culling_criteria.strip():
         payload["culling_criteria"] = culling_criteria.strip()
+    if (
+        a_cutoff is not None
+        and b_cutoff is not None
+        and not isinstance(a_cutoff, bool)
+        and not isinstance(b_cutoff, bool)
+        and isinstance(a_cutoff, Real)
+        and isinstance(b_cutoff, Real)
+    ):
+        payload["grade_thresholds"] = {
+            "a_cut_min": float(a_cutoff),
+            "b_cut_min": float(b_cutoff),
+            "c_cut_hold_below": float(b_cutoff),
+        }
     return payload
 
 

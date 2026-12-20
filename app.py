@@ -116,8 +116,16 @@ def _inject_custom_css() -> None:
         <style>
         .block-container {
             padding-top: 1.6rem;
-            padding-bottom: 5.5rem;
+            padding-bottom: 6.5rem;
             max-width: 1220px;
+        }
+        [data-testid="stBottomBlockContainer"] {
+            padding-bottom: 2.75rem;
+        }
+        @media (min-width: 900px) {
+            [data-testid="stBottomBlockContainer"] {
+                padding-right: 10.5rem;
+            }
         }
         [data-testid="stSidebar"] {
             border-right: 1px solid #E2E8F0;
@@ -540,7 +548,7 @@ def _score_bars_html(row: pd.Series) -> str:
 def _render_onboarding_cards() -> None:
     """업로드 전 초기 화면에 3단계 사용 흐름 안내 카드를 렌더링한다."""
     steps = [
-        ("STEP 1", "사진 또는 CSV 업로드", "최대 5장의 사진(JPG/PNG/WEBP)을 바로 올리거나, 대량의 사진 분석 결과 CSV를 업로드합니다."),
+        ("STEP 1", "사진 업로드 (또는 탭 2 CSV)", "탭 1에 최대 5장의 사진(JPG/PNG/WEBP)을 바로 올리거나, 탭 2에서 분석 결과 CSV를 업로드합니다."),
         ("STEP 2", "A/B/C컷 자동 선별", "구도·빛·색·기술 점수와 감성 태그, 초점 상태를 분석해 대표샷과 정리 후보를 한눈에 구분합니다."),
         ("STEP 3", "AI 리포트 & Q&A", "날짜별 출사 묶음 통계와 AI 정리 리포트를 확인하고, 챗봇에게 선정 이유와 촬영 팁을 물어봅니다."),
     ]
@@ -758,6 +766,8 @@ def _init_session_state() -> None:
         st.session_state.a_cutoff_filter = DEFAULT_A_CUTOFF
     if "b_cutoff_filter" not in st.session_state:
         st.session_state.b_cutoff_filter = DEFAULT_B_CUTOFF
+    if "cutoff_reset_warning" not in st.session_state:
+        st.session_state.cutoff_reset_warning = False
     if "session_filter" not in st.session_state:
         st.session_state.session_filter = ALL_SESSIONS
     if "culling_report" not in st.session_state:
@@ -808,6 +818,17 @@ def _reset_genre_criteria() -> None:
     """장르별 선별 기준 선택 상태를 초기화한다."""
     for widget_key in GENRE_WIDGET_KEYS.values():
         st.session_state[widget_key] = []
+
+
+def _sync_cutoff_thresholds() -> None:
+    """A컷 기준이 B컷 기준 이하로 역전되면 두 슬라이더를 기본값으로 동기화한다."""
+    s = st.session_state
+    if s.a_cutoff_filter <= s.b_cutoff_filter:
+        s.a_cutoff_filter = DEFAULT_A_CUTOFF
+        s.b_cutoff_filter = DEFAULT_B_CUTOFF
+        s.cutoff_reset_warning = True
+    else:
+        s.cutoff_reset_warning = False
 
 
 def _clear_vision_uploads() -> None:
@@ -926,6 +947,7 @@ def _reset_session_data() -> None:
     s.tag_filter = ALL_TAGS
     s.a_cutoff_filter = DEFAULT_A_CUTOFF
     s.b_cutoff_filter = DEFAULT_B_CUTOFF
+    s.cutoff_reset_warning = False
     s.session_filter = ALL_SESSIONS
     s.gap_days_filter = 7
     s.culling_report = None
@@ -1151,7 +1173,13 @@ def _build_vision_chat_context(criteria_summary: str) -> tuple[dict[str, Any] | 
     counts = summarize_cut_counts(graded)
     summary = summarize_photo_dashboard(graded)
     context = build_culling_summary(
-        graded, summary, counts, session_label="탭 1 Vision 평가", culling_criteria=criteria_summary,
+        graded,
+        summary,
+        counts,
+        session_label="탭 1 Vision 평가",
+        culling_criteria=criteria_summary,
+        a_cutoff=DEFAULT_A_CUTOFF,
+        b_cutoff=DEFAULT_B_CUTOFF,
     )
     signature = ("vision_fallback", s.vision_signature, criteria_summary)
     return context, signature
@@ -1428,8 +1456,9 @@ def _load_csv(uploaded) -> pd.DataFrame | None:
             return s.prepared_df
         if s.data_source == "sample_csv" and s.prepared_df is not None:
             info_col, clear_col = st.columns([5, 1.2])
+            sample_label = "출사 샘플 CSV" if len(s.prepared_df) >= 100 else "기본 샘플 CSV"
             info_col.info(
-                f"📂 기본 샘플 CSV({len(s.prepared_df)}장)를 분석 중입니다. "
+                f"📂 {sample_label}({len(s.prepared_df)}장)를 분석 중입니다. "
                 "내 CSV 파일을 업로드하면 자동으로 교체됩니다."
             )
             if clear_col.button("샘플 해제", width="stretch"):
@@ -1593,18 +1622,35 @@ def _render_dashboard_tab(
         session_df = filter_by_session(sessions_df, selected_session=session)
 
     with st.sidebar.expander("✂️ A컷/B컷 선별 기준", expanded=True):
-        a = st.slider("A컷 기준 점수 (이상)", 0.0, 10.0, step=0.1, key="a_cutoff_filter")
-        b = st.slider("B컷 기준 점수 (이상)", 0.0, 10.0, step=0.1, key="b_cutoff_filter")
-        if a <= b:
-            st.warning("A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)을 적용합니다.")
-            a, b = DEFAULT_A_CUTOFF, DEFAULT_B_CUTOFF
+        if s.a_cutoff_filter <= s.b_cutoff_filter:
+            s.a_cutoff_filter = DEFAULT_A_CUTOFF
+            s.b_cutoff_filter = DEFAULT_B_CUTOFF
+            s.cutoff_reset_warning = True
+        a = st.slider(
+            "A컷 기준 점수 (이상)",
+            0.0,
+            10.0,
+            step=0.1,
+            key="a_cutoff_filter",
+            on_change=_sync_cutoff_thresholds,
+        )
+        b = st.slider(
+            "B컷 기준 점수 (이상)",
+            0.0,
+            10.0,
+            step=0.1,
+            key="b_cutoff_filter",
+            on_change=_sync_cutoff_thresholds,
+        )
+        if s.cutoff_reset_warning:
+            st.warning("A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)으로 되돌렸습니다.")
 
     with st.sidebar.expander("🔎 분석 필터", expanded=True):
         min_score = st.slider("최소 종합 점수", 0.0, 10.0, step=0.1, key="min_score_filter")
         tags = get_available_tags(session_df)
         if s.tag_filter not in tags:
             s.tag_filter = ALL_TAGS
-        selected_tag = st.pills("감성 태그 선택", options=tags, selection_mode="single", key="tag_filter") or ALL_TAGS
+        selected_tag = st.selectbox("감성 태그 선택", options=tags, key="tag_filter")
         if selected_tag in TAG_GLOSSARY:
             st.caption(f"선택 태그 의미: {TAG_GLOSSARY[selected_tag]}")
 
@@ -1619,7 +1665,7 @@ def _render_dashboard_tab(
         s.report_error = None
     st.caption(
         f"{session} | A컷: {a:.1f}점 이상 · B컷: {b:.1f}~{a:.1f}점 미만 · C컷(보류): {b:.1f}점 미만 "
-        "· 왼쪽 상단 `>>` 버튼으로 사이드바를 열어 기준·필터를 조절할 수 있습니다."
+        "· 기준·필터는 왼쪽 사이드바에서 조절할 수 있습니다."
     )
     if summary["total_photos"] > 0 and summary["valid_date_count"] < summary["total_photos"]:
         missing_dates = summary["total_photos"] - summary["valid_date_count"]
@@ -1699,7 +1745,13 @@ def _render_dashboard_tab(
             )
 
     context = build_culling_summary(
-        graded, summary, counts, session_label=session, culling_criteria=criteria_summary,
+        graded,
+        summary,
+        counts,
+        session_label=session,
+        culling_criteria=criteria_summary,
+        a_cutoff=a,
+        b_cutoff=b,
     )
     run = st.button("✨ AI 대표샷·C컷 정리 리포트 생성", type="primary")
     retry = False
@@ -1781,7 +1833,7 @@ def _render_dashboard_tab(
         )
     else:
         st.dataframe(detailed_view, hide_index=True, width="stretch")
-    with st.expander("🔍 LLM 전송 내용 확인 (개발·보안 점검용, PII 제외 집계 요약)", expanded=False):
+    with st.expander("🔍 AI에 전달되는 요약 데이터 확인 (개인정보 제외)", expanded=False):
         st.json(context)
     return context
 

@@ -1,6 +1,6 @@
 # 사진 평가 AI (아트서강) — Photo Culling AI
 
-> **AI 오케스트레이션 스튜디오 최종 MVP** · 장르별 선별 기준 기반 Vision 대표샷 평가 · 출사/여행 묶음 리포트 · 맥락 연동 Q&A · **379회 실 API 벤치마크 & Vision Prompt Caching 적용**
+> **AI 오케스트레이션 스튜디오 최종 MVP** · 장르별 선별 기준 기반 Vision 대표샷 평가 · 출사/여행 묶음 리포트 · 맥락 연동 Q&A · **누적 885회 실 API 벤치마크 (`v8_4_universal`) & Vision Prompt Caching 적용**
 
 - **공식 배포 URL (Streamlit Community Cloud)**: https://photo-grader.streamlit.app/
 - **발표 자료**: [16주차 최종 발표 슬라이드 (HTML)](docs/week16_presentation.html) · [발표 대본 및 예상 Q&A](docs/week16_script.md)
@@ -18,7 +18,7 @@
 | **평균 지연시간 / 입력·출력 토큰** | `7.15s` / `6,431` · `1,461 tok` (`3072px` 기본) | **`4.13s (-42%)`** / **`3,939 (-39%)` · `757 (-48%)`** |
 | **19장 평가 비용 (`Haiku 5.5`)** | `$0.2080` (동일 조건 `Sonnet 5.5`) | **`$0.0147` (장당 약 1.1원, 1/14 비용)** |
 
-- **실측 규모**: 직접 촬영 피규어 19장 + AI 생성 인물 5장, **23개 조건 · 총 379회 실제 Claude API 호출 (총 비용 `$1.3958`)** → [최종 벤치마크 리포트](docs/vision_benchmark_report.md)
+- **실측 규모**: V1~V7 **379회(`$1.3958`)** + V7.1~V8.5 **506회 추가(`누적 885회, 총 $1.83`)** 실제 Claude API 호출. 현재 앱(`llm_service.py`)에는 **`v8_4_universal`** 프롬프트(PR #66)가 반영되어 있으며, 위 표는 동일 피규어 19장 기준 V1/V2→V7 비교 수치입니다 → [최종 벤치마크 리포트](docs/vision_benchmark_report.md)
 - **모델 전략**: 배경 잡동사니·유리반사·역광 플레어와 가성비는 `Haiku 5.5` 우세, 인물 모션 블러(`흔들림.png`)는 `Sonnet 5.5`(`4.6~5.0 C컷`) 우세 → **"기본 Haiku · 정밀 모드 Sonnet"** 2단 하이브리드 라우팅 제안
 - **Prompt Caching**: Vision 시스템 프롬프트(29종 어휘 계약 포함)에 `cache_control: ephemeral` 적용 및 `cache_creation_input_tokens` / `cache_read_input_tokens` 추적 구현
 
@@ -35,7 +35,7 @@
    - CSV 업로드(UTF-8 실패 시 `seek(0)` 후 CP949 자동 복구), 필수 컬럼 누락/오류 시 Traceback 없이 안전 중단
    - 날짜 간격 기반 **출사·여행 묶음(세션)** 자동 그룹핑, 최소 점수·태그·묶음 필터
    - 추천 **대표샷 TOP 3**, **C컷 정리 후보** 및 CSV 다운로드, 월별 평균 점수 추이·상위 감성 태그 차트
-   - PII 제외 요약만 전달해 **출사 묶음 AI 정리 리포트** 생성 + `LLM 전송 내용 확인` 미리보기
+   - PII 제외 요약만 전달해 **출사 묶음 AI 정리 리포트** 생성 + `AI에 전달되는 요약 데이터 확인` 미리보기
 3. **탭 3 · AI Culling Q&A**
    - 선택한 묶음·필터·리포트 맥락을 유지하는 질의응답, 추천 질문 버튼, 주제 가드레일·인젝션 방어
 
@@ -113,7 +113,7 @@ LLM_MODEL = "claude-haiku-5-5"
 | [sample_photos_pii_test.csv](sample_data/sample_photos_pii_test.csv) | PII 미전송 점검용 합성 샘플 |
 
 ```powershell
-# 전체 테스트 수집 확인 (297 tests collected)
+# 전체 테스트 수집 확인 (299 tests collected)
 python -m pytest --collect-only -q -o addopts=""
 
 # 전체 테스트 실행
@@ -126,8 +126,8 @@ python -m pytest -q -o addopts=""
 
 ## 보안 및 AI 통제 요약
 
-- **PII 차단**: `prepare_photo()`가 GPS·기기 시리얼 등을 제외한 EXIF 7종만 추출하며, 탭 2 AI 리포트에는 집계 요약만 전송(`LLM 전송 내용 확인` UI로 검증 가능)
-- **프롬프트 인젝션 및 출력 검증**: 사용자 촬영 의도(`hint`)와 요약을 JSON 데이터로 격리하고, `ThinkingBlock`·코드펜스 제거, `stop_reason == "max_tokens"` 절단 감지, `_sanitize_vision_payload()`(29종 외 태그 제거·최대 2개 제한), `validate_vlm_response()` 재검증을 2중 적용
+- **PII 차단**: `prepare_photo()`가 GPS·기기 시리얼 등을 제외한 EXIF 7종만 추출하며, 탭 2 AI 리포트에는 집계 요약과 익명화된 `best_shots.id`(`photo_#1~#3`, PR #64 완료)만 전송(`AI에 전달되는 요약 데이터 확인` UI로 검증 가능)
+- **프롬프트 인젝션 및 출력 검증**: 사용자 촬영 의도(`hint`)와 요약을 JSON 데이터로 격리하고, `ThinkingBlock`·코드펜스 제거, `stop_reason == "max_tokens"` 절단 감지, `_sanitize_vision_payload()`(29종 외 태그 제거·최대 2개 제한), `validate_vlm_response()` 재검증을 2중 적용. 구버전 `validate_vlm.py`는 PR #64에서 제거 완료
 - **시크릿 관리**: `.env` 및 API 키는 `.gitignore`로 제외, Git 추적/커밋 이력 0건 → [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md)
 - **남은 개선 과제**: 대량 배치 비동기 Batch API(1,000장 규모), Haiku→Sonnet 2단 자동 라우팅, 로컬 RAW/XMP 연동
 
@@ -137,8 +137,8 @@ python -m pytest -q -o addopts=""
 
 | 경로 | 설명 |
 |---|---|
-| [docs/vision_benchmark_report.md](docs/vision_benchmark_report.md) | 23개 조건 · 379회 실 API 벤치마크 최종 리포트 |
-| [docs/week16_presentation.html](docs/week16_presentation.html) | 16주차 최종 발표 슬라이드 (13장, `P` 키 발표 대본 지원) |
+| [docs/vision_benchmark_report.md](docs/vision_benchmark_report.md) | 누적 885회 실 API 벤치마크 최종 리포트 (V1~V7 379회 + V7.1~V8.5 506회) |
+| [docs/week16_presentation.html](docs/week16_presentation.html) | 16주차 최종 발표 슬라이드 (14장, `P` 키 발표 대본 지원) |
 | [docs/week16_script.md](docs/week16_script.md) | 16주차 발표 대본 및 예상 Q&A 5선 |
 | [docs/final_design_spec.md](docs/final_design_spec.md) | 최종 상세 설계 문서 |
 | [docs/schema.md](docs/schema.md) | 모듈 간 입출력 계약 |

@@ -82,13 +82,13 @@
 
 | 증빙 | 경로 | 상태 |
 | --- | --- | --- |
-| pytest 전체 로그 (Task C) | [`tests/pytest_week15_log.txt`](../tests/pytest_week15_log.txt) | 병합 완료 (PR #67) |
+| pytest 전체 로그 (Task C) | [`tests/pytest_week15_log.txt`](../tests/pytest_week15_log.txt) | 병합 완료 (PR #67 · `296 passed, 13 warnings in 41.81s`, 최신 병합 기준 `299 passed`) |
 | pytest 통과 캡처 (Task C) | [`docs/screenshots_w15/pytest_week15_pass.png`](screenshots_w15/pytest_week15_pass.png) | 병합 완료 (PR #67) |
 | 교차 테스트 이슈 트리아지 (Task B) | [`docs/week15/CROSS_TEST_W15.md`](week15/CROSS_TEST_W15.md) | 병합 완료 (PR #68) |
 
 ## 5. 잔여 사항
 
 1. ~~전송 요약에 원본 ID가 남아 있음 (E2E-2)~~ **해결**: 2026-12-20 14:53 배포 앱 재확인에서 `photo_#1~3`으로 익명화된 것을 확인했다.
-2. **챗봇의 "보류" 설명이 앱 기준과 다름 (E2E-8)**: 앱에서 보류는 6.0점 미만 C컷이다. 챗봇은 이를 "A/B/C컷으로 바로 확정하기 어려운 사진"이라고 설명하고, B컷인 6.9점·6.8점 사진을 보류 후보로 들었다. `llm_service.py`의 LIVE 챗봇 지침에 보류의 정의가 없는 것이 원인으로 보인다. 코드 담당(하정윤)에게 전달할 개선 의견이다.
-3. **기준 역전 시 슬라이더 표시 (E2E-3)**: 경고와 판정은 정상이지만 슬라이더는 사용자가 놓은 5.0에 남는다.
+2. **챗봇의 "보류" 설명이 앱 기준과 다름 (E2E-8)**: 로컬에서 `backend.py`(`grade_thresholds` 전달)와 `llm_service.py` 시스템 지침("보류 = C컷" 및 동적 임계값 정의)을 수정했다. 병합·배포 후 LIVE 응답으로 재확인한다.
+3. **기준 역전 시 슬라이더 표시 (E2E-3)**: 로컬에서 `app.py`에 `_sync_cutoff_thresholds` 콜백 및 사전 보정 로직을 반영해 슬라이더 손잡이와 경고 메시지가 기본값(8.0 / 6.0)으로 동기화되도록 수정했다. 배포 후 UI 재확인한다.
 4. **미실행**: E2E-9의 탭 1 `촬영 의도` 경로(선택). E2E-6은 15:06~15:08 로컬 LIVE에서 실행 완료.
