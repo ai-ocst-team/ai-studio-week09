@@ -450,8 +450,9 @@ def build_culling_summary(
     cut_counts: dict[str, int],
     session_label: str = ALL_SESSIONS,
     culling_criteria: str = "",
+    anonymize_ids: bool = True,
 ) -> dict[str, Any]:
-    """LLM에 전송할 PII 제외 집계 요약 dict를 생성한다.
+    """LLM용 집계 요약을 만들고 기본적으로 대표샷 ID를 순위로 대체한다.
 
     Args:
         df_graded: "final_score", "cut_grade", "aesthetic_tags" 등을 포함한
@@ -461,20 +462,22 @@ def build_culling_summary(
         cut_counts: summarize_cut_counts() 결과 (A/B/C컷 개수).
         session_label: 현재 선택된 출사/여행 묶음 라벨. 기본 "전체 묶음".
         culling_criteria: 사용자가 설정한 장르별 선별 기준 요약 문자열(선택).
+        anonymize_ids: 기본값 True이면 대표샷 ID를 photo_#1부터 부여한다.
+            원본 ID가 필요한 로컬 처리에서만 False로 지정한다.
 
     Returns:
         session_label, total_photos, avg_score, a_cut_count, b_cut_count,
         c_cut_count, best_shots(id/final_score/tags 상위 3건),
-        top_tags, bottom_tags 키를 포함하는 PII 제외 요약 dict.
+        top_tags, bottom_tags 키를 포함하는 요약 dict. 자유 입력 문구는 변경하지 않는다.
     """
     total_photos = len(df_graded)
     avg_score = summary.get("avg_score", 0)
 
     top3 = get_best_shots(df_graded, top_n=3)
     best_shots = []
-    for index, row in top3.iterrows():
+    for rank, (index, row) in enumerate(top3.iterrows(), start=1):
         shot: dict[str, Any] = {
-            "id": _row_photo_id(row, index),
+            "id": _row_photo_id(row, index) if anonymize_ids is False else f"photo_#{rank}",
             "final_score": row.get("final_score"),
             "tags": _row_tags(row),
         }
@@ -695,8 +698,12 @@ def evaluate_uploaded_photos(
                         used_models.append(str(photo_usage["model"]))
                 results.append(analysis)
 
-            except (ValueError, OSError) as exc:
-                errors.append({"filename": filename, "error": str(exc)})
+            except (ValueError, OSError):
+                # UI에 그대로 표시되므로 경로나 응답 원문이 담길 수 있는 예외는 전달하지 않는다.
+                errors.append({
+                    "filename": filename,
+                    "error": "손상된 파일인지 확인하고, 정상 파일이면 다시 시도해 주세요.",
+                })
             # AuthenticationError/RateLimitError/APIConnectionError/
             # APITimeoutError/RuntimeError는 전파됨 (except하지 않음)
 
