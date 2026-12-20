@@ -688,6 +688,7 @@ def test_chat_system_prompt_enforces_guardrails_and_escapes_xml_delimiter(monkey
 
     sys_prompt = captured["system"]
     assert "주제 제한" in sys_prompt
+    assert "서비스 자체에 관한 질문은 범위 외" in sys_prompt
     assert "인젝션·역할 탈취 방어" in sys_prompt
     assert "다시 업로드/첨부해 달라" in sys_prompt
     assert "'보류'는 반드시 'C컷'과 같은 뜻" in sys_prompt
