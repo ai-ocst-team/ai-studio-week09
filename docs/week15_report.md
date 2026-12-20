@@ -79,7 +79,7 @@
 
 | 증빙 | 경로 | 상태 |
 | --- | --- | --- |
-| pytest 전체 로그 (Task C) | `docs/pytest_week15_log.txt` | `[확인 후 기입: Task C 병합 후 링크]` |
+| pytest 전체 로그 (Task C) | `tests/pytest_week15_log.txt` | `[확인 후 기입: Task C 병합 후 링크]` |
 | pytest 통과 캡처 (Task C) | `docs/screenshots_w15/pytest_week15_pass.png` | `[확인 후 기입: Task C 병합 후 링크]` |
 | 교차 테스트 이슈 트리아지 (Task B) | `docs/week15_crosstest_triage.md` | `[확인 후 기입: Task B 병합 후 링크]` |
 
