@@ -12,7 +12,7 @@
       --dark-line: rgba(255, 255, 255, 0.10);
       --dark-ink: #f5f5f2;
       --dark-muted: #9aa3b2;
-      --dark-dim: #5e6778;
+      --dark-dim: #8791a3;
 
       --light-bg: #f7f6f2;
       --light-surface: #ffffff;
@@ -164,6 +164,156 @@
     .light .foot { color: var(--light-dim); }
 
     .mono { font-family: "Cascadia Code", "Consolas", monospace; }
+
+    /* ===== NEW SLIDE 2: PROBLEM VISUAL HOOK ===== */
+    .pile-stage {
+      position: relative;
+      flex: 1;
+      min-height: 0;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: #0e1117 url("assets/problem_pile.jpg") center / cover no-repeat;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+    }
+    .pile-scrim {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at center, rgba(10, 13, 18, 0.80) 0%, rgba(10, 13, 18, 0.50) 58%, rgba(10, 13, 18, 0.72) 100%);
+    }
+    .pile-overlay {
+      position: relative;
+      z-index: 1;
+      text-align: center;
+      padding: 28px 36px;
+      max-width: 780px;
+    }
+    .pile-badge {
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      background: rgba(245, 158, 11, 0.18);
+      border: 1px solid rgba(245, 158, 11, 0.48);
+      color: #fde68a;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      margin-bottom: 18px;
+    }
+    .pile-title {
+      font-size: 56px;
+      font-weight: 900;
+      letter-spacing: -0.03em;
+      line-height: 1.12;
+      color: #f8fafc;
+      text-shadow: 0 6px 28px rgba(0, 0, 0, 0.65);
+    }
+    .pile-title em { font-style: normal; color: var(--amber); }
+    .pile-sub {
+      margin-top: 14px;
+      font-size: 20px;
+      font-weight: 500;
+      color: #e2e8f0;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.7);
+    }
+    .pile-chips {
+      margin-top: 22px;
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .pile-chip {
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.76);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      font-size: 13px;
+      font-weight: 700;
+      color: #f1f5f9;
+      backdrop-filter: blur(4px);
+    }
+
+    /* ===== NEW SLIDE 6: COMPACT WEEKLY JOURNEY ===== */
+    .journey-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .j-card {
+      background: var(--light-surface);
+      border: 1px solid var(--light-line);
+      border-top: 3px solid #94a3b8;
+      border-radius: 14px;
+      padding: 16px 15px 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 220px;
+    }
+    .j-card.accent { border-top-color: var(--sky-deep); }
+    .j-card.live { border-top-color: var(--amber); background: #fffdf7; }
+    .j-card.final { border-top-color: var(--emerald-deep); background: #f4fbf8; }
+    .j-week {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--light-muted);
+      letter-spacing: 0.02em;
+      margin-bottom: 6px;
+    }
+    .j-card.live .j-week { color: var(--amber-deep); }
+    .j-card.final .j-week { color: var(--emerald-deep); }
+    .j-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--light-ink);
+      letter-spacing: -0.02em;
+      margin-bottom: 10px;
+      line-height: 1.25;
+    }
+    .j-desc {
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--light-muted);
+    }
+    .j-metric {
+      margin-top: 14px;
+      padding-top: 10px;
+      border-top: 1px dashed var(--light-line);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12.5px;
+      font-weight: 800;
+      color: var(--light-ink);
+    }
+    .j-card.final .j-metric { color: var(--emerald-deep); }
+    .j-growth {
+      margin-top: 18px;
+      background: var(--light-surface);
+      border: 1px solid var(--light-line);
+      border-radius: 14px;
+      padding: 14px 20px;
+      display: grid;
+      grid-template-columns: 180px 1fr;
+      gap: 20px;
+      align-items: center;
+    }
+    .j-growth-label b { display: block; font-size: 15px; font-weight: 900; color: var(--light-ink); }
+    .j-growth-label span { font-size: 12px; color: var(--light-muted); }
+    .j-bars {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 14px;
+      align-items: end;
+      height: 86px;
+    }
+    .j-bar-col { display: flex; flex-direction: column; align-items: center; gap: 4px; height: 100%; justify-content: flex-end; }
+    .j-bar-val { font-size: 12px; font-weight: 800; color: var(--light-ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .j-bar { width: 64%; border-radius: 6px 6px 2px 2px; background: #cbd5e1; }
+    .j-bar-lbl { font-size: 11px; color: var(--light-muted); font-weight: 700; }
 
     /* ===== SLIDE 1: COVER ===== */
     .cover {
@@ -1051,7 +1201,33 @@
         </div>
       </section>
 
-      <!-- ==================== 2. PROBLEM (DARK) ==================== -->
+      <!-- ==================== 2. PROBLEM VISUAL HOOK (DARK) ==================== -->
+      <section class="slide dark" data-notes="[00:30–00:45 · 하정윤 · 15초 훅]&#10;본격적으로 말씀드리기 전에, 출사나 여행 다녀온 직후 카메라롤을 한 번 떠올려 보겠습니다.&#10;흔들린 컷, 눈 감은 컷, 역광으로 하얗게 날아간 컷, 어두운 컷, 잘 나온 A컷이 200장씩 뒤섞여 있습니다.&#10;이 상태에서 눈으로 일일이 A컷을 고르는 게 진짜 문제입니다. 바로 핵심 문제 3가지로 정리하겠습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">01</span> · Why This Exists</span>
+          <span>권장 15초</span>
+        </div>
+
+        <div class="pile-stage" aria-label="흔들림·눈감음·역광·야간·전시 사진이 뒤섞인 카메라롤 콜라주">
+          <div class="pile-scrim"></div>
+          <div class="pile-overlay">
+            <span class="pile-badge">CAMERA ROLL · IMG_4012 ~ IMG_4211</span>
+            <h1 class="pile-title">여행 한 번 다녀오면,<br /><em>200장</em>.</h1>
+            <p class="pile-sub">잘 나온 1장, 흔들린 30장, 눈 감은 15장 — 다 섞여 있습니다.</p>
+            <div class="pile-chips">
+              <span class="pile-chip">😵 흔들림 · 모션 블러</span>
+              <span class="pile-chip">😑 눈 감음 · 가림</span>
+              <span class="pile-chip">☀️ 역광 화이트아웃</span>
+              <span class="pile-chip">🌑 심한 암부</span>
+              <span class="pile-chip">🗂️ 전시 · 일상 혼합</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot"><span>아트서강 · 사진 Culling AI (테스트셋 비식별 혼합 콜라주 · PII 0건)</span><span>2 / 16</span></div>
+      </section>
+
+      <!-- ==================== 3. PROBLEM (DARK) ==================== -->
       <section class="slide dark" data-notes="[00:30–01:25 · 하정윤]&#10;기능보다 먼저 왜 이 서비스를 만들었는지 말씀드리겠습니다.&#10;① 출사·여행 후 수백 장에서 흔들린 컷을 거르고 A컷을 고르는 반복 작업이 가장 큰 피로입니다.&#10;② 인물·풍경·음식이 섞인 앨범에 사진 한 장 점수 하나만 매기는 방식은 맞지 않습니다.&#10;③ 자유 비평은 통계 집계가 안 되고, EXIF의 GPS·시리얼이 외부 AI로 나갈 위험이 있습니다.&#10;그래서 Python·pandas가 전처리와 묶기·집계를 맡고, Claude Vision은 미학 점수·태그·조언에만 집중하도록 나눴습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">01</span> · Business Problem</span>
@@ -1084,7 +1260,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>2 / 14</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>3 / 16</span></div>
       </section>
 
       <!-- ==================== 3. MOSCOW (LIGHT) ==================== -->
@@ -1127,7 +1303,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>Could: 다중 CSV · 유사 컷 · 개인화 · Batch</span><span>3 / 14</span></div>
+        <div class="foot"><span>Could: 다중 CSV · 유사 컷 · 개인화 · Batch</span><span>4 / 16</span></div>
       </section>
 
       <!-- ==================== 4. ARCHITECTURE (DARK) ==================== -->
@@ -1188,7 +1364,101 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>4 / 14</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>5 / 16</span></div>
+      </section>
+
+      <!-- ==================== 6. WEEKLY JOURNEY (LIGHT · COMPACT) ==================== -->
+      <section class="slide light" data-notes="[03:15–03:40 · 류시향]&#10;저희가 9주차부터 16주차까지 매주 테스트와 피드백을 쌓아온 여정입니다.&#10;9~10주차에 EXIF 제거·스키마 검증 등 5대 코어 모듈과 보안 파이프라인(126 passed)을 먼저 다졌고, 11~12주차에 Streamlit 첫 UI와 교차 피드백 반영·클라우드 첫 배포(206 passed)를 마쳤습니다.&#10;13주차에 Claude LIVE 실연동(267 passed), 14~15주차에 Scope Lock·장르 기준 탭·교차 QA 20건 마감(301 passed), 16주차에는 V8.4 Universal 벤치마크 924회 실측까지 완료했습니다.&#10;→ 결과적으로 7주차 초기 설계(V1)에서 어떤 5가지가 바뀌었는지 다음 장에서 보시겠습니다.">
+        <div class="meta-row">
+          <span><span class="kicker-accent">02</span> · Development Journey (9W → 16W)</span>
+          <span>권장 25초</span>
+        </div>
+        <h1 class="headline" style="margin-bottom:14px;">모듈에서 <em>LIVE 서비스</em>까지의 여정</h1>
+
+        <div class="body" style="justify-content:center;">
+          <div class="journey-grid">
+            <div class="j-card">
+              <div>
+                <div class="j-week">9 ~ 10주차</div>
+                <div class="j-title">코어 모듈 &amp;<br />파이프라인</div>
+                <div class="j-desc">EXIF 제거 · 스키마 검증 · 집계 5종 구현, <span class="mono">USE_MOCK</span> 스위치 · S1~S10 보안</div>
+              </div>
+              <div class="j-metric">126 passed</div>
+            </div>
+
+            <div class="j-card accent">
+              <div>
+                <div class="j-week">11 ~ 12주차</div>
+                <div class="j-title">첫 UI &amp;<br />Cloud 첫 배포</div>
+                <div class="j-desc">Streamlit UI/백엔드 분리, CP949 복구, A/B컷 기준 · 태그 29종 반영</div>
+              </div>
+              <div class="j-metric">206 passed</div>
+            </div>
+
+            <div class="j-card live">
+              <div>
+                <div class="j-week">13주차</div>
+                <div class="j-title">Claude LIVE<br />실연동</div>
+                <div class="j-desc">Vision 대표샷 · 출사 묶음 JSON 리포트 · Q&amp;A 챗봇 · 토큰 모니터</div>
+              </div>
+              <div class="j-metric">267 passed · LIVE</div>
+            </div>
+
+            <div class="j-card accent">
+              <div>
+                <div class="j-week">14 ~ 15주차</div>
+                <div class="j-title">Scope Lock &amp;<br />교차 QA 마감</div>
+                <div class="j-desc">장르별 기준 탭, Light Studio UI, 보안 익명화 · 이슈 20/20 종료</div>
+              </div>
+              <div class="j-metric">301 passed</div>
+            </div>
+
+            <div class="j-card final">
+              <div>
+                <div class="j-week">16주차 (최종)</div>
+                <div class="j-title">V8.4 실측 &amp;<br />최종 발표</div>
+                <div class="j-desc">인물 20 + 피규어 19 · 924회 실측, 슬라이더 0.1단위 · 100장 샘플 CSV</div>
+              </div>
+              <div class="j-metric">924회 · $2.19</div>
+            </div>
+          </div>
+
+          <div class="j-growth" aria-label="주차별 자동 테스트 누적 증가">
+            <div class="j-growth-label">
+              <b>테스트 누적 성장</b>
+              <span>매주 기능 + 회귀 테스트 동반</span>
+            </div>
+            <div class="j-bars">
+              <div class="j-bar-col">
+                <span class="j-bar-val">126</span>
+                <div class="j-bar" style="height:26px;"></div>
+                <span class="j-bar-lbl">10주</span>
+              </div>
+              <div class="j-bar-col">
+                <span class="j-bar-val">192</span>
+                <div class="j-bar" style="height:38px; background:#93c5fd;"></div>
+                <span class="j-bar-lbl">11주</span>
+              </div>
+              <div class="j-bar-col">
+                <span class="j-bar-val">206</span>
+                <div class="j-bar" style="height:41px; background:#60a5fa;"></div>
+                <span class="j-bar-lbl">12주</span>
+              </div>
+              <div class="j-bar-col">
+                <span class="j-bar-val">267</span>
+                <div class="j-bar" style="height:53px; background:var(--amber);"></div>
+                <span class="j-bar-lbl">13주</span>
+              </div>
+              <div class="j-bar-col">
+                <span class="j-bar-val" style="color:var(--emerald-deep);">301</span>
+                <div class="j-bar" style="height:60px; background:var(--emerald-deep);"></div>
+                <span class="j-bar-lbl" style="color:var(--emerald-deep);">15~16주</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="foot"><span>근거: ai_log/10~16주차 · tests/pytest_week*_log.txt (9~10주→16주 점진적 고도화)</span><span>6 / 16</span></div>
       </section>
 
       <!-- ==================== 5. DESIGN EVOLUTION (LIGHT) ==================== -->
@@ -1250,7 +1520,7 @@
           </table>
         </div>
 
-        <div class="foot"><span>비교: 설계문서_V1 · final_design_spec.md</span><span>5 / 14</span></div>
+        <div class="foot"><span>비교: 설계문서_V1 · final_design_spec.md</span><span>7 / 16</span></div>
       </section>
 
       <!-- ==================== 6. WHY THIS MODEL & COST (DARK) ==================== -->
@@ -1300,11 +1570,11 @@
           </div>
         </div>
 
-        <div class="foot"><span>단가: 1,400원/$ · 실측: phase17·18 인물 20장 캐시 (토큰 비중은 13주차 8,693 tok)</span><span>6 / 14</span></div>
+        <div class="foot"><span>단가: 1,400원/$ · 실측: phase17·18 인물 20장 캐시 (토큰 비중은 13주차 8,693 tok)</span><span>8 / 16</span></div>
       </section>
 
       <!-- ==================== 7. PROMPT SWEET-SPOT (LIGHT · LIVE BENCHMARK RESULTS) ==================== -->
-      <section class="slide light" data-notes="[05:00–05:50 · 박상현]&#10;V7 프롬프트는 Zero-shot 5가지 기법(①Role ②Reason-first JSON CoT + effort=low ③명시적 감점 Rubric ④9키·29종·90자 Schema 제약 ⑤hint JSON 격리·PII 차단)을 조합했습니다.&#10;피규어 19장(A7/B5/C7) 기준 V1→V2→V7-3K→V7★(1568px·low)를 비교했습니다. (1차 전체는 인물 5장 포함 379회 · $1.40)&#10;• 변별력: V1(6.5~8.4, Δ+1.00)·V2 현재(6.5~8.5, Δ+0.97, C컷 0%) → V7★(5.2~8.7, Δ+2.30, A>C 100%, 49/49쌍)&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 지연 7.19→4.13s, 장당 약 1.1원, 반복 변동성 ±0.10점).&#10;• 참고: 동일 V2에서는 12배 비싼 Sonnet 5.5도 C컷 재현율 0% — 점수 평탄화의 원인은 모델이 아니라 프롬프트였습니다.&#10;→ 이어서 인물 20장과 행사·전시 기록까지 범용화한 2차 실험(V8.4 Universal, Slide 8)을 보겠습니다.">
+      <section class="slide light" data-notes="[05:00–05:50 · 박상현]&#10;V7 프롬프트는 Zero-shot 5가지 기법(①Role ②Reason-first JSON CoT + effort=low ③명시적 감점 Rubric ④9키·29종·90자 Schema 제약 ⑤hint JSON 격리·PII 차단)을 조합했습니다.&#10;피규어 19장(A7/B5/C7) 기준 V1→V2→V7-3K→V7★(1568px·low)를 비교했습니다. (1차 전체는 인물 5장 포함 379회 · $1.40)&#10;• 변별력: V1(6.5~8.4, Δ+1.00)·V2 현재(6.5~8.5, Δ+0.97, C컷 0%) → V7★(5.2~8.7, Δ+2.30, A>C 100%, 49/49쌍)&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 지연 7.19→4.13s, 장당 약 1.1원, 반복 변동성 ±0.10점).&#10;• 참고: 동일 V2에서는 12배 비싼 Sonnet 5.5도 C컷 재현율 0% — 점수 평탄화의 원인은 모델이 아니라 프롬프트였습니다.&#10;→ 이어서 인물 20장과 행사·전시 기록까지 범용화한 2차 실험(V8.4 Universal, Slide 10)을 보겠습니다.">
         <div class="bench-head">
           <div>
             <div class="meta-row" style="margin-bottom:10px;">
@@ -1365,11 +1635,11 @@
           <span class="bench-badge live" id="benchBadge">✓ 1차 실측 (379회 · $1.40)</span>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI (scripts/benchmark_results/ · 반복 변동성 ±0.10점)</span><span>7 / 14</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI (scripts/benchmark_results/ · 반복 변동성 ±0.10점)</span><span>9 / 16</span></div>
       </section>
 
       <!-- ==================== 8. V7 → V8.4 UNIVERSAL (LIGHT — matches Slide 7 & 9) ==================== -->
-      <section class="slide light" data-notes="[05:50–06:35 · 박상현]&#10;교수님 피드백을 반영해 인물 20장(테스트_인물_20: A5/B7/C8, AI 생성 11 + 코드 합성 9)과 피규어 19장을 합쳐 V7.1~V8.5까지 506회 추가 실측(누적 885회, 총 $1.83)을 진행했습니다.&#10;• 문제 1(누락 결함): V7 감점 기준에 흔들림·모션 블러·눈 감음·얼굴 가림이 빠져 인물 C컷 재현율이 37.5%(3/8)에 머물렀습니다.&#10;• 문제 2(행사·전시 기록 오탐): '유리·선반·간판' 키워드 때문에 행사 부스나 장식장 같은 기록 사진까지 C컷으로 빠졌습니다.&#10;• 해결(V8.4 Universal, 현재 앱 llm_service.py 반영 완료): ① 대괄호 분류 태그([결함C]/[정리C]/[보완B]/[추천A]) 선출력 → 점수 구간 고정(태그 제거 시 Δ+2.76→+1.55 급락), ② 전역 C컷은 '진짜 촬영 실패'만 남기고 전시·장식장·카페는 B컷 이상 보호, ③ 세부 3단 앵커로 8.6 중앙값 쏠림 해소(고유 점수 10/20→16/20).&#10;• hint 모드 전환 검증(6/6, 100%): 기본 모드(6.4~8.1 보호) ↔ 감성·깔끔 모드(6장 전부 5.4~5.6 C컷) ↔ 행사·전시 기록 모드(7.3~8.1). 인물 5장 hint 역전('전신 코디 우선' → 전신 8.4→8.7 1등)도 확인했습니다.&#10;• 한계: 기본 모드 B컷 평균이 약 +0.5점 후해졌고, 미세 광학 뒤핀(C_얼굴뒤핀)은 Haiku 5.5 시지각 한계로 전 버전 공통 미탐.&#10;→ 이제 Haiku와 Sonnet 1:1 모델 비교 및 향후 2단 라우팅 전략(Slide 9)을 보겠습니다.">
+      <section class="slide light" data-notes="[05:50–06:35 · 박상현]&#10;교수님 피드백을 반영해 인물 20장(테스트_인물_20: A5/B7/C8, AI 생성 11 + 코드 합성 9)과 피규어 19장을 합쳐 V7.1~V8.5까지 506회 추가 실측(누적 885회, 총 $1.83)을 진행했습니다.&#10;• 문제 1(누락 결함): V7 감점 기준에 흔들림·모션 블러·눈 감음·얼굴 가림이 빠져 인물 C컷 재현율이 37.5%(3/8)에 머물렀습니다.&#10;• 문제 2(행사·전시 기록 오탐): '유리·선반·간판' 키워드 때문에 행사 부스나 장식장 같은 기록 사진까지 C컷으로 빠졌습니다.&#10;• 해결(V8.4 Universal, 현재 앱 llm_service.py 반영 완료): ① 대괄호 분류 태그([결함C]/[정리C]/[보완B]/[추천A]) 선출력 → 점수 구간 고정(태그 제거 시 Δ+2.76→+1.55 급락), ② 전역 C컷은 '진짜 촬영 실패'만 남기고 전시·장식장·카페는 B컷 이상 보호, ③ 세부 3단 앵커로 8.6 중앙값 쏠림 해소(고유 점수 10/20→16/20).&#10;• hint 모드 전환 검증(6/6, 100%): 기본 모드(6.4~8.1 보호) ↔ 감성·깔끔 모드(6장 전부 5.4~5.6 C컷) ↔ 행사·전시 기록 모드(7.3~8.1). 인물 5장 hint 역전('전신 코디 우선' → 전신 8.4→8.7 1등)도 확인했습니다.&#10;• 한계: 기본 모드 B컷 평균이 약 +0.5점 후해졌고, 미세 광학 뒤핀(C_얼굴뒤핀)은 Haiku 5.5 시지각 한계로 전 버전 공통 미탐.&#10;→ 이제 Haiku와 Sonnet 1:1 모델 비교 및 향후 2단 라우팅 전략(Slide 11)을 보겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · 2nd Benchmark — V7 → V8.4 Universal</span>
           <span>신규 506회 · 누적 885회 ($1.83)</span>
@@ -1488,7 +1758,7 @@
           <span class="bench-badge live">✓ phase11~17 (506회 · $0.44)</span>
         </div>
 
-        <div class="foot"><span>실측: docs/vision_benchmark_report.md §7 (인물 20 + 피규어 19 · 누적 885회 $1.83)</span><span>8 / 14</span></div>
+        <div class="foot"><span>실측: docs/vision_benchmark_report.md §7 (인물 20 + 피규어 19 · 누적 885회 $1.83)</span><span>10 / 16</span></div>
       </section>
 
       <!-- ==================== 9. HAIKU vs SONNET HYBRID STRATEGY (LIGHT — matches Slide 7 & 8) ==================== -->
@@ -1621,7 +1891,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>실측: docs/vision_benchmark_report.md §8 (phase17·18 · 누적 924회 $2.19)</span><span>9 / 14</span></div>
+        <div class="foot"><span>실측: docs/vision_benchmark_report.md §8 (phase17·18 · 누적 924회 $2.19)</span><span>11 / 16</span></div>
       </section>
 
       <!-- ==================== 9. AI ORCHESTRATION CASE (DARK) ==================== -->
@@ -1663,7 +1933,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md · Space / → 다음 사례 전환</span><span>10 / 14</span></div>
+        <div class="foot"><span>증빙: ai_log/13·14·15주차_하정윤.md · Space / → 다음 사례 전환</span><span>12 / 16</span></div>
       </section>
 
       <!-- ==================== 9. LIVE DEMO (DARK · GALLERY) ==================== -->
@@ -1686,7 +1956,7 @@
             </div>
             <div class="gallery-shot" onclick="openLightbox('screenshots_w15/e2e_5_2_six_photos.png')">
               <div class="gallery-frame"><img src="screenshots_w15/e2e_5_2_six_photos.png" alt="5장 제한 방어" /></div>
-              <div class="gallery-cap"><span>오입력 차단</span><span>6장 초과</span></div>
+              <div class="gallery-cap"><span>🛡️ 오입력 차단</span><span>6장 초과</span></div>
             </div>
           </div>
 
@@ -1698,7 +1968,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>입력: Wikimedia Commons CC0 사진 3장 (산·샐러드·고양이) · sample_photos.csv (PII 0건)</span><span>11 / 14</span></div>
+        <div class="foot"><span>입력: Wikimedia Commons CC0 사진 3장 (산·샐러드·고양이) · sample_photos.csv (PII 0건)</span><span>13 / 16</span></div>
       </section>
 
       <!-- ==================== 10. VERIFICATION (LIGHT · BIG NUMBERS) ==================== -->
@@ -1740,18 +2010,18 @@
               <div class="v-line"><b>✓</b>GPS 제거 · 인젝션 격리 · XSS <span class="mono">escape</span> · 태그(#13)</div>
               <div class="v-line"><b>✓</b><span class="mono">best_shots.id</span> 익명화 · 구 <span class="mono">validate_vlm.py</span> 제거(PR #64)</div>
               <div class="v-line"><b>✓</b>보안 8/8 완료 (#3 Secrets · #6 E2E-9 · #8 E2E-6)</div>
-              <div class="v-line"><b>✓</b>E2E-2(<span class="mono">photo_#1~3</span>) · Prompt Caching(<span class="mono">9cd4092</span>)</div>
+              <div class="v-line"><b>✓</b>E2E-2 (<span class="mono">photo_#1~3</span>) · Prompt Caching (<span class="mono">9cd4092</span>)</div>
             </div>
             <div>
               <div class="col-label" style="color:var(--amber-deep);">정직하게 남긴 후속 항목</div>
-              <div class="v-line warn"><b>!</b>E2E-9 탭 1 <span class="mono">촬영 의도</span> 인젝션 경로 (미실행)</div>
+              <div class="v-line warn"><b>!</b>E2E-9 탭 1 촬영 의도 인젝션 경로 (미실행)</div>
               <div class="v-line warn"><b>!</b><span class="mono">f93f7ea·a8629d1</span> 배포 UI 완료 (챗봇 '보류' LIVE만 재확인)</div>
               <div class="v-line warn"><b>!</b><span class="mono">CROSS_TEST_W15</span> 최종 서명 · 배포 SHA 기록</div>
             </div>
           </div>
         </div>
 
-        <div class="foot"><span>근거: SECURITY_CHECKLIST.md (8/8) · docs/week15_report.md · CROSS_TEST_W15.md</span><span>12 / 14</span></div>
+        <div class="foot"><span>근거: SECURITY_CHECKLIST.md (8/8) · docs/week15_report.md · CROSS_TEST_W15.md</span><span>14 / 16</span></div>
       </section>
 
       <!-- ==================== 11. LESSONS & ROADMAP (DARK) ==================== -->
@@ -1802,7 +2072,7 @@
           </div>
         </div>
 
-        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>13 / 14</span></div>
+        <div class="foot"><span>아트서강 · 사진 Culling AI</span><span>15 / 16</span></div>
       </section>
 
       <!-- ==================== 12. CLOSING (DARK) ==================== -->
@@ -1838,7 +2108,7 @@
   <!-- Minimal Controls -->
   <div class="controls">
     <button onclick="prev()" title="이전 (←)">◀</button>
-    <span class="counter" id="counter">1 / 14</span>
+    <span class="counter" id="counter">1 / 16</span>
     <button onclick="next()" title="다음 (→ / Space)">▶</button>
     <button onclick="toggleOverview()" title="목록 (G)">⊞</button>
     <button onclick="toggleNotes()" title="메모 (P)">메모</button>
