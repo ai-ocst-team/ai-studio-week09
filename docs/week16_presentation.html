@@ -762,7 +762,7 @@
     /* ===== SLIDE 9: LIVE DEMO (Visual Gallery + Minimal Steps) ===== */
     .demo-gallery {
       display: grid;
-      grid-template-columns: 1.15fr 1fr 0.72fr;
+      grid-template-columns: 1.12fr 0.96fr 1.12fr;
       gap: 20px;
       flex: 1;
       min-height: 0;
@@ -1025,7 +1025,7 @@
       <div class="progress" id="progress"></div>
 
       <!-- ==================== 1. COVER (DARK) ==================== -->
-      <section class="slide dark cover active" data-notes="[00:00–00:30 · 하정윤]&#10;안녕하세요, 아트서강 팀입니다. 저희가 한 학기 동안 만든 사진 Culling AI의 최종 발표를 시작하겠습니다.&#10;문제 정의, 설계의 변화, 모델 선택과 AI 통제 과정, 실제 데이터 라이브 시연, 한계와 다음 단계 순서로 약 13분 30초 동안 진행하겠습니다.">
+      <section class="slide dark cover active" data-notes="[00:00–00:30 · 하정윤]&#10;안녕하세요, 아트서강 팀입니다. 저희가 한 학기 동안 만든 사진 Culling AI의 최종 발표를 시작하겠습니다.&#10;문제 정의, 설계의 변화, 모델 선택과 AI 통제 과정, 실제 데이터 라이브 시연, 한계와 다음 단계 순서로 약 14분 55초 동안 진행하겠습니다.">
         <div class="meta-row">
           <span>AI 오케스트레이션 스튜디오 · 최종 발표</span>
           <span class="kicker-accent">2026.12.22 · 11:30–13:00</span>
@@ -1045,7 +1045,7 @@
           </div>
           <div class="cover-stats">
             <div><b>claude-haiku-5-5</b><span>LIVE Model (.env)</span></div>
-            <div><b>279 passed</b><span>Automated Tests</span></div>
+            <div><b>301 passed</b><span>Automated Tests</span></div>
             <div><b>Must 3</b><span>Scope Lock</span></div>
           </div>
         </div>
@@ -1254,7 +1254,7 @@
       </section>
 
       <!-- ==================== 6. WHY THIS MODEL & COST (DARK) ==================== -->
-      <section class="slide dark" data-notes="[04:10–05:00 · 박상현]&#10;13주차 실측 8,693토큰 중 82%가 Vision에서 나왔습니다. 여러 장 평가하는 앱이라 무거운 모델은 비용·지연 부담이 큽니다.&#10;.env 기준 claude-haiku-5-5 단가($0.10/$0.50 per 1M tok)로 환산하면 1회 완주 약 2원, 1장 약 0.44원, 100장도 약 45원입니다.&#10;29종 계약이 포함된 system 블록에 Prompt Caching(cache_control: ephemeral)과 캐시 토큰 추적(9cd4092)을 적용 완료해, 2회차부터 입력 단가를 최대 90% 절감합니다.">
+      <section class="slide dark" data-notes="[04:10–05:00 · 박상현]&#10;13주차 실측 8,693토큰 중 82%가 Vision에서 나왔습니다. 여러 장 평가하는 앱이라 무거운 모델은 비용·지연 부담이 큽니다.&#10;.env 기준 claude-haiku-5-5 단가($0.10/$0.50 per 1M tok)로 환산하면 1회 완주 약 2원, 1장 약 0.44원, 100장도 약 45원입니다.&#10;29종 계약이 포함된 system 블록에 Prompt Caching(cache_control: ephemeral)과 캐시 토큰 추적(9cd4092)을 적용 완료했습니다. E2E-1 실측 Vision 3장 기준 쓰기 1,349 · 읽기 2,698 tok으로 2·3번째 장이 캐시에 정확히 적중했습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · Model &amp; Cost Economics</span>
           <span>권장 1분</span>
@@ -1293,7 +1293,8 @@
                 <div class="cost-mini"><b class="green">약 45원</b><span>출사 100장 평가<br />(선형 추정)</span></div>
               </div>
               <div class="cache-note">
-                <strong>최종 앱 적용 완료 (<span class="mono">9cd4092</span>):</strong> <span class="mono">1568px + effort=low</span>(장당 약 1.1원·4.1s) + <strong>system Prompt Caching</strong> &amp; 비캐시/캐시 쓰기·읽기 토큰 모니터 적용 완료
+                <strong>최종 앱 적용 완료 (<span class="mono">9cd4092</span>):</strong> <span class="mono">1568px + effort=low</span>(장당 약 1.1원·4.1s) + <strong>system Prompt Caching</strong> 적용<br />
+                <strong>E2E-1 실측 (Vision 3장):</strong> 쓰기 <strong>1,349</strong> · 읽기 <strong>2,698 tok</strong> (2·3번째 장 적중)
               </div>
             </div>
           </div>
@@ -1624,7 +1625,7 @@
       </section>
 
       <!-- ==================== 9. AI ORCHESTRATION CASE (DARK) ==================== -->
-      <section class="slide dark" data-notes="[05:55–07:15 · 하정윤]&#10;실제 AI 오류 사례(커밋 59864b6)입니다. 장르 기준을 hint로 넣었더니 Claude가 허용 어휘 29종 대신 '랜드마크·인생샷'을 태그에 섞어 반환해 검증에서 탈락했고, max_tokens=1024 절단 위험도 있었습니다.&#10;원칙은 '프롬프트만 믿지 않는다'입니다. max_tokens 4096 상향, stop_reason 절단 감지, 지시문 금지 가드 + _sanitize_vision_payload() 이중 정제 후 회귀 테스트 2건 추가(276 passed)로 막았습니다.&#10;(Q&A 시 상단 버튼으로 사례 2·3 전환 가능) → 신비 님이 라이브 시연하겠습니다.">
+      <section class="slide dark" data-notes="[07:20–08:40 · 하정윤]&#10;실제 AI 오류 사례(커밋 59864b6)입니다. 장르 기준을 hint로 넣었더니 Claude가 허용 어휘 29종 대신 '랜드마크·인생샷'을 태그에 섞어 반환해 검증에서 탈락했고, max_tokens=1024 절단 위험도 있었습니다.&#10;원칙은 '프롬프트만 믿지 않는다'입니다. max_tokens 4096 상향, stop_reason 절단 감지, 지시문 금지 가드 + _sanitize_vision_payload() 이중 정제 후 회귀 테스트 2건 추가(276 passed)로 막았습니다.&#10;(Q&A 시 상단 버튼으로 사례 2·3 전환 가능) → 신비 님이 라이브 시연하겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · AI Orchestration — Failure &amp; Control</span>
           <div class="story-switch">
@@ -1666,7 +1667,7 @@
       </section>
 
       <!-- ==================== 9. LIVE DEMO (DARK · GALLERY) ==================== -->
-      <section class="slide dark" data-notes="[07:15–11:15 · 신비 · 4분 컷]&#10;photo-grader.streamlit.app 전환! (PII 없는 NASA 공개 사진 3장 + 합성 CSV)&#10;1. (70초) 장르 기준 선택 + 사진 3장 평가 (대기 중 EXIF GPS 제거·회전 보정 멘트)&#10;2. (90초) 탭 2 원클릭 연동 → 썸네일 카드 → PII 제외 요약 펼치기 → AI 리포트 + C컷 CSV&#10;3. (40초) 탭 3 추천 질문 클릭 → 묶음 맥락 답변 & Rerun 유지 확인&#10;4. (40초) broken.csv 안전 중단 + 사진 6장 상한 차단&#10;(Plan B: 로컬 streamlit run → 최후에만 녹화 영상) → 김도혁 님 마무리">
+      <section class="slide dark" data-notes="[08:40–12:40 · 신비 · 4분 컷]&#10;photo-grader.streamlit.app 전환! (PII 없는 Wikimedia Commons CC0 사진 3장: 산·샐러드·고양이 + 합성 CSV)&#10;1. (70초) 장르 기준 선택 + 사진 3장 평가 (대기 중 EXIF GPS 제거·회전 보정 멘트)&#10;2. (90초) 📊 결과 보기 원클릭 연동 → 썸네일 카드 → AI에 전달되는 요약 데이터 확인 (개인정보 제외) 펼치기 → AI 리포트 + C컷 CSV&#10;3. (40초) 💬 AI에게 물어보기 추천 질문 클릭 → 묶음 맥락 답변 & Rerun 유지 확인&#10;4. (40초) broken.csv 안전 중단 + 사진 6장 상한 차단&#10;(Plan B: 로컬 streamlit run → 최후에만 녹화 영상) → 김도혁 님 마무리">
         <div class="meta-row">
           <span><span class="kicker-accent">04</span> · Live Demo — 5 min</span>
           <span>photo-grader.streamlit.app</span>
@@ -1675,33 +1676,33 @@
 
         <div class="body">
           <div class="demo-gallery">
-            <div class="gallery-shot" onclick="openLightbox('screenshots_w13/demo_vision.png')">
-              <div class="gallery-frame"><img src="screenshots_w13/demo_vision.png" alt="Vision 대표샷" /></div>
-              <div class="gallery-cap"><span>탭 1 · Vision 대표샷</span><span>클릭 확대</span></div>
+            <div class="gallery-shot" onclick="openLightbox('screenshots_w15/e2e_1_2_best_shot_card.png')">
+              <div class="gallery-frame"><img src="screenshots_w15/e2e_1_2_best_shot_card.png" alt="Vision 대표샷" /></div>
+              <div class="gallery-cap"><span>📷 사진 평가 · Vision 대표샷</span><span>클릭 확대</span></div>
             </div>
-            <div class="gallery-shot" onclick="openLightbox('screenshots_w13/demo_json_report.png')">
-              <div class="gallery-frame"><img src="screenshots_w13/demo_json_report.png" alt="출사 묶음 리포트" /></div>
-              <div class="gallery-cap"><span>탭 2 · 묶음 &amp; JSON 리포트</span><span>C컷 CSV</span></div>
+            <div class="gallery-shot" onclick="openLightbox('screenshots_w15/e2e_2_6_recheck_ai_report.png')">
+              <div class="gallery-frame"><img src="screenshots_w15/e2e_2_6_recheck_ai_report.png" alt="출사 묶음 AI 리포트" /></div>
+              <div class="gallery-cap"><span>📊 결과 보기 · AI 리포트</span><span>photo_#1~3</span></div>
             </div>
-            <div class="gallery-shot" onclick="openLightbox('screenshots_w13/demo_photo_limit.png')">
-              <div class="gallery-frame"><img src="screenshots_w13/demo_photo_limit.png" alt="5장 제한 방어" /></div>
+            <div class="gallery-shot" onclick="openLightbox('screenshots_w15/e2e_5_2_six_photos.png')">
+              <div class="gallery-frame"><img src="screenshots_w15/e2e_5_2_six_photos.png" alt="5장 제한 방어" /></div>
               <div class="gallery-cap"><span>오입력 차단</span><span>6장 초과</span></div>
             </div>
           </div>
 
           <div class="demo-flow-bar">
             <div><b>1</b>장르 기준 + 사진 3장 <span>(회전 보정)</span></div>
-            <div><b>2</b>원클릭 탭 2 연동 <span>(썸네일 카드)</span></div>
+            <div><b>2</b>원클릭 '결과 보기' 연동 <span>(썸네일 카드)</span></div>
             <div><b>3</b>리포트 · C컷 CSV · Q&amp;A <span>(맥락 유지)</span></div>
             <div><b>4</b>컬럼 누락 · 6장 방어 <span>(3중 백업)</span></div>
           </div>
         </div>
 
-        <div class="foot"><span>입력: NASA 공개 사진 3장 · sample_photos.csv (PII 0건)</span><span>11 / 14</span></div>
+        <div class="foot"><span>입력: Wikimedia Commons CC0 사진 3장 (산·샐러드·고양이) · sample_photos.csv (PII 0건)</span><span>11 / 14</span></div>
       </section>
 
       <!-- ==================== 10. VERIFICATION (LIGHT · BIG NUMBERS) ==================== -->
-      <section class="slide light" data-notes="[11:55–12:25 · 김도혁]&#10;검증·보안 요약입니다. Mock 모드 pytest 301건(301 passed, 13 warnings in 26.88s), UI AppTest 11건 전원 통과, .env/시크릿 Git 이력 0건입니다.&#10;타 팀 교차 테스트 #40~#58 총 19건 중 16건 Pass(#40·#49 부분, #56 보류, GitHub 20/20 Closed)와 기존 중복 태그 버그(#13), Vision Prompt Caching(9cd4092), PR #64 best_shots.id 익명화·구버전 validate_vlm.py 제거, 그리고 보안 체크리스트 8/8 완료(#3 Cloud Secrets·#6 탭 3 E2E-9·#8 E2E-6 로컬 LIVE 네트워크 복구)와 E2E-2 재확인(photo_#1~3)까지 반영했습니다.&#10;남은 항목(E2E-9 탭 1 촬영 의도 경로, PR #71 배포 후 LIVE 재확인, CROSS_TEST_W15 서명·배포 SHA)은 투명하게 구분해 정리했습니다.">
+      <section class="slide light" data-notes="[12:40–13:10 · 김도혁]&#10;검증·보안 요약입니다. Mock 모드 pytest 301건(301 passed, 13 warnings in 26.88s), UI AppTest 11건 전원 통과, .env/시크릿 Git 이력 0건입니다.&#10;타 팀 교차 테스트 #40~#58 총 19건 중 16건 Pass(#40·#49 부분, #56 보류, GitHub 20/20 Closed)와 기존 중복 태그 버그(#13), Vision Prompt Caching(9cd4092), PR #64 best_shots.id 익명화·구버전 validate_vlm.py 제거, 그리고 보안 체크리스트 8/8 완료(#3 Cloud Secrets·#6 탭 3 E2E-9·#8 E2E-6 로컬 LIVE 네트워크 복구)와 E2E-2 재확인(photo_#1~3)까지 반영했습니다.&#10;f93f7ea·a8629d1 UI 및 슬라이더 동기화(5.0→8.0/6.0 복구)도 배포 앱에서 재확인했고, 남은 항목(E2E-9 탭 1 촬영 의도 경로, LIVE 챗봇 '보류' 응답 재확인, CROSS_TEST_W15 서명·배포 SHA)은 투명하게 구분해 정리했습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">05</span> · Verification &amp; Security</span>
           <span>권장 0.5분</span>
@@ -1744,7 +1745,7 @@
             <div>
               <div class="col-label" style="color:var(--amber-deep);">정직하게 남긴 후속 항목</div>
               <div class="v-line warn"><b>!</b>E2E-9 탭 1 <span class="mono">촬영 의도</span> 인젝션 경로 (미실행)</div>
-              <div class="v-line warn"><b>!</b><span class="mono">f93f7ea·a8629d1</span> 수정분(슬라이더·보류 규칙·탭 이동) 배포 재확인</div>
+              <div class="v-line warn"><b>!</b><span class="mono">f93f7ea·a8629d1</span> 배포 UI 확인 완료 (챗봇 '보류' LIVE 응답만 재확인)</div>
               <div class="v-line warn"><b>!</b><span class="mono">CROSS_TEST_W15</span> 최종 서명 · 배포 SHA 기록</div>
             </div>
           </div>
@@ -1754,7 +1755,7 @@
       </section>
 
       <!-- ==================== 11. LESSONS & ROADMAP (DARK) ==================== -->
-      <section class="slide dark" data-notes="[12:25–13:25 · 김도혁]&#10;인간-AI 협업 교훈 3가지: ① 프롬프트+코드 2중 가드 필수 ② Mock 통과≠실전 안전(실데이터 리허설에서 버그 발견) ③ 계약 분리와 Scope Lock 덕분에 큰 UI 개편도 안전했습니다.&#10;Vision Prompt Caching(9cd4092)까지 반영한 뒤, 다음 단계로는 Haiku→Sonnet 2단 라우팅, 전역 상태 리팩토링 + 비동기 Batch(1,000장, 50%↓), 유사 컷 클러스터링·개인화 가중치, 로컬 RAW/XMP로 확장할 계획입니다.">
+      <section class="slide dark" data-notes="[13:10–14:10 · 김도혁]&#10;인간-AI 협업 교훈 3가지: ① 프롬프트+코드 2중 가드 필수 ② Mock 통과≠실전 안전(실데이터 리허설에서 버그 발견) ③ 계약 분리와 Scope Lock 덕분에 큰 UI 개편도 안전했습니다.&#10;Vision Prompt Caching(9cd4092)까지 반영한 뒤, 다음 단계로는 Haiku→Sonnet 2단 라우팅, 전역 상태 리팩토링 + 비동기 Batch(1,000장, 50%↓), 유사 컷 클러스터링·개인화 가중치, 로컬 RAW/XMP로 확장할 계획입니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">05</span> · Lessons &amp; Roadmap</span>
           <span>권장 1분</span>
@@ -1805,7 +1806,7 @@
       </section>
 
       <!-- ==================== 12. CLOSING (DARK) ==================== -->
-      <section class="slide dark closing" data-notes="[12:45–13:30 · 김도혁]&#10;팀원 5명의 최종 역할 요약입니다. 하정윤(LLM·장르 UI·리디자인), 류시향(전처리·세션 묶기·Vision 브릿지), 신비(응답 검증·3탭 E2E UI·오류 UX), 박상현(정제·LIVE 검증·토큰 리포트), 김도혁(배포·Secrets·보안 감사).&#10;AI에게 일을 시키고 결과에 책임지는 과정을 기록했습니다. 감사합니다. 질문해 주세요!">
+      <section class="slide dark closing" data-notes="[14:10–14:55 · 김도혁]&#10;팀원 5명의 최종 역할 요약입니다. 하정윤(LLM·장르 UI·리디자인), 류시향(전처리·세션 묶기·Vision 브릿지), 신비(응답 검증·3탭 E2E UI·오류 UX), 박상현(정제·LIVE 검증·토큰 리포트), 김도혁(배포·Secrets·보안 감사).&#10;AI에게 일을 시키고 결과에 책임지는 과정을 기록했습니다. 감사합니다. 질문해 주세요!">
         <div class="meta-row">
           <span>THANK YOU</span>
           <span class="kicker-accent">Q&amp;A · 5 MIN</span>
