@@ -1,5 +1,6 @@
 import json
 import math
+from io import StringIO
 from pathlib import Path
 
 import pandas as pd
@@ -698,9 +699,51 @@ def test_build_culling_summary_best_shots_top3_by_score():
     df = make_culling_df()
     result = backend.build_culling_summary(df, {"avg_score": 7.1}, {"A컷": 2, "B컷": 1, "보류": 1})
     ids = [shot["id"] for shot in result["best_shots"]]
-    assert ids == ["p1.jpg", "p3.jpg", "p2.jpg"]
-    assert result["best_shots"][0]["final_score"] == 9.0
+    assert ids == ["photo_#1", "photo_#2", "photo_#3"]
+    assert [shot["final_score"] for shot in result["best_shots"]] == [9.0, 8.0, 6.0]
     assert result["best_shots"][0]["tags"] == ["골든아워", "인물"]
+    local = backend.build_culling_summary(df, {}, {}, anonymize_ids=False)
+    assert [shot["id"] for shot in local["best_shots"]] == ["p1.jpg", "p3.jpg", "p2.jpg"]
+
+
+def test_build_culling_summary_anonymizes_without_changing_source():
+    df = make_culling_df()
+    df.index = [70, 20, 90, 10]
+    df["id"] = ["raw-A", "raw-B", "raw-C", "raw-D"]
+    before = df.copy(deep=True)
+
+    masked = backend.build_culling_summary(df, {}, {}, anonymize_ids=True)
+    assert masked == backend.build_culling_summary(df, {}, {})
+    assert [shot["id"] for shot in masked["best_shots"]] == ["photo_#1", "photo_#2", "photo_#3"]
+    payload = json.dumps(masked, ensure_ascii=False)
+    for original in [*df["id"], *df["filename"]]:
+        assert original not in payload
+    pd.testing.assert_frame_equal(df, before)
+
+
+def test_build_culling_summary_opt_out_preserves_original_id_fallbacks():
+    df = make_culling_df()
+    df.index = [70, 20, 90, 10]
+    df["id"] = ["local-A", None, None, "local-D"]
+    df.loc[20, "filename"] = None
+    result = backend.build_culling_summary(df, {}, {}, anonymize_ids=False)
+    assert [shot["id"] for shot in result["best_shots"]] == ["local-A", "p3.jpg", 20]
+
+
+def test_build_culling_summary_masks_direct_and_reloaded_vision_results():
+    photos = pd.DataFrame({
+        "filename": ["W15_TEST_A.png", "W15_TEST_B.png"],
+        "final_score": [7.0, 9.0],
+        "captured_at": ["2026-01-01", "2026-01-02"],
+        "aesthetic_tags": [["자연풍경"], ["건축도시"]],
+    })
+    export = backend.format_vision_results_for_csv(photos)
+    assert export["id"].tolist() == photos["filename"].tolist()
+    for raw in (export, pd.read_csv(StringIO(export.to_csv(index=False)))):
+        graded = backend.assign_cut_grades(backend.prepare_uploaded_dataframe(raw))
+        context = backend.build_culling_summary(graded, {}, {})
+        assert [s["id"] for s in context["best_shots"]] == ["photo_#1", "photo_#2"]
+        assert "W15_TEST_" not in json.dumps(context, ensure_ascii=False)
 
 
 def test_build_culling_summary_top_and_bottom_tags():
@@ -876,6 +919,20 @@ def test_evaluate_uploaded_photos_corrupted_image_recorded_as_error(monkeypatch)
     assert "손상된" in errors[0]["error"]
 
 
+@pytest.mark.parametrize("error_type", [OSError, ValueError])
+def test_photo_error_hides_exception_details(monkeypatch, error_type):
+    def fail_prepare(path):
+        raise error_type("internal-only /private/work/photo.jpg")
+
+    monkeypatch.setattr(backend, "prepare_photo", fail_prepare)
+    monkeypatch.setattr(backend.llm_service, "is_mock_mode", lambda: True)
+    _, errors, _ = backend.evaluate_uploaded_photos([("sample.jpg", b"x")])
+    assert len(errors) == 1 and errors[0]["filename"] == "sample.jpg"
+    assert errors[0]["error"]
+    assert "internal-only" not in errors[0]["error"]
+    assert "/private/" not in errors[0]["error"]
+
+
 def test_evaluate_uploaded_photos_continues_after_one_failure(monkeypatch, real_mode):
     def fake_prepare_photo(path):
         if "bad" in path:
@@ -994,7 +1051,9 @@ def test_build_culling_summary_supports_id_tags_csv_schema():
     })
     ctx = backend.build_culling_summary(df, {"avg_score": 8.0}, {"A컷": 1})
 
-    assert [s["id"] for s in ctx["best_shots"]] == ["a", "b", "c"]
+    assert [s["id"] for s in ctx["best_shots"]] == ["photo_#1", "photo_#2", "photo_#3"]
+    local = backend.build_culling_summary(df, {}, {}, anonymize_ids=False)
+    assert [s["id"] for s in local["best_shots"]] == ["a", "b", "c"]
     assert ctx["best_shots"][0]["tags"] == ["자연풍경", "골든아워"]
     assert ctx["best_shots"][1]["tags"] == []
 
