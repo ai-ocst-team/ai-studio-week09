@@ -1417,7 +1417,7 @@
               <div>
                 <div class="j-week">16주차 (최종)</div>
                 <div class="j-title">V8.4 실측 &amp;<br />최종 발표</div>
-                <div class="j-desc">인물 20 + 피규어 19 · 924회 실측, 슬라이더 0.1단위 · 100장 샘플 CSV</div>
+                <div class="j-desc">인물 20 + 실촬영 19 · 924회 실측, 슬라이더 0.1단위 · 100장 샘플 CSV</div>
               </div>
               <div class="j-metric">924회 · $2.19</div>
             </div>
@@ -1574,14 +1574,14 @@
       </section>
 
       <!-- ==================== 7. PROMPT SWEET-SPOT (LIGHT · LIVE BENCHMARK RESULTS) ==================== -->
-      <section class="slide light" data-notes="[05:15–06:05 · 1인]&#10;Zero-shot 5중 기법(Role, Reason-first JSON CoT + effort=low, 감점 Rubric, 9키·29종·90자 Schema, hint JSON 격리)을 조합한 V7을 설계했습니다.&#10;피규어 19장 기준(1차 전체 인물 5장 포함 379회 · $1.40)으로 V1→V2→V7-3K→V7★를 비교했습니다.&#10;• 변별력: V1(Δ+1.00)·V2(Δ+0.97, C컷 0%) → V7★(5.2~8.7, Δ+2.30, A&gt;C 100% 49/49쌍). 동일 V2에선 12배 비싼 Sonnet도 C컷 0% — 원인은 모델이 아니라 프롬프트였습니다.&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건.&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 7.19→4.13s, ±0.10점).&#10;이어서 인물 20장과 행사·전시 사진까지 범용화한 2차 실험(V8.4 Universal)을 보시겠습니다.">
+      <section class="slide light" data-notes="[05:15–06:05 · 1인]&#10;Zero-shot 5중 기법(Role, Reason-first JSON CoT + effort=low, 감점 Rubric, 9키·29종·90자 Schema, hint JSON 격리)을 조합한 V7을 설계했습니다.&#10;실촬영 19장 기준(1차 전체 인물 5장 포함 379회 · $1.40)으로 V1→V2→V7-3K→V7★를 비교했습니다.&#10;• 변별력: V1(Δ+1.00)·V2(Δ+0.97, C컷 0%) → V7★(5.2~8.7, Δ+2.30, A&gt;C 100% 49/49쌍). 동일 V2에선 12배 비싼 Sonnet도 C컷 0% — 원인은 모델이 아니라 프롬프트였습니다.&#10;• 스키마/환각: V1 통과 0%·환각 335건 → V2·V7 통과 100%·환각 0건.&#10;• 최적화: 3072→1568px(입력 -39%), effort=low(출력 -48%, 7.19→4.13s, ±0.10점).&#10;이어서 인물 20장과 행사·전시 사진까지 범용화한 2차 실험(V8.4 Universal)을 보시겠습니다.">
         <div class="bench-head">
           <div>
             <div class="meta-row" style="margin-bottom:10px;">
               <span><span class="kicker-accent">03</span> · 1st Benchmark — Prompt Sweet-Spot</span>
             </div>
             <h1 class="headline" style="margin-bottom:4px;">1차 실험: 왜 <em>V1→V2→V7</em>인가?</h1>
-            <p class="lead" style="font-size:17px;">피규어 <strong>19장</strong> 기준 — 프롬프트 기초 &amp; 토큰 최적화 (<strong>V1 · V2 · V7-3K · V7★</strong> <span class="mono">1568px · low</span>)</p>
+            <p class="lead" style="font-size:17px;">실촬영 <strong>19장</strong> 기준 — 프롬프트 기초 &amp; 토큰 최적화 (<strong>V1 · V2 · V7-3K · V7★</strong> <span class="mono">1568px · low</span>)</p>
           </div>
           <div>
             <input type="file" id="benchFile" accept=".json" style="display:none;" onchange="loadBenchFile(event)" />
@@ -1639,14 +1639,14 @@
       </section>
 
       <!-- ==================== 8. V7 → V8.4 UNIVERSAL (LIGHT — matches Slide 7 & 9) ==================== -->
-      <section class="slide light" data-notes="[06:05–06:50 · 1인]&#10;교수님 피드백을 반영해 테스트_인물_20(A5/B7/C8)과 피규어 19장으로 V7.1~V8.5까지 506회 추가 실측(당시 누적 885회 · $1.83, 최종 phase18 포함 924회 · $2.19)을 진행했습니다.&#10;V7의 빈틈 2가지: ① 흔들림·눈감음·얼굴가림 누락으로 인물 C컷 재현율 37.5%(3/8), ② 유리·선반·간판 키워드로 행사·전시 기록 오탐.&#10;해결(V8.4 Universal, llm_service.py 반영): 대괄호 태그 선출력(제거 시 Δ+2.76→+1.55), 전역 C컷은 진짜 촬영 실패만 남김, 8.6 쏠림 해소(고유 점수 10/20→16/20).&#10;hint 모드 전환 6/6(100%), 인물 5장 &#x27;전신 코디 우선&#x27; 역전(8.4→8.7) 확인. 한계: 기본 모드 B컷 +0.5 상향, 미세 뒤핀(C_얼굴뒤핀) 시지각 한계.">
+      <section class="slide light" data-notes="[06:05–06:50 · 1인]&#10;교수님 피드백을 반영해 테스트_인물_20(A5/B7/C8)과 실촬영 19장으로 V7.1~V8.5까지 506회 추가 실측(당시 누적 885회 · $1.83, 최종 phase18 포함 924회 · $2.19)을 진행했습니다.&#10;V7의 빈틈 2가지: ① 흔들림·눈감음·얼굴가림 누락으로 인물 C컷 재현율 37.5%(3/8), ② 유리·선반·간판 키워드로 행사·전시 기록 오탐.&#10;해결(V8.4 Universal, llm_service.py 반영): 대괄호 태그 선출력(제거 시 Δ+2.76→+1.55), 전역 C컷은 진짜 촬영 실패만 남김, 8.6 쏠림 해소(고유 점수 10/20→16/20).&#10;hint 모드 전환 6/6(100%), 인물 5장 &#x27;전신 코디 우선&#x27; 역전(8.4→8.7) 확인. 한계: 기본 모드 B컷 +0.5 상향, 미세 뒤핀(C_얼굴뒤핀) 시지각 한계.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · 2nd Benchmark — V7 → V8.4 Universal</span>
           <span>신규 506회 · 당시 누적 885회 ($1.83)</span>
         </div>
         <h1 class="headline" style="margin-bottom:6px; font-size:40px;">2차 실험: <em>V7 → V8.4 Universal</em> (앱 최종 반영)</h1>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:14px;">
-          <p class="lead" style="font-size:15.5px; margin:0;"><strong>인물 20장</strong> + <strong>피규어 19장</strong> · <span class="mono">Haiku 5.5 · 1568px · effort=low</span> (<strong>현재 앱 반영 완료</strong>)</p>
+          <p class="lead" style="font-size:15.5px; margin:0;"><strong>인물 20장</strong> + <strong>실촬영 19장</strong> · <span class="mono">Haiku 5.5 · 1568px · effort=low</span> (<strong>현재 앱 반영 완료</strong>)</p>
           <div class="vs-legend">
             <span><i style="background:#94a3b8;"></i>V7 현재</span>
             <span><i style="background:#7c3aed;"></i>V8.3 균형</span>
@@ -1704,7 +1704,7 @@
             <div class="vs-sub">V8.4 기본 모드(전시 보호) vs 감성·깔끔 vs 행사·전시 기록 <span class="mono">hint</span></div>
             <div style="display:flex; flex-direction:column; gap:7px; flex:1; justify-content:center; padding:6px 2px; font-size:12px;">
               <div style="display:grid; grid-template-columns:1.5fr 1fr 1fr 1fr; gap:6px; padding-bottom:4px; border-bottom:1px solid var(--light-line); font-weight:800; color:var(--light-muted); text-align:center;">
-                <span style="text-align:left;">피규어 · 전시 사진</span>
+                <span style="text-align:left;">실촬영 · 전시 사진</span>
                 <span>기본 범용</span>
                 <span style="color:#b91c1c;">감성·깔끔</span>
                 <span style="color:var(--emerald-deep);">행사·전시</span>
@@ -1762,14 +1762,14 @@
       </section>
 
       <!-- ==================== 9. HAIKU vs SONNET HYBRID STRATEGY (LIGHT — matches Slide 7 & 8) ==================== -->
-      <section class="slide light" data-notes="[06:50–07:30 · 1인]&#10;V8.4 Universal 원문 그대로 피규어 19장 + 인물 20장(phase18, 39회 · $0.35 · 누적 924회 · $2.19)에서 비교해 보니 두 모델 강점이 정확히 갈렸습니다.&#10;• Haiku 5.5(기본): 피규어·배경·역광 플레어 우세(Δ+1.61 vs +0.79, 플레어 5.2 C vs 8.3 A), 장당 약 1.2원(약 1/10 비용).&#10;• Sonnet 5.5: 인물 20장 압승(Δ+3.65 · C재현 88% · 일치율 70%), 흔들림.png 4.4(C) vs 7.1(B), 심한 암부 4.3(C) vs 6.9(B), 속도 1.6배 빠름(3.5s). 미세 뒤핀은 두 모델 공통 미탐.&#10;• 캐시 적용 후 14배→약 10배 차이. ① Haiku 1차 전체 → ② 경계컷·인물 정밀 20%만 → ③ Sonnet 2차 재평가 하이브리드 시 출사 100장 기준 ~1,239원→~371원(70% 절감).&#10;이제 실제 AI 오류를 코드로 통제한 사례를 보시겠습니다.">
+      <section class="slide light" data-notes="[06:50–07:30 · 1인]&#10;V8.4 Universal 원문 그대로 실촬영 19장 + 인물 20장(phase18, 39회 · $0.35 · 누적 924회 · $2.19)에서 비교해 보니 두 모델 강점이 정확히 갈렸습니다.&#10;• Haiku 5.5(기본): 사물·전시·배경·역광 플레어 우세(Δ+1.61 vs +0.79, 플레어 5.2 C vs 8.3 A), 장당 약 1.2원(약 1/10 비용).&#10;• Sonnet 5.5: 인물 20장 압승(Δ+3.65 · C재현 88% · 일치율 70%), 흔들림.png 4.4(C) vs 7.1(B), 심한 암부 4.3(C) vs 6.9(B), 속도 1.6배 빠름(3.5s). 미세 뒤핀은 두 모델 공통 미탐.&#10;• 캐시 적용 후 14배→약 10배 차이. ① Haiku 1차 전체 → ② 경계컷·인물 정밀 20%만 → ③ Sonnet 2차 재평가 하이브리드 시 출사 100장 기준 ~1,239원→~371원(70% 절감).&#10;이제 실제 AI 오류를 코드로 통제한 사례를 보시겠습니다.">
         <div class="meta-row">
           <span><span class="kicker-accent">03</span> · Model Routing Strategy (V8.4 1:1)</span>
           <span>권장 45초</span>
         </div>
         <h1 class="headline" style="margin-bottom:6px; font-size:42px;"><em style="color:#6d28d9;">Haiku</em> vs <em style="color:#b45309;">Sonnet</em> — 하이브리드로 쓰는 법</h1>
         <div style="display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:16px;">
-          <p class="lead" style="font-size:16px; margin:0; white-space:nowrap;">1:1 실측 (<strong><span class="mono">V8.4 · 1568px</span> · 피규어 19 + 인물 20</strong> · 캐시 적용)</p>
+          <p class="lead" style="font-size:16px; margin:0; white-space:nowrap;">1:1 실측 (<strong><span class="mono">V8.4 · 1568px</span> · 실촬영 19 + 인물 20</strong> · 캐시 적용)</p>
           <div class="vs-legend">
             <span><i style="background:#7c3aed;"></i>Haiku 5.5 <span style="font-weight:500;">(low · 5.8s · ~1.2원/장)</span></span>
             <span><i style="background:#b45309;"></i>Sonnet 5.5 <span style="font-weight:500;">(기본 · 3.5s · ~12.4원/장)</span></span>
@@ -1779,11 +1779,11 @@
         <div class="vs-grid">
           <div class="vs-card haiku">
             <div class="vs-head">
-              <h3>① 피규어 19장 (배경 · 역광 플레어)</h3>
+              <h3>① 실촬영 19장 (배경 · 역광 플레어)</h3>
               <span class="vs-role">Haiku 우세</span>
             </div>
             <div class="vs-sub">동일 19장 기준 — A−C 격차 · A&gt;C 순위 · C컷 재현율</div>
-            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="피규어 19장 V8.4 Haiku vs Sonnet 비교">
+            <svg class="vs-svg" viewBox="0 0 500 210" aria-label="실촬영 19장 V8.4 Haiku vs Sonnet 비교">
               <!-- grid -->
               <line x1="20" y1="168" x2="480" y2="168" stroke="#cbd5e1" stroke-width="1.4" />
               <line x1="20" y1="106" x2="480" y2="106" stroke="#e2e8f0" stroke-dasharray="4 4" />
