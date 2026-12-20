@@ -3,7 +3,7 @@
 > **AI 오케스트레이션 스튜디오 최종 MVP** · 장르별 선별 기준 기반 Vision 대표샷 평가 · 출사/여행 묶음 리포트 · 맥락 연동 Q&A · **누적 924회 실 API 벤치마크 (`v8_4_universal`) & Vision Prompt Caching 적용**
 
 - **공식 배포 URL (Streamlit Community Cloud)**: https://photo-grader.streamlit.app/
-- **발표 자료**: [16주차 최종 발표 슬라이드 (HTML)](docs/week16_presentation.html) · [발표 대본 및 예상 Q&A](docs/week16_script.md)
+- **발표 자료**: [16주차 최종 발표 슬라이드 (HTML)](docs/week16_presentation.html)
 - **이전 주차 README 원본 보관 (9~13주차)**: [README_old.md](README_old.md)
 
 ---
@@ -147,22 +147,36 @@ llm_service.py / Core Pipeline
 
 ## 주요 문서 및 저장소 구조
 
-| 경로 | 설명 |
+### 1. 15주차 최종 제출 · 검증 증빙
+| 문서 | 설명 |
 |---|---|
-| [docs/vision_benchmark_report.md](docs/vision_benchmark_report.md) | 누적 924회 실 API 벤치마크 최종 리포트 (1차 379회 + 2차 506회 + 3차 Phase 18 39회) |
-| [docs/week15_report.md](docs/week15_report.md) | 15주차 배포 스모크 테스트 · E2E 9건 실행 기록 · 토큰 실측 리포트 |
-| [docs/week15/CROSS_TEST_W15.md](docs/week15/CROSS_TEST_W15.md) | 15주차 교차 테스트 이슈 20건(`#13`, `#40`~`#58` 전원 Closed) 및 조치 내역 |
-| [tests/pytest_week15_log.txt](tests/pytest_week15_log.txt) | 15주차 `pytest` 전체 통과 원본 로그 (캡처: [296건](docs/screenshots_w15/pytest_week15_pass.png) · [301건 재확인](docs/screenshots_w15/pytest_week15_301_recheck.png)) |
-| [docs/week16_presentation.html](docs/week16_presentation.html) | 16주차 최종 발표 슬라이드 (14장, `P` 키 발표 대본 지원) |
-| [docs/week16_script.md](docs/week16_script.md) | 16주차 발표 대본 및 예상 Q&A 5선 |
+| [15주차_체크리스트.md](15주차_체크리스트.md) | 15주차 제출물·팀원별 Task·최종 점검 요약 |
+| [docs/week15_report.md](docs/week15_report.md) | 배포 스모크 테스트 · E2E 9건 실행 기록 · 토큰 실측 · 재확인 결과 |
+| [docs/week15/CROSS_TEST_W15.md](docs/week15/CROSS_TEST_W15.md) | 교차 테스트 이슈 20건(`#13`, `#40`~`#58` 전원 Closed) 및 조치 내역 |
+| [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) | 최종 보안 체크리스트 마킹본 (15주차 8/8 완료 · Git 이력 검사) |
+| [docs/week15/SECURITY_CHECKLIST_W15.md](docs/week15/SECURITY_CHECKLIST_W15.md) | 15주차 1차 보안 점검 상세 ([Git 이력 검사 원기록](docs/week15/evidence/SECURITY_HISTORY_W15.md)) |
+| [docs/week15/VERIFICATION_W15.md](docs/week15/VERIFICATION_W15.md) | 15주차 1차 통합 검증 원기록 |
+| [tests/pytest_week15_log.txt](tests/pytest_week15_log.txt) | `pytest` 전체 통과 원본 로그 ([296건 캡처](docs/screenshots_w15/pytest_week15_pass.png) · [301건 재확인 캡처](docs/screenshots_w15/pytest_week15_301_recheck.png)) |
+| [FEEDBACK_LOG.md](FEEDBACK_LOG.md) | 주차별 교차 테스트 피드백 및 조치 기록 |
+
+### 2. 16주차 발표 · 벤치마크
+| 문서 | 설명 |
+|---|---|
+| [docs/week16_presentation.html](docs/week16_presentation.html) | 16주차 최종 발표 슬라이드 (14장, `P` 키 발표 노트 지원) |
+| [docs/vision_benchmark_report.md](docs/vision_benchmark_report.md) | 누적 924회 실 API 벤치마크 최종 리포트 (1차 379 + 2차 506 + Phase 18 39) |
+| [scripts/benchmark_vision.py](scripts/benchmark_vision.py) | Vision 모델·프롬프트 벤치마크 스크립트 ([원본 로그](scripts/benchmark_results/)) |
+
+### 3. 설계 · 아키텍처 · 계약
+| 문서 | 설명 |
+|---|---|
 | [docs/final_design_spec.md](docs/final_design_spec.md) | 최종 상세 설계 문서 |
-| [docs/schema.md](docs/schema.md) | 모듈 간 입출력 계약 |
-| [scripts/benchmark_vision.py](scripts/benchmark_vision.py) | Vision 모델·프롬프트 벤치마크 스크립트 |
-| [scripts/benchmark_results/](scripts/benchmark_results/) | 벤치마크 원본 로그 (`summary.json`, `raw_results.csv`) |
-| [FEEDBACK_LOG.md](FEEDBACK_LOG.md) | 교차 테스트 피드백 및 조치 기록 |
-| [SECURITY_CHECKLIST.md](SECURITY_CHECKLIST.md) | 저장소 보안 점검표 |
-| [ai_log/](ai_log/) | 주차별·팀원별 AI 협업·통제 기록 (10~16주차) |
-| [README_old.md](README_old.md) | 9~13주차 README 원본 보관본 (CLI 파이프라인 및 구버전 실행 안내 포함) |
+| [docs/schema.md](docs/schema.md) | 모듈 간 입출력 데이터 계약 |
+| [docs/session_state_flow.md](docs/session_state_flow.md) | `st.session_state` 상태 흐름 ([다이어그램 PNG](docs/session_state_flow.png)) |
+| [prompts/README.md](prompts/README.md) | 프롬프트 템플릿 안내 |
+
+### 4. AI 협업 기록 (`ai_log/`)
+- **15주차 개인 기록**: [김도혁](ai_log/15주차_김도혁.md) · [류시향](ai_log/15주차_류시향.md) · [박상현](ai_log/15주차_박상현.md) · [신비](ai_log/15주차_신비.md) · [하정윤](ai_log/15주차_하정윤.md)
+- **전체 폴더**: [ai_log/](ai_log/) *(10~16주차 아카이브)*
 
 ---
 
@@ -180,5 +194,7 @@ llm_service.py / Core Pipeline
 
 ## 이전 주차 기록
 
-- **9~13주차 원본 README (CLI 파이프라인, 주차별 체크리스트/로그 링크)**: [README_old.md](README_old.md)
 - **주차별 체크리스트**: [9주차](9주차_체크리스트.md) · [10주차](10주차_체크리스트.md) · [11주차](11주차_체크리스트.md) · [12주차](12주차_체크리스트.md) · [13주차](13주차_체크리스트.md) · [15주차](15주차_체크리스트.md)
+- **이전 주차 리포트 · 발표자료**: [10주차 Task 5](docs/week10_task5.md) · [11주차 검증](docs/week11_verification.md) · [13주차 리포트](docs/week13_report.md) · [14주차 변경 정리](docs/week14_post_week13_changes.md) · [14주차 발표 HTML](docs/week14_presentation.html) · [설계문서 V1](docs/설계문서_V1_최종완성본.md)
+- **모듈별 보안 점검표 · README**: [prepare_photo](prepare_photo/SECURITY_CHECKLIST.md) · [analyze_with_gemini](analyze_with_gemini/SECURITY_CHECKLIST.md) · [validate_vlm_response](validate_vlm_response/security_checklist.md) · [clean_analysis_dataframe (README](clean_analysis_dataframe/README.md) / [보안)](clean_analysis_dataframe/SECURITY_CHECKLIST.md) · [aggregate_photo_insights](aggregate_photo_insights/SECURITY_CHECKLIST.md)
+- **9~13주차 원본 README (CLI 파이프라인 및 구버전 실행 안내)**: [README_old.md](README_old.md)
