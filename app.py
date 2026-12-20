@@ -1566,14 +1566,14 @@ def _render_dashboard_tab(
         session_df = filter_by_session(sessions_df, selected_session=session)
 
     with st.sidebar.expander("✂️ A컷/B컷 선별 기준", expanded=True):
-        a = st.slider("A컷 기준 점수 (이상)", 0.0, 10.0, step=0.5, key="a_cutoff_filter")
-        b = st.slider("B컷 기준 점수 (이상)", 0.0, 10.0, step=0.5, key="b_cutoff_filter")
+        a = st.slider("A컷 기준 점수 (이상)", 0.0, 10.0, step=0.1, key="a_cutoff_filter")
+        b = st.slider("B컷 기준 점수 (이상)", 0.0, 10.0, step=0.1, key="b_cutoff_filter")
         if a <= b:
             st.warning("A컷 기준은 B컷 기준보다 높아야 합니다. 기본값(8.0 / 6.0)을 적용합니다.")
             a, b = DEFAULT_A_CUTOFF, DEFAULT_B_CUTOFF
 
     with st.sidebar.expander("🔎 분석 필터", expanded=True):
-        min_score = st.slider("최소 종합 점수", 0.0, 10.0, step=0.5, key="min_score_filter")
+        min_score = st.slider("최소 종합 점수", 0.0, 10.0, step=0.1, key="min_score_filter")
         tags = get_available_tags(session_df)
         if s.tag_filter not in tags:
             s.tag_filter = ALL_TAGS
