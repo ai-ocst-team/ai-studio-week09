@@ -37,7 +37,7 @@ DEFAULT_B_CUTOFF = 6.0
 MAX_PHOTOS = 5
 TAB_EVAL = "📷 사진 평가"
 TAB_RESULTS = "📊 결과 보기"
-TAB_ASK = "💬 AI에게 물어보기"
+TAB_ASK = "💬 결과 Q&A"
 MAIN_TAB_KEY = "main_active_tab"
 SAMPLE_CSV_PATH = Path(__file__).resolve().parent / "sample_data" / "sample_photos.csv"
 SAMPLE_CSV_100_PATH = Path(__file__).resolve().parent / "sample_data" / "sample_photos_100.csv"
@@ -108,8 +108,9 @@ CHAT_STARTER_PROMPTS: list[str] = [
     "구도·빛 점수를 올리는 촬영 팁은?",
 ]
 INITIAL_ASSISTANT_MESSAGE = (
-    "안녕하세요! 사진 선별 기준이나 감성 태그, C컷 정리 방법을 질문해 주세요. "
-    "사진을 평가했거나 CSV를 업로드하면 해당 요약 데이터(점수·등급·태그)를 바탕으로 답변합니다."
+    "안녕하세요! 이 어시스턴트는 앞 탭의 **평가 요약 데이터**(점수·등급·감성 태그·대표샷 TOP 3·C컷 샘플) 해석과 "
+    "**사진 선별 기준·촬영 개선 팁** Q&A 전용입니다. "
+    "원본 이미지 직접 확인, 전체 개별 사진 목록/파일명 조회, 앱 기능·사용법 안내는 다루지 않습니다."
 )
 
 
@@ -554,7 +555,7 @@ def _render_onboarding_cards() -> None:
     steps = [
         ("STEP 1", "사진 업로드 (또는 결과 보기 CSV)", f"{TAB_EVAL}에 최대 5장의 사진(JPG/PNG/WEBP)을 바로 올리거나, {TAB_RESULTS}에서 분석 결과 CSV를 업로드합니다."),
         ("STEP 2", "A/B/C컷 자동 선별", "구도·빛·색·기술 점수와 감성 태그, 초점 상태를 분석해 대표샷과 정리 후보를 한눈에 구분합니다."),
-        ("STEP 3", "AI 리포트 & Q&A", "날짜별 출사 묶음 통계와 AI 정리 리포트를 확인하고, 챗봇에게 선정 이유와 촬영 팁을 물어봅니다."),
+        ("STEP 3", "AI 리포트 & 결과 Q&A", "날짜별 출사 묶음 통계와 AI 정리 리포트를 확인하고, 평가 요약 데이터를 바탕으로 선정 이유와 촬영 팁을 물어봅니다."),
     ]
     for col, (num, title, desc) in zip(st.columns(3), steps):
         with col:
@@ -897,7 +898,7 @@ def _render_criteria_summary_bar(
     criteria_summary: str,
     key_suffix: str = "default",
 ) -> None:
-    """결과 보기·AI에게 물어보기에서 현재 적용 중인 장르별 선별 기준과 변경 바로가기를 표시한다."""
+    """결과 보기·결과 Q&A에서 현재 적용 중인 장르별 선별 기준과 변경 바로가기를 표시한다."""
     bar_col, jump_col = st.columns([4.4, 1.6], vertical_alignment="center")
     with bar_col:
         if criteria_summary:
@@ -2020,8 +2021,12 @@ def _render_chat_tab(
         )
     _render_criteria_summary_bar(selected_criteria, criteria_summary, key_suffix="ask")
     st.info(
-        "이 어시스턴트는 원본 이미지 파일이 아니라 **평가 요약 데이터** (점수·등급·감성 태그)를 참고해 답변합니다. "
-        "사진을 다시 첨부하지 말고 바로 질문해 주세요. (LIVE 모드에서는 질문·대화 내역이 외부 AI로 전송되므로 개인정보는 입력하지 마세요.)"
+        "**다루는 범위**: 앞 탭(`사진 평가`·`결과 보기`)에서 넘어온 **익명화된 평가 요약 데이터**"
+        "(등급별 장수·평균 점수·감성 태그·대표샷 TOP 3·C컷 샘플) 해석, 사진 선별 기준 및 촬영 개선 팁\n\n"
+        "**범위 외(미지원)**: 원본 이미지 직접 확인, 전체 개별 사진 목록/원본 파일명 조회, "
+        "**서비스 기능·사용법·설정·오류 문의** (앱 사용법은 각 화면의 안내 문구와 문서를 참고해 주세요.)\n\n"
+        "사진을 다시 첨부하지 말고 바로 질문해 주세요. "
+        "(LIVE 모드에서는 질문·대화 내역이 외부 AI로 전송되므로 개인정보는 입력하지 마세요.)"
     )
 
     if s.chat_context_changed:
@@ -2049,7 +2054,7 @@ def _render_chat_tab(
         retry = st.button("다시 시도 (챗봇)")
 
     typed_prompt = st.chat_input(
-        "사진 선별 기준이나 감성 태그에 대해 질문해 보세요",
+        "평가 요약 결과나 사진 선별 기준·촬영 팁을 질문해 보세요",
         disabled=bool(s.chat_error),
         max_chars=2000,
     )
